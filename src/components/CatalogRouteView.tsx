@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CatalogListing, type CatalogStateChange } from "@/components/CatalogListing";
 import { CatalogBreadcrumbs, CatalogCategoryNav } from "@/components/CatalogNavigation";
@@ -94,6 +94,13 @@ export function CatalogRouteView({
   const setCity = useCityStore((state) => state.setCity);
   const pending = useRouterState({ select: (state) => state.status === "pending" });
   const [mounted, setMounted] = useState(false);
+  const normalizedSectionPath = sectionPath.replace(/^\/+|\/+$/g, "");
+  const landing = city === "spb" ? frameLanding(normalizedSectionPath) : undefined;
+  const listingFilters = useMemo(() => {
+    const filters = searchToFilters(search);
+    if (landing === "brand") delete filters.brand;
+    return filters;
+  }, [landing, search]);
 
   useEffect(() => setMounted(true), []);
   useEffect(() => setCity(city), [city, setCity]);
@@ -106,7 +113,6 @@ export function CatalogRouteView({
   }
 
   const config = catalogConfig[category];
-  const normalizedSectionPath = sectionPath.replace(/^\/+|\/+$/g, "");
   const isContactLensRoot = city === "spb" && normalizedSectionPath === "kontaktnye_linzy_";
   const isColoredContactLens =
     city === "spb" && normalizedSectionPath === "kontaktnye_linzy_/tsvetnye";
@@ -211,8 +217,6 @@ export function CatalogRouteView({
   }
 
   const supportsFacetFiltering = Object.keys(result.data.facets ?? {}).length > 0;
-  const appliedFilters = supportsFacetFiltering ? searchToFilters(search) : {};
-  if (landing === "brand") delete appliedFilters.brand;
   const landingData = result.landingData ?? result.data;
 
   return (
@@ -251,7 +255,7 @@ export function CatalogRouteView({
         facets={(config.facets ?? []).filter((facet) => landing !== "brand" || facet !== "brand")}
         facetFilteringEnabled={supportsFacetFiltering}
         categoryKey={category}
-        initialFilters={appliedFilters}
+        initialFilters={listingFilters}
         expandedFacet={search.expand}
         appliedSort={search.sort ?? "default"}
         appliedPriceMin={search.priceMin}

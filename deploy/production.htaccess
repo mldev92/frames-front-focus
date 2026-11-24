@@ -33,8 +33,8 @@ RewriteCond %{QUERY_STRING} (^|&)city=nvk(&|$)
 RewriteRule ^katalog/?$ /o100_frontend_current/_shell.html [END]
 
 # Фильтры загружают своё состояние без гидратации чужого статического снимка.
-RewriteCond %{QUERY_STRING} (^|&)(page|sort|priceMin|priceMax|priceFrom|priceTo|expand|gender|brand|shape|material|color|size|discount|templeLength|bridgeWidth|rimWidth|construction|availability)= [NC]
-RewriteRule ^catalog_s/opravy(?:/(zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo))?/?$ /o100_frontend_current/_shell.html [END]
+RewriteCond %{QUERY_STRING} (^|&)(page|sort|priceMin|priceMax|priceFrom|priceTo|expand|gender|brand|shape|material|color|size|discount|templeLength|bridgeWidth|rimWidth|construction|availability|design|wearMode|wearingMode|sphere|cylinder|axis|addition|bc)= [NC]
+RewriteRule ^(?:catalog_[sn]/(?:opravy|solntsezashchitnye_ochki|soputstvuyushchie_tovary)|catalog_s/opravy/(?:zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo)|(?:catalog_s/kontaktnye_linzy_|catalog_n/kontaktnye_linzy)(?:/(?:prozrachnye|toricheskie|tsvetnye|multifokalnye|dlya_kontrolya_miopii))?)/?$ /o100_frontend_current/_shell.html [END]
 
 # Прямые ссылки глобального поиска загружают собственное состояние запроса.
 RewriteCond %{QUERY_STRING} (^|&)lensQuery= [NC]
