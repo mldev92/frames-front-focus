@@ -142,6 +142,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
   const [submitting, setSubmitting] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
   const [verifyingCode, setVerifyingCode] = useState(false);
+  const bookingRequestInFlight = useRef(false);
 
   const selectedSalon =
     chosenSalon ??
@@ -327,6 +328,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (bookingRequestInFlight.current || sent) return;
 
     if (!selectedSlot) {
       toast.error("Выберите свободное время на предыдущем шаге.");
@@ -343,7 +345,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
     const appointmentPayload: AppointmentData = {
       name: firstName.trim(),
       lastName: lastName.trim(),
-      patronymic: patronymic.trim(),
+      patronymic: patronymic.trim() || undefined,
       phone: normalizedPhone,
       dob: birthDate || undefined,
       salon: selectedSalon.appointmentLabel,
@@ -361,6 +363,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       timeEnd: selectedSlot.timeEnd,
     };
 
+    bookingRequestInFlight.current = true;
     setSubmitting(true);
     try {
       const confirmation = await sendAppointmentConfirmationCode({
@@ -389,11 +392,14 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
         ),
       );
     } finally {
+      bookingRequestInFlight.current = false;
       setSubmitting(false);
     }
   }
 
   async function handleResendCode() {
+    if (bookingRequestInFlight.current || confirmationSecondsLeft > 0 || sent) return;
+
     const normalizedPhone = pendingAppointment?.phone ?? normalizeRussianPhone(phone);
     if (!normalizedPhone) {
       toast.error("Сначала укажите корректный номер телефона.");
@@ -401,6 +407,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       return;
     }
 
+    bookingRequestInFlight.current = true;
     setResendingCode(true);
     try {
       const confirmation = await sendAppointmentConfirmationCode({
@@ -416,12 +423,14 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
         getUserFacingError(err, "Не удалось отправить код повторно. Попробуйте ещё раз."),
       );
     } finally {
+      bookingRequestInFlight.current = false;
       setResendingCode(false);
     }
   }
 
   async function handleConfirmSubmit(e: FormEvent) {
     e.preventDefault();
+    if (bookingRequestInFlight.current || sent) return;
 
     if (!pendingAppointment) {
       toast.error("Данные записи не найдены. Заполните форму ещё раз.");
@@ -435,9 +444,14 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       return;
     }
 
+    bookingRequestInFlight.current = true;
     setVerifyingCode(true);
     try {
-      await verifyAppointmentConfirmationCode({ code });
+      const confirmation = await verifyAppointmentConfirmationCode({ code });
+      if (!confirmation.verified) {
+        toast.error("Не удалось подтвердить код. Проверьте СМС и попробуйте ещё раз.");
+        return;
+      }
       await submitAppointment(pendingAppointment);
       setSent(true);
       setConfirmationMessage("");
@@ -447,6 +461,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
         getUserFacingError(err, "Не удалось подтвердить код. Проверьте СМС и попробуйте ещё раз."),
       );
     } finally {
+      bookingRequestInFlight.current = false;
       setVerifyingCode(false);
     }
   }
@@ -459,35 +474,32 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className="max-h-[calc(100dvh-32px)] p-0 gap-0 overflow-hidden border-0 rounded-[1.5rem] md:rounded-[2rem] shadow-xl bg-background"
+        className="max-h-[calc(100dvh-32px)] p-0 gap-0 overflow-hidden border-0 rounded-[1.5rem] md:rounded-[2rem] shadow-xl bg-background [&>button]:text-white md:[&>button]:text-foreground"
         style={{ maxWidth: "1088px", width: "calc(100vw - 32px)" }}
       >
         <DialogTitle className="sr-only">Онлайн-запись к врачу</DialogTitle>
 
-        <div className="flex h-[calc(100dvh-32px)] max-h-[calc(100dvh-32px)] w-full min-w-0 flex-col overflow-hidden md:h-auto md:min-h-[620px] md:flex-row">
-          <div className="relative hidden md:flex flex-col justify-between overflow-hidden w-[320px] min-w-[320px] p-8 bg-ink">
-            {STEPS.map((item, index) => (
-              <img
-                key={item.label}
-                src={item.img}
-                alt=""
-                className="absolute inset-0 h-full w-full object-cover transition-opacity duration-[700ms] ease-[var(--ease-editorial)]"
-                style={{ opacity: step === index + 1 ? 0.55 : 0 }}
-              />
-            ))}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/55 to-black/35 backdrop-blur-[1px]" />
-
-            <div className="relative">
-              <div className="text-brand uppercase tracking-[0.25em] text-[10px] font-semibold mb-3">
-                Онлайн-запись
+        <div className="flex h-[calc(100dvh-32px)] max-h-[calc(100dvh-32px)] w-full min-w-0 flex-col overflow-hidden md:h-auto md:min-h-[min(620px,calc(100dvh-32px))] md:flex-row">
+          <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_84px] items-center gap-3 bg-ink py-3 pl-4 pr-11 text-white md:flex md:w-[320px] md:flex-col md:items-stretch md:justify-between md:gap-4 md:overflow-y-auto md:p-6 lg:p-8">
+            <div>
+              <div className="md:hidden">
+                <div className="text-[11px] font-semibold text-white/75">Шаг {step} из {STEPS.length}</div>
+                <div className="mt-1 font-serif leading-tight">{STEPS[step - 1].label}</div>
               </div>
-              <h2 className="font-serif text-3xl leading-tight text-white">Запись к&nbsp;врачу</h2>
-              <DialogDescription className="mt-3 text-[12px] text-white/55 leading-relaxed max-w-[220px]">
-                Выберите филиал, услугу, время и подтвердите номер телефона кодом из СМС.
+              <h2 className="hidden font-serif text-3xl leading-tight md:block">Запись к&nbsp;врачу</h2>
+              <DialogDescription className="sr-only md:not-sr-only md:mt-3 md:text-sm md:leading-relaxed md:text-white">
+                Выберите филиал, услугу и время. Если потребуется подтверждение, мы отправим код из СМС.
+                Результат записи появится здесь.
               </DialogDescription>
             </div>
 
-            <div className="relative space-y-7">
+            <img
+              src={STEPS[step - 1].img}
+              alt=""
+              className="aspect-[16/10] max-h-[56px] w-full shrink-0 rounded-lg bg-white/5 object-contain md:max-h-[150px] md:rounded-xl"
+            />
+
+            <div className="hidden space-y-4 md:block">
               {STEPS.map((item, index) => {
                 const idx = index + 1;
                 const done = step > idx;
@@ -525,13 +537,6 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
           </div>
 
           <div className="relative flex w-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-cream">
-            <div className="md:hidden px-4 pt-6 pb-2 sm:px-6">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-foreground/45 font-semibold">
-                Шаг {step} из {STEPS.length}
-              </div>
-              <div className="font-serif text-lg mt-1">{STEPS[step - 1].label}</div>
-            </div>
-
             <div className="flex-1 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto">
               {step === 1 && (
                 <div
@@ -841,11 +846,10 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <InlineField
                         id="ap-pn"
-                        label="Отчество *"
+                        label="Отчество (необязательно)"
                         placeholder="Иванович"
                         value={patronymic}
                         onChange={setPatronymic}
-                        required
                         autoComplete="additional-name"
                       />
                       <InlineField
@@ -871,7 +875,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       autoComplete="tel"
                     />
                     <div>
-                      <FieldLabel htmlFor="ap-cm">Комментарий</FieldLabel>
+                      <FieldLabel htmlFor="ap-cm">Комментарий (необязательно)</FieldLabel>
                       <textarea
                         id="ap-cm"
                         placeholder="Например: удобнее после 18:00"
@@ -883,7 +887,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                     </div>
 
                     <Footer>
-                      <SecondaryButton onClick={() => go(2)}>
+                      <SecondaryButton onClick={() => go(2)} disabled={submitting}>
                         <ArrowLeft className="h-4 w-4" /> Назад
                       </SecondaryButton>
                       <PrimaryButton type="submit" disabled={submitting}>
@@ -952,7 +956,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                           <span className="font-semibold text-foreground">{phone}</span>.
                         </div>
                         {confirmationMessage && (
-                          <div className="mt-3 text-[12px] text-foreground/55">
+                          <div role="status" className="mt-3 text-[12px] text-foreground/70">
                             {confirmationMessage}
                           </div>
                         )}
@@ -976,11 +980,14 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-border bg-background px-4 py-3 text-[12px] text-foreground/60">
-                        <span>
-                          {confirmationSecondsLeft > 0
-                            ? `Повторная отправка через ${formatConfirmationTimer(confirmationSecondsLeft)}`
-                            : "Можно запросить код повторно"}
-                        </span>
+                        <div>
+                          <p className="font-semibold text-foreground">Не пришло СМС?</p>
+                          <p className="mt-1">
+                            {confirmationSecondsLeft > 0
+                              ? `Повторная отправка через ${formatConfirmationTimer(confirmationSecondsLeft)}`
+                              : "Запросите новый код."}
+                          </p>
+                        </div>
                         <button
                           type="button"
                           onClick={handleResendCode}
@@ -992,15 +999,15 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                               : "text-brand hover:text-brand/80",
                           )}
                         >
-                          {resendingCode ? "Отправляем..." : "Отправить код ещё раз"}
+                          {resendingCode ? "Отправляем..." : "Отправить СМС повторно"}
                         </button>
                       </div>
 
                       <Footer>
-                        <SecondaryButton onClick={() => go(3)} disabled={verifyingCode}>
+                        <SecondaryButton onClick={() => go(3)} disabled={verifyingCode || resendingCode}>
                           <ArrowLeft className="h-4 w-4" /> Назад
                         </SecondaryButton>
-                        <PrimaryButton type="submit" disabled={verifyingCode}>
+                        <PrimaryButton type="submit" disabled={verifyingCode || resendingCode}>
                           {verifyingCode ? "Подтверждаем..." : "Подтвердить и записаться"}
                         </PrimaryButton>
                       </Footer>
