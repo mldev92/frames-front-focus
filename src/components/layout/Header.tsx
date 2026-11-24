@@ -76,6 +76,7 @@ export function Header() {
   } = useCityStore();
   const [cityOpen, setCityOpen] = useState(false);
   const cityRef = useRef<HTMLDivElement>(null);
+  const cityTrigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -108,6 +109,7 @@ export function Header() {
 
   function selectCity(code: RegionCode) {
     setCityOpen(false);
+    cityTrigger.current?.focus();
     if (code === regionCode) return;
     const nextCity = code === "nvk" ? "nvk" : "spb";
 
@@ -273,8 +275,21 @@ export function Header() {
       <div ref={promoBarRef} className="bg-ink px-4 py-2 text-xs text-primary-foreground">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="relative" ref={cityRef}>
+            <div
+              className="relative"
+              ref={cityRef}
+              onKeyDown={(event) => {
+                if (!cityOpen || event.key !== "Escape") return;
+                event.preventDefault();
+                setCityOpen(false);
+                cityTrigger.current?.focus();
+              }}
+            >
               <button
+                type="button"
+                ref={cityTrigger}
+                aria-expanded={cityOpen}
+                aria-controls={cityOpen ? "header-region-options" : undefined}
                 onClick={() => setCityOpen((value) => !value)}
                 className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity hover:opacity-100"
               >
@@ -312,6 +327,7 @@ export function Header() {
 
               {cityOpen && (
                 <div
+                  id="header-region-options"
                   className="absolute left-0 z-50 rounded border border-white/15 bg-ink shadow-xl"
                   style={{ top: "calc(100% + 6px)", minWidth: "180px" }}
                 >
