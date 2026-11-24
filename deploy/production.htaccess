@@ -28,6 +28,10 @@ RewriteRule ^assets/(.+)$ /o100_frontend_assets/$1 [END]
 # Служебный поиск не использует статический снимок пустой выдачи.
 RewriteRule ^search/?$ /o100_frontend_current/_shell.html [END]
 
+# Ссылка из регионального раздела устанавливает его город при первом открытии каталога.
+RewriteCond %{QUERY_STRING} (^|&)city=nvk(&|$)
+RewriteRule ^katalog/?$ /o100_frontend_current/_shell.html [END]
+
 # Фильтры загружают своё состояние без гидратации чужого статического снимка.
 RewriteCond %{QUERY_STRING} (^|&)(page|sort|priceMin|priceMax|priceFrom|priceTo|expand|gender|brand|shape|material|color|size|discount|templeLength|bridgeWidth|rimWidth|construction|availability)= [NC]
 RewriteRule ^catalog_s/opravy(?:/(zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo))?/?$ /o100_frontend_current/_shell.html [END]

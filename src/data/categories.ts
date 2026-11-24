@@ -1,12 +1,16 @@
 import type { Category, Product } from "./types";
 import type { CityCode } from "@/lib/store/city";
 
+export const CATALOG_HOME = "/katalog/";
+export const catalogHomeHref = (city: CityCode) =>
+  city === "nvk" ? `${CATALOG_HOME}?city=nvk` : CATALOG_HOME;
+
 export interface CategoryInfo {
   slug: Category;
   title: string;
   short: string;
   href: string;
-  image: string;
+  image?: string;
 }
 
 // Live optika100.com (Bitrix) URL segment <-> internal data category key.
@@ -192,6 +196,5 @@ export const categories: CategoryInfo[] = [
     title: "Аксессуары",
     short: "Футляры, цепочки, средства ухода",
     href: catalogHref("aksessuary"),
-    image: "/category_accessories_v3.png",
   },
 ];

@@ -18,7 +18,7 @@ import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { Reveal } from "@/components/Reveal";
-import { catalogHref, categoryToSegment, regionalCatalogHref, productCardHref } from "@/data/categories";
+import { catalogHomeHref, catalogHref, categoryToSegment, regionalCatalogHref, productCardHref } from "@/data/categories";
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Calendar, Users, Award, Phone } from "lucide-react";
@@ -493,6 +493,12 @@ function MainV2Page() {
                 >
                   {hero.button}
                 </button>
+                <a
+                  href={catalogHomeHref(city)}
+                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  Смотреть каталог <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
+                </a>
                 {VIRTUAL_TRY_ON_ENABLED && <a
                   href={catalogHref("opravy", city)}
                   className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold border border-foreground text-foreground bg-transparent hover:bg-foreground hover:text-background transition-colors"
@@ -725,7 +731,7 @@ function MainV2Page() {
               </h2>
             </div>
             <a
-              href={catalogHref("opravy", city)}
+              href={catalogHomeHref(city)}
               className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium"
               style={{ color: "var(--brand)" }}
             >
@@ -777,7 +783,7 @@ function MainV2Page() {
           {/* Mobile "see all" link */}
           <div className="mt-6 sm:hidden">
             <a
-              href={catalogHref("opravy", city)}
+              href={catalogHomeHref(city)}
               className="inline-flex items-center gap-1.5 text-sm font-medium"
               style={{ color: "var(--brand)" }}
             >

@@ -28,6 +28,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MainV2RouteImport } from './routes/main-v2'
 import { Route as LoyaltyRouteImport } from './routes/loyalty'
 import { Route as LinzySpbRouteImport } from './routes/linzy-spb'
+import { Route as KatalogRouteImport } from './routes/katalog'
 import { Route as KabinetDiagnostikiSpbRouteImport } from './routes/kabinet-diagnostiki-spb'
 import { Route as KabinetDiagnostikiNkRouteImport } from './routes/kabinet-diagnostiki-nk'
 import { Route as DetskayaDiagnostikaSpbRouteImport } from './routes/detskaya-diagnostika-spb'
@@ -160,6 +161,11 @@ const LoyaltyRoute = LoyaltyRouteImport.update({
 const LinzySpbRoute = LinzySpbRouteImport.update({
   id: '/linzy-spb',
   path: '/linzy-spb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KatalogRoute = KatalogRouteImport.update({
+  id: '/katalog',
+  path: '/katalog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KabinetDiagnostikiSpbRoute = KabinetDiagnostikiSpbRouteImport.update({
@@ -364,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/detskaya-diagnostika-spb': typeof DetskayaDiagnostikaSpbRoute
   '/kabinet-diagnostiki-nk': typeof KabinetDiagnostikiNkRoute
   '/kabinet-diagnostiki-spb': typeof KabinetDiagnostikiSpbRoute
+  '/katalog': typeof KatalogRoute
   '/linzy-spb': typeof LinzySpbRoute
   '/loyalty': typeof LoyaltyRoute
   '/main-v2': typeof MainV2Route
@@ -420,6 +427,7 @@ export interface FileRoutesByTo {
   '/detskaya-diagnostika-spb': typeof DetskayaDiagnostikaSpbRoute
   '/kabinet-diagnostiki-nk': typeof KabinetDiagnostikiNkRoute
   '/kabinet-diagnostiki-spb': typeof KabinetDiagnostikiSpbRoute
+  '/katalog': typeof KatalogRoute
   '/linzy-spb': typeof LinzySpbRoute
   '/loyalty': typeof LoyaltyRoute
   '/main-v2': typeof MainV2Route
@@ -475,6 +483,7 @@ export interface FileRoutesById {
   '/detskaya-diagnostika-spb': typeof DetskayaDiagnostikaSpbRoute
   '/kabinet-diagnostiki-nk': typeof KabinetDiagnostikiNkRoute
   '/kabinet-diagnostiki-spb': typeof KabinetDiagnostikiSpbRoute
+  '/katalog': typeof KatalogRoute
   '/linzy-spb': typeof LinzySpbRoute
   '/loyalty': typeof LoyaltyRoute
   '/main-v2': typeof MainV2Route
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/detskaya-diagnostika-spb'
     | '/kabinet-diagnostiki-nk'
     | '/kabinet-diagnostiki-spb'
+    | '/katalog'
     | '/linzy-spb'
     | '/loyalty'
     | '/main-v2'
@@ -590,6 +600,7 @@ export interface FileRouteTypes {
     | '/detskaya-diagnostika-spb'
     | '/kabinet-diagnostiki-nk'
     | '/kabinet-diagnostiki-spb'
+    | '/katalog'
     | '/linzy-spb'
     | '/loyalty'
     | '/main-v2'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/detskaya-diagnostika-spb'
     | '/kabinet-diagnostiki-nk'
     | '/kabinet-diagnostiki-spb'
+    | '/katalog'
     | '/linzy-spb'
     | '/loyalty'
     | '/main-v2'
@@ -702,6 +714,7 @@ export interface RootRouteChildren {
   DetskayaDiagnostikaSpbRoute: typeof DetskayaDiagnostikaSpbRoute
   KabinetDiagnostikiNkRoute: typeof KabinetDiagnostikiNkRoute
   KabinetDiagnostikiSpbRoute: typeof KabinetDiagnostikiSpbRoute
+  KatalogRoute: typeof KatalogRoute
   LinzySpbRoute: typeof LinzySpbRoute
   LoyaltyRoute: typeof LoyaltyRoute
   MainV2Route: typeof MainV2Route
@@ -873,6 +886,13 @@ declare module '@tanstack/react-router' {
       path: '/linzy-spb'
       fullPath: '/linzy-spb'
       preLoaderRoute: typeof LinzySpbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/katalog': {
+      id: '/katalog'
+      path: '/katalog'
+      fullPath: '/katalog'
+      preLoaderRoute: typeof KatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kabinet-diagnostiki-spb': {
@@ -1206,6 +1226,7 @@ const rootRouteChildren: RootRouteChildren = {
   DetskayaDiagnostikaSpbRoute: DetskayaDiagnostikaSpbRoute,
   KabinetDiagnostikiNkRoute: KabinetDiagnostikiNkRoute,
   KabinetDiagnostikiSpbRoute: KabinetDiagnostikiSpbRoute,
+  KatalogRoute: KatalogRoute,
   LinzySpbRoute: LinzySpbRoute,
   LoyaltyRoute: LoyaltyRoute,
   MainV2Route: MainV2Route,
