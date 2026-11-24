@@ -142,7 +142,7 @@ export function CatalogRouteView({
       isLensRoot && city === "spb" ? (subtitle?.indexOf(progressiveWord) ?? -1) : -1;
     return (
       <>
-        <div className="w-full py-10" style={{ paddingLeft: "24px", paddingRight: "24px" }}>
+        <div className="storefront-container py-10">
           {navigation}
           {isProgressive && <CatalogAdminActions sectionPath={normalizedSectionPath} city={city} />}
           <div className="mb-8">

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, MessageCircle } from "lucide-react";
+import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, ChevronRight, MessageCircle, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HeaderSearch } from "./HeaderSearch";
 import { useCart } from "@/lib/store/cart";
@@ -127,7 +127,8 @@ export function Header() {
   const regionalHref = (href: string) => regionalSiteHref(href, cityCode);
   const localSalon = cityCode === "nvk" ? NK_SALONS[0] : PRIMARY_SALON;
   const [promoIdx, setPromoIdx] = useState(0);
-  const [promoVisible, setPromoVisible] = useState(true);
+  const [promoPaused, setPromoPaused] = useState(false);
+  const promoRef = useRef<HTMLDivElement>(null);
   const contact = storefrontContact(cityCode, content);
   const cityPromos = content.header_promos.links
     .filter(([title, href]) => !isLegacyEyewearOffer(title) && (cityCode === "spb" || !isSpbHeaderOffer(title, href)))
@@ -161,21 +162,17 @@ export function Header() {
   }, [mobileOpen]);
 
   useEffect(() => {
-    if (cityPromos.length < 2) return;
-    let fadeTimer: ReturnType<typeof setTimeout>;
+    if (promoPaused || cityPromos.length < 2) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const intervalId = setInterval(() => {
-      setPromoVisible(false);
-      fadeTimer = setTimeout(() => {
-        setPromoIdx((index) => (index + 1) % cityPromos.length);
-        setPromoVisible(true);
-      }, 300);
-    }, 4000);
+      const strip = promoRef.current;
+      if (reducedMotion.matches || !strip?.getClientRects().length ||
+          strip.matches(":hover") || strip.contains(document.activeElement)) return;
+      setPromoIdx((index) => (index + 1) % cityPromos.length);
+    }, 9000);
 
-    return () => {
-      clearInterval(intervalId);
-      clearTimeout(fadeTimer);
-    };
-  }, [cityPromos.length]);
+    return () => clearInterval(intervalId);
+  }, [cityPromos.length, promoPaused]);
 
   const openMegaItem = navigationItems.find(
     (item) => item.href === openMegaHref && isMegaNavItem(item),
@@ -272,8 +269,8 @@ export function Header() {
 
   return (
     <Sheet open={mobileOpen} onOpenChange={handleMobileMenuChange}>
-      <div ref={promoBarRef} className="bg-ink px-4 py-2 text-xs text-primary-foreground">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+      <div ref={promoBarRef} className="hidden bg-ink py-2 text-sm text-primary-foreground xl:block">
+        <div className="storefront-container flex items-center justify-between gap-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <div
               className="relative"
@@ -291,7 +288,7 @@ export function Header() {
                 aria-expanded={cityOpen}
                 aria-controls={cityOpen ? "header-region-options" : undefined}
                 onClick={() => setCityOpen((value) => !value)}
-                className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity hover:opacity-100"
+                className="flex shrink-0 items-center gap-1.5 font-medium hover:underline"
               >
                 <svg
                   width="10"
@@ -338,8 +335,8 @@ export function Header() {
                         key={code}
                         onClick={() => selectCity(code)}
                         className={cn(
-                          "flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-white/10",
-                          isActive ? "opacity-100" : "opacity-55",
+                          "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-white/10",
+                          isActive && "font-semibold",
                         )}
                       >
                         <svg
@@ -363,41 +360,47 @@ export function Header() {
               )}
             </div>
 
-            {currentPromo && <span className="opacity-40">·</span>}
-
-            {currentPromo && <a
-              href={currentPromo[1]}
-              className="truncate uppercase tracking-wide transition-colors hover:opacity-100"
-              style={{
-                opacity: promoVisible || cityPromos.length === 1 ? 0.75 : 0,
-                transition: "opacity 0.3s ease",
-                maxWidth: "min(420px, calc(100vw - 150px))",
-                display: "inline-block",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                minWidth: 0,
-              }}
-            >
-              {currentPromo[0]}
-            </a>}
+            <div ref={promoRef} className="ml-4 flex min-w-0 flex-1 items-center gap-2">
+              {currentPromo && (
+                <a href={currentPromo[1]} className="min-w-0 font-medium leading-snug [overflow-wrap:anywhere] hover:underline">
+                  {currentPromo[0]}
+                </a>
+              )}
+              {cityPromos.length > 1 && (
+                <div className="flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    aria-label={promoPaused ? "Возобновить показ акций" : "Приостановить показ акций"}
+                    onClick={() => setPromoPaused((paused) => !paused)}
+                    className="rounded-full p-1.5 hover:bg-white/15 motion-reduce:hidden"
+                  >
+                    {promoPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Следующая акция"
+                    onClick={() => setPromoIdx((index) => (index + 1) % cityPromos.length)}
+                    className="rounded-full p-1.5 hover:bg-white/15"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+              <a
+                href={regionalHref("/#promotions")}
+                className="shrink-0 rounded-full bg-brand px-3 py-1.5 font-semibold text-brand-foreground hover:underline"
+              >
+                Все акции
+              </a>
+            </div>
           </div>
-
-          <a
-            href={regionalHref("/#promotions")}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 font-semibold text-primary-foreground no-underline transition-colors hover:border-white/35 hover:bg-white/15 sm:px-3"
-            aria-label="Все Акции"
-          >
-            <span className="sm:hidden">Акции</span>
-            <span className="hidden sm:inline">Все Акции</span>
-            <span aria-hidden="true">→</span>
-          </a>
 
           <div className="hidden items-center gap-5 xl:flex">
             {cityCode !== "nvk" && (
               <button
                 onClick={() => document.dispatchEvent(new CustomEvent("open-callback"))}
-                className="border-b border-dotted border-white/30 pb-px opacity-70 transition-opacity hover:border-white/70 hover:opacity-100"
+                type="button"
+                className="rounded-full bg-brand px-3 py-1.5 font-semibold text-brand-foreground hover:underline"
               >
                 Заказать звонок
               </button>
@@ -426,7 +429,7 @@ export function Header() {
       </div>
 
       <header ref={headerRef} className="sticky top-[var(--o100-admin-panel-offset,0px)] z-40 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-8">
+        <div className="storefront-container">
           {editing && (
             <div className="flex flex-wrap gap-1 border-b border-border py-1">
               <AdminEditAction href={siteContentEditor("header")} label="Редактировать главное меню сайта" action="Редактировать меню" />
@@ -682,6 +685,7 @@ export function Header() {
 
           <div className="mt-8 space-y-3 text-sm text-muted-foreground">
             <p>{localSalon.routeQuery}</p>
+              <a href={contact.phone.href} className="block">{contact.phone.label}</a>
             <a href={contact.email.href} className="block">
               {contact.email.label}
             </a>

@@ -88,7 +88,6 @@ const ImagePlaceholder = ({ label }: { label: string }) => (
     <span
       style={{
         fontSize: 11,
-        fontFamily: "'SF Mono', 'Fira Code', monospace",
         color: "var(--muted-foreground)",
         background: "var(--surface)",
         padding: "3px 10px",
@@ -317,7 +316,7 @@ export function SalonsSection() {
         .salon-city-tab:hover:not([data-active="true"]) { background: rgba(0,0,0,0.06) !important; }
       `}</style>
 
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "80px 32px 96px", background: "#FBFAF8" }}>
+      <section className="storefront-container py-16 lg:py-20" style={{ background: "#FBFAF8" }}>
 
         {/* Header */}
         <div

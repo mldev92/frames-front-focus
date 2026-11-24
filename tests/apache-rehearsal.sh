@@ -120,6 +120,10 @@ check 404 /o100_frontend_current/index.html
 check 404 /%6f100_frontend_current/index.html
 check 404 /o100_frontend_assets/test-hash.js
 check 404 /unknown-path/
+for path in /404 /404/ /404.html /404.php; do
+  check 404 "$path"
+  grep -q REACT /tmp/response
+done
 check 404 /catalog_s/opravy/unknown-product/
 # Проверяем прежние ошибочные редиректы, query, отсутствие завершающего слеша и пробел.
 while IFS= read -r path; do

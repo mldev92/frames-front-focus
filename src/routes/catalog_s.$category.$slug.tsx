@@ -271,7 +271,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   return (
     <div
       data-catalog-product-id={product.id}
-      className="product-detail-page px-4 pb-10 pt-5 lg:px-10 lg:pb-8 lg:pt-8"
+      className="storefront-container product-detail-page pb-10 pt-5 lg:pb-8 lg:pt-8"
     >
       <nav aria-label="Хлебные крошки" className="mb-4 flex items-center gap-1 text-xs text-muted-foreground lg:mb-6">
         <Link to="/" className="shrink-0 hover:text-foreground">

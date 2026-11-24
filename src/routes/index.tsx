@@ -336,7 +336,7 @@ function MainV2Page() {
         </AdminEditableArea>
       </section>
 
-      <section id="services" aria-labelledby="home-services-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 lg:px-8 lg:py-12">
+      <section id="services" aria-labelledby="home-services-title" className="storefront-container scroll-mt-24 py-8 lg:py-12">
         <h2 id="home-services-title" className="mb-4 font-serif text-2xl lg:text-3xl">Услуги</h2>
         <div className="grid gap-4 lg:min-h-[clamp(288px,24vw,324px)] lg:grid-cols-[minmax(0,39fr)_minmax(0,61fr)] lg:gap-[18px]">
           <div className="flex min-w-0 flex-col">
@@ -382,12 +382,12 @@ function MainV2Page() {
         </div>
       </section>
 
-      <section id="promotions" aria-labelledby="home-promotions-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-8 lg:px-8 lg:pb-12">
+      <section id="promotions" aria-labelledby="home-promotions-title" className="storefront-container scroll-mt-24 pb-8 lg:pb-12">
         <MainV2PromoBlock />
       </section>
 
       {region === "spb" && (
-        <section id="lens-selection" aria-labelledby="home-lens-selection-title" className="mx-auto max-w-7xl px-4 pb-8 lg:px-8 lg:pb-12">
+        <section id="lens-selection" aria-labelledby="home-lens-selection-title" className="storefront-container pb-8 lg:pb-12">
           <h2 id="home-lens-selection-title" className="mb-4 font-serif text-2xl">Подбор очковых линз</h2>
           <Suspense fallback={<p role="status">Загружаем подбор линз…</p>}>
             <HomeLensWizard open inline city={city} onClose={() => {}} />
@@ -399,7 +399,7 @@ function MainV2Page() {
           2. CATEGORIES — Подберите свои идеальные очки (1:1 with screenshot)
          ───────────────────────────────────────────────────────────── */}
       <section id="home-categories" aria-labelledby="home-categories-title" className="bg-cream py-8 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="storefront-container">
           <Reveal className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 lg:mb-10">
             <div>
               <div
@@ -487,7 +487,7 @@ function MainV2Page() {
           .o100-podrobnee:hover{color:var(--foreground)!important}
           .group:hover .o100-podrobnee{color:var(--foreground)!important}
         `}</style>
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="storefront-container">
           <AdminEditableArea href={homepageEditor("popular", region)} label="Редактировать подборку популярных моделей" action="Редактировать подборку">
             <MainV2HitsCarousel products={popularModels} status={popularLoading ? "loading" : popularError ? "error" : "empty"} />
           </AdminEditableArea>
@@ -502,7 +502,7 @@ function MainV2Page() {
           id="lens-promo"
           style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}
         >
-          <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <div className="storefront-container">
             <MainV2ContactLensCarousel products={contactLensProducts} promo={lensPromo} region={region} />
           </div>
         </section>
@@ -512,7 +512,7 @@ function MainV2Page() {
           4. Почему нам доверяют
          ───────────────────────────────────────────────────────────── */}
       <section aria-label="Почему нам доверяют" style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}>
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="storefront-container">
           <div className="grid gap-10 lg:gap-14" style={{ gridTemplateColumns: "1fr" }}>
             <style>{`
               .o100-trust-grid{display:grid;gap:40px;grid-template-columns:1fr}
@@ -621,7 +621,7 @@ function MainV2Page() {
           8. JOURNAL — Полезные статьи
          ───────────────────────────────────────────────────────────── */}
       <section
-        className="mx-auto max-w-7xl px-4 lg:px-8 py-16 lg:py-20"
+        className="storefront-container py-16 lg:py-20"
         style={{ background: "var(--background)" }}
       >
         <Reveal className="flex items-end justify-between mb-8 gap-4">

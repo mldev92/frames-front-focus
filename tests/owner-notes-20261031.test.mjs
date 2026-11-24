@@ -12,7 +12,7 @@ test("repair page uses working Yandex maps and route links for either city", asy
   assert.doesNotMatch(repair, /Вставьте iframe Яндекс\.Карт/);
 });
 
-test("homepage static service icons do not animate and both cities use VK and Instagram news", async () => {
+test("homepage service icons stay static and the shared footer links to news", async () => {
   const homepage = await read("../src/routes/index.tsx");
   const footer = await read("../src/components/layout/Footer.tsx");
   assert.doesNotMatch(homepage, /o100-service-strip-cell:hover/);

@@ -1706,7 +1706,7 @@ export function CatalogListing({
   );
 
   return (
-    <div className="w-full py-10" style={{ paddingLeft: "24px", paddingRight: "24px" }}>
+    <div className="storefront-container py-10">
       {headerBeforeTitle}
       <div className="mb-8">
         <h1 className="font-serif text-4xl lg:text-5xl">{title}</h1>

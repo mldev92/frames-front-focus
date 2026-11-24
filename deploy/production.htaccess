@@ -17,6 +17,7 @@ RewriteRule ^blog/pochemyMi\.php/?$ https://optika100.com/o-nas/?%{QUERY_STRING}
 RewriteRule ^catalog_s/linzy_dlea\x20ochkov/?$ https://optika100.com/catalog_s/linzy_dlya_ochkov/ [R=301,END]
 RewriteRule .* - [E=REMOTE_USER:%{HTTP:Authorization}]
 RewriteRule ^o100_frontend_ - [R=404,END]
+RewriteRule ^404(?:\.html|\.php)?/?$ - [R=404,END]
 RewriteRule ^(api|auth|bitrix|sale|upload|local|order)(/|$) - [L]
 RewriteRule ^personal/(order|payment|profile)(/|$) - [L]
 RewriteRule ^(1c_exchange|payment_callback|verification)(/|$) - [L]

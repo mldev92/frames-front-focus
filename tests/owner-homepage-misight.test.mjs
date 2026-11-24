@@ -15,14 +15,14 @@ test("homepage lens block shows only catalogue prices, no invented −10%", asyn
   assert.doesNotMatch(home, /strike \* \(1 - /);
 });
 
-test("news card: both cities use VK and Instagram with the Meta note, no Telegram or MAX", async () => {
-  const home = await read("../src/components/layout/Footer.tsx");
+test("footer keeps VK and Instagram news links with the Meta note in both cities", async () => {
+  const footer = await read("../src/components/layout/Footer.tsx");
   const contact = await read("../src/data/contact.ts");
-  assert.doesNotMatch(home, /Читать в MAX/);
-  assert.doesNotMatch(home, /Читать в Telegram/);
-  assert.match(home, /NEWS_CHANNELS\.vk\.href/);
-  assert.match(home, /NEWS_CHANNELS\.instagram\.href/);
-  assert.match(home, /\{META_EXTREMIST_NOTE\}/);
+  assert.doesNotMatch(footer, /Читать в MAX/);
+  assert.doesNotMatch(footer, /Читать в Telegram/);
+  assert.match(footer, /NEWS_CHANNELS\.vk\.href/);
+  assert.match(footer, /NEWS_CHANNELS\.instagram\.href/);
+  assert.match(footer, /\{META_EXTREMIST_NOTE\}/);
   assert.match(contact, /https:\/\/vk\.ru\/optika100/);
   assert.match(contact, /https:\/\/www\.instagram\.com\/optika100ru\//);
   assert.match(contact, /признанной экстремистской организацией/);
