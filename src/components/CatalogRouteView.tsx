@@ -118,7 +118,6 @@ export function CatalogRouteView({
     city === "spb" && normalizedSectionPath === "kontaktnye_linzy_/tsvetnye";
   const isLensRoot = normalizedSectionPath === "linzy_dlya_ochkov";
   const isProgressive = city === "spb" && normalizedSectionPath === PROGRESSIVE_SECTION;
-  const landing = city === "spb" ? frameLanding(normalizedSectionPath) : undefined;
   const sectionTitle = catalogSectionTitle(sectionPath, config.title);
   const categoryHref = catalogHref(category, city);
   const crumbs = landing
