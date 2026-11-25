@@ -8,6 +8,8 @@ import {
   GraduationCap,
   Microscope,
   HeartHandshake,
+  Glasses,
+  Wrench,
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
@@ -85,125 +87,12 @@ const TRUST_REASONS = [
   },
 ];
 
-const SERVICE_IMAGES = [
-  "/services1_online_appointment_doctor.webp",
-  "/services2_vision_diagnostics.webp",
-  "/services3_selection_of_glasses.webp",
-  "/services4_glasses_repair.webp",
-];
-const SERVICE_LIST = [
-  { slug: "priem-vracha", title: "Запись к врачу" },
-  { slug: "diagnostika", title: "Диагностика зрения" },
-  { slug: "podbor-ochkov", title: "Подбор очков" },
-  { slug: "remont", title: "Ремонт очков" },
-];
-
-const SERVICE_STRIP_ITEMS = [
-  {
-    eyebrow: "01 — ДИАГНОСТИКА",
-    title: "Проверка зрения",
-    text: "Современная диагностика за 30 минут",
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-      </svg>
-    ),
-  },
-  {
-    eyebrow: "02 — ПОДБОР",
-    title: "Подбор очков",
-    text: "Индивидуальный подбор оправ и линз",
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-      </svg>
-    ),
-  },
-  {
-    eyebrow: "03 — ЗАБОТА",
-    title: "Контроль миопии",
-    text: "Программы для детей и подростков",
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-      </svg>
-    ),
-  },
-  {
-    eyebrow: "04 — СЕРВИС",
-    title: "Ремонт очков",
-    text: "Быстрый и качественный ремонт",
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-      </svg>
-    ),
-  },
-  {
-    eyebrow: "05 — ЛИНЗЫ",
-    title: "Контактные линзы",
-    text: "Подбор контактных линз с доставкой",
-    icon: (
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <ellipse
-          cx="12"
-          cy="12"
-          rx="9"
-          ry="6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-        <circle
-          cx="12"
-          cy="12"
-          r="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M12 9.5a2.5 2.5 0 00-2.5 2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.5"
-        />
-      </svg>
-    ),
-  },
-];
+const HOME_SERVICES = [
+  { slug: "priem-vracha", title: "Запись к врачу", Icon: Calendar },
+  { slug: "diagnostika", title: "Диагностика зрения", Icon: Microscope },
+  { slug: "podbor-ochkov", title: "Подбор очков", Icon: Glasses },
+  { slug: "remont", title: "Ремонт очков", Icon: Wrench },
+] as const;
 
 // Без настроенной акции блок — просто подборка линз: никаких выдуманных скидок,
 // на карточке только цены каталога (старая цена — если она есть в каталоге).
@@ -583,105 +472,59 @@ function MainV2Page() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          1b. SERVICE STRIP — separate white section, 5 icon cards
-         ───────────────────────────────────────────────────────────── */}
-      <section className="relative w-full" style={{ background: "var(--background)" }}>
-        <style>{`
-          .o100-service-strip-grid{
-            display:grid;
-            grid-template-columns:1fr;
-            gap:24px;
-          }
-          @media (min-width:768px){
-            .o100-service-strip-grid{
-              grid-template-columns:repeat(2, minmax(0, 1fr));
-              gap:32px 24px;
-            }
-          }
-          @media (min-width:1024px){
-            .o100-service-strip-grid{
-              grid-template-columns:repeat(5, minmax(0, 1fr));
-              gap:0;
-            }
-          }
-          .o100-service-strip-cell{
-            display:flex;
-            align-items:flex-start;
-            gap:16px;
-            min-width:0;
-          }
-          @media (min-width:1024px){
-            .o100-service-strip-cell{
-              padding:0 24px;
-              border-left:1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
-            }
-            .o100-service-strip-cell:first-child{
-              padding-left:0;
-              border-left:0;
-            }
-          }
-          .o100-service-strip-icon{
-            width:48px;
-            height:48px;
-            border-radius:999px;
-            flex-shrink:0;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            background:color-mix(in oklab, var(--cream) 92%, white);
-            color:var(--brand);
-          }
-          .o100-service-strip-eyebrow{
-            margin-bottom:4px;
-            font-size:10px;
-            font-weight:700;
-            letter-spacing:0.16em;
-            text-transform:uppercase;
-            color:color-mix(in oklab, var(--foreground) 42%, white);
-          }
-        `}</style>
-        <div
-          className="mx-auto"
-          style={{
-            maxWidth: "min(1536px, 96vw)",
-            padding: "clamp(28px, 4vw, 48px) clamp(20px, 3.5vw, 56px)",
-          }}
-        >
-          <Reveal>
-            <div className="o100-service-strip-grid">
-              {SERVICE_STRIP_ITEMS.map(({ eyebrow, title, text, icon }) => (
-                <div key={title} className="o100-service-strip-cell">
-                  <div className="o100-service-strip-icon">{icon}</div>
-                  <div>
-                    <div className="o100-service-strip-eyebrow">{eyebrow}</div>
-                    <h3
-                      className="text-foreground"
-                      style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}
-                    >
-                      {title}
-                    </h3>
-                    <p
-                      className="text-muted-foreground"
-                      style={{ fontSize: 12.5, lineHeight: 1.5 }}
-                    >
-                      {text}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Reveal>
+      <section id="services" aria-labelledby="home-services-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 lg:px-8 lg:py-12">
+        <h2 id="home-services-title" className="mb-4 font-serif text-2xl lg:text-3xl">Услуги</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {HOME_SERVICES.map(({ slug, title, Icon }) => {
+            const cardClass = "group flex min-h-16 min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand";
+            const content = (
+              <>
+                <Icon aria-hidden="true" className="size-5 shrink-0 text-brand" />
+                <span>{title}</span>
+              </>
+            );
+            return slug === "priem-vracha" ? (
+              <button key={slug} type="button" className={cardClass} onClick={() => setAptOpen(true)}>
+                {content}
+              </button>
+            ) : (
+              <a key={slug} href={serviceHref(slug, city)} className={cardClass}>
+                {content}
+              </a>
+            );
+          })}
+          <a href={myopiaBanner.link} className="col-span-2 flex min-h-16 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand md:col-span-1">
+            <HeartHandshake aria-hidden="true" className="size-5 shrink-0 text-brand" />
+            <span>{myopiaBanner.headline} {myopiaBanner.subline}</span>
+          </a>
         </div>
+        <AdminEditAction className="mt-3" href={siteContentEditor("myopia_banner")} label="Редактировать вход в контроль миопии" action="Редактировать" />
       </section>
+
+      <section id="promotions" aria-labelledby="home-promotions-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-8 lg:px-8 lg:pb-12">
+        <MainV2PromoBlock />
+      </section>
+
+      {region === "spb" && (
+        <section id="lens-selection" aria-labelledby="home-lens-selection-title" className="mx-auto max-w-7xl px-4 pb-8 lg:px-8 lg:pb-12">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-cream p-5 sm:p-6">
+            <div>
+              <h2 id="home-lens-selection-title" className="font-serif text-2xl">Поможем подобрать очковые линзы</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Ответьте на вопросы и посмотрите подходящие варианты.</p>
+            </div>
+            <Link to="/podbor-linz" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground hover:opacity-90">
+              Начать подбор <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           2. CATEGORIES — Подберите свои идеальные очки (1:1 with screenshot)
          ───────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}>
+      <section id="home-categories" aria-labelledby="home-categories-title" className="bg-cream py-8 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
-          {/* Header row: eyebrow + H2 on left, "See all" link on right */}
-          <Reveal className="flex items-end justify-between gap-4 mb-8 lg:mb-10">
+          <Reveal className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 lg:mb-10">
             <div>
               <div
                 className="text-[11px] uppercase tracking-[0.22em] mb-3"
@@ -690,6 +533,7 @@ function MainV2Page() {
                 Категории
               </div>
               <h2
+                id="home-categories-title"
                 className="font-serif text-foreground"
                 style={{
                   fontSize: "clamp(28px, 3.6vw, 44px)",
@@ -700,25 +544,26 @@ function MainV2Page() {
                 Подберите свои идеальные очки
               </h2>
             </div>
-            <a
-              href={catalogHomeHref(city)}
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium"
-              style={{ color: "var(--brand)" }}
-            >
-              Смотреть все категории <ArrowRight className="h-4 w-4" />
-            </a>
+            <nav aria-label="Каталоги товаров" className="flex flex-wrap gap-x-4 text-sm font-medium text-brand">
+              <a href={catalogHomeHref(city)} className="inline-flex min-h-11 items-center hover:underline">
+                Весь каталог
+              </a>
+              <a href={catalogHref("kontaktnye-linzy", city)} className="inline-flex min-h-11 items-center hover:underline">
+                Контактные линзы
+              </a>
+            </nav>
           </Reveal>
 
           {/* Grid layout per screenshot: tall left + wide top-right + 2 bottom-right tiles */}
           <style>{`
             .o100-cat-grid{
               display:grid;
-              gap:16px;
-              grid-template-columns:1fr;
-              grid-auto-rows:280px;
+              gap:12px;
+              grid-template-columns:repeat(2,minmax(0,1fr));
             }
             @media (min-width:1024px){
               .o100-cat-grid{
+                gap:16px;
                 grid-template-columns:1.15fr 0.95fr 0.95fr;
                 grid-template-rows:repeat(2, 1fr);
                 grid-template-areas:
@@ -750,23 +595,8 @@ function MainV2Page() {
             </Reveal>
           </div>
 
-          {/* Mobile "see all" link */}
-          <div className="mt-6 sm:hidden">
-            <a
-              href={catalogHomeHref(city)}
-              className="inline-flex items-center gap-1.5 text-sm font-medium"
-              style={{ color: "var(--brand)" }}
-            >
-              Смотреть все категории <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
         </div>
       </section>
-
-      {/* ─────────────────────────────────────────────────────────────
-          6b. BUY TOGETHER & SAVE — full-bleed banner, family promo
-         ───────────────────────────────────────────────────────────── */}
-      <MainV2BuyTogetherBanner />
 
       {/* ─────────────────────────────────────────────────────────────
           3. POPULAR MODELS — Хиты продаж (cream bg, header w/ nav arrows)
@@ -784,6 +614,20 @@ function MainV2Page() {
           </AdminEditableArea>
         </div>
       </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          6a. CONTACT LENS CAROUSEL — real products from catalog data
+         ───────────────────────────────────────────────────────────── */}
+      {(contactLensProducts.length > 0 || editing) && (
+        <section
+          id="lens-promo"
+          style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}
+        >
+          <div className="mx-auto max-w-7xl px-4 lg:px-8">
+            <MainV2ContactLensCarousel products={contactLensProducts} promo={lensPromo} region={region} />
+          </div>
+        </section>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           4. Почему нам доверяют
@@ -890,164 +734,9 @@ function MainV2Page() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          6. SERVICES — 4 photo cards
-         ───────────────────────────────────────────────────────────── */}
-      <section
-        id="services"
-        className="mx-auto max-w-7xl px-4 lg:px-8 py-16 lg:py-20"
-        style={{ background: "var(--background)" }}
-      >
-        <Reveal className="text-center max-w-2xl mx-auto mb-12">
-          <div
-            className="text-[11px] uppercase tracking-[0.2em] mb-3"
-            style={{ color: "var(--brand)" }}
-          >
-            Услуги салона оптики
-          </div>
-          <h2 className="font-serif text-3xl lg:text-4xl">
-            Комплексные услуги по подбору очков и линз. Ремонт очков
-          </h2>
-        </Reveal>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {SERVICE_LIST.map((s, i) => {
-            const img = SERVICE_IMAGES[i];
-            const inner = (
-              <>
-                <div className="aspect-[4/3] overflow-hidden bg-cream">
-                  <img
-                    src={img}
-                    alt={s.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                </div>
-                <div className="p-5">
-                  <div className="font-serif text-lg">{s.title}</div>
-                  <div className="o100-podrobnee mt-3 text-sm text-muted-foreground inline-flex items-center gap-1 transition-colors">
-                    Подробнее <ArrowRight className="h-3 w-3" />
-                  </div>
-                </div>
-              </>
-            );
-            const className =
-              "group block rounded-2xl overflow-hidden border border-border bg-background hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-pointer";
-            if (s.slug === "priem-vracha") {
-              return (
-                <Reveal key={s.slug} delay={i * 80}>
-                  <button
-                    type="button"
-                    onClick={() => setAptOpen(true)}
-                    className={`${className} text-left w-full`}
-                  >
-                    {inner}
-                  </button>
-                </Reveal>
-              );
-            }
-            return (
-              <Reveal key={s.slug} delay={i * 80}>
-                <a href={serviceHref(s.slug, city)} className={className}>
-                  {inner}
-                </a>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ─────────────────────────────────────────────────────────────
-          6a. CONTACT LENS CAROUSEL — real products from catalog data
-         ───────────────────────────────────────────────────────────── */}
-      {(contactLensProducts.length > 0 || editing) && (
-        <section
-          id="lens-promo"
-          style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}
-        >
-          <div className="mx-auto max-w-7xl px-4 lg:px-8">
-            <MainV2ContactLensCarousel products={contactLensProducts} promo={lensPromo} region={region} />
-          </div>
-        </section>
-      )}
-
-      {/* ─────────────────────────────────────────────────────────────
-          6c. PAIRED BANNERS — child myopia + virtual try-on promo
-         ───────────────────────────────────────────────────────────── */}
-      <section
-        id="promotions"
-        className="mx-auto max-w-7xl px-4 lg:px-8 py-16 lg:py-20"
-        style={{ background: "var(--background)" }}
-      >
-        <div className="grid lg:grid-cols-2 gap-6 items-stretch">
-          {/* Left — child myopia */}
-          <Reveal>
-            <div
-              className="group relative rounded-2xl overflow-hidden h-full transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
-              style={{ minHeight: 380 }}
-            >
-              <img
-                src={myopiaBanner.image}
-                alt=""
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              <div
-                aria-hidden
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(245,239,231,0.92) 0%, rgba(245,239,231,0.55) 40%, rgba(245,239,231,0) 70%)",
-                }}
-              />
-              <div
-                className="relative h-full flex flex-col justify-start p-8 lg:p-10"
-                style={{ maxWidth: 420 }}
-              >
-                <AdminEditAction className="mb-2 self-start" href={siteContentEditor("myopia_banner")} label="Редактировать баннер про контроль миопии" action="Редактировать баннер" />
-                <div
-                  className="text-[11px] uppercase tracking-[0.2em] mb-3"
-                  style={{ color: "var(--brand)" }}
-                >
-                  {myopiaBanner.eyebrow}
-                </div>
-                <h3
-                  className="font-serif text-foreground"
-                  style={{
-                    fontSize: 28,
-                    lineHeight: 1.15,
-                    marginBottom: 14,
-                    letterSpacing: "-0.01em",
-                  }}
-                >
-                  {myopiaBanner.headline}
-                  <br />{myopiaBanner.subline}
-                </h3>
-                <p
-                  className="text-muted-foreground"
-                  style={{ fontSize: 14, lineHeight: 1.55, marginBottom: 24 }}
-                >
-                  {myopiaBanner.description}
-                </p>
-                <a
-                  href={myopiaBanner.link}
-                  className="inline-flex items-center gap-1.5 rounded-full px-6 py-3 text-sm font-semibold text-white self-start hover:opacity-90 transition-opacity"
-                  style={{ background: "var(--brand)" }}
-                >
-                  {myopiaBanner.button}
-                </a>
-              </div>
-            </div>
-          </Reveal>
-
-          {/* Right — promotions block */}
-          <Reveal delay={120}>
-            <MainV2PromoBlock />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ─────────────────────────────────────────────────────────────
-          7. SALONS — Приходите к нам
-         ───────────────────────────────────────────────────────────── */}
-      <SalonsSection />
+      <div id="salons" className="scroll-mt-24">
+        <SalonsSection />
+      </div>
 
       {/* ─────────────────────────────────────────────────────────────
           8. JOURNAL — Полезные статьи
@@ -1244,288 +933,6 @@ function MainV2Page() {
         vtoSku="rayban_aviator_or_vertFlash"
       />}
     </div>
-  );
-}
-
-function MainV2BuyTogetherBanner() {
-  const city = useCityStore((state) => state.city);
-
-  return (
-    <section
-      className="relative w-full overflow-hidden"
-      style={{ background: "var(--cream)", minHeight: "clamp(440px, 56vw, 620px)" }}
-    >
-      <style>{`
-        @keyframes _btsImgPulse {
-          0%, 100% { filter: brightness(0.96) contrast(1.00) saturate(1.00); transform: scale(1.00); }
-          50%      { filter: brightness(1.06) contrast(1.03) saturate(1.04); transform: scale(1.012); }
-        }
-        @keyframes _btsLight {
-          0%, 100% { opacity: 1.00; background-position:   0% 50%; }
-          50%      { opacity: 0.92; background-position: 100% 50%; }
-        }
-        @keyframes _btsSheen {
-          0%   { transform: translateX(-60%) skewX(-14deg); opacity: 0; }
-          15%  { opacity: 0.35; }
-          55%  { opacity: 0.35; }
-          100% { transform: translateX(260%) skewX(-14deg); opacity: 0; }
-        }
-        @keyframes _btsSun {
-          0%, 100% { opacity: 0.45; transform: translate(0,0) scale(1.00); }
-          50%      { opacity: 0.70; transform: translate(-12px, 10px) scale(1.06); }
-        }
-        .o100-bts-img{
-          animation:_btsImgPulse 6s ease-in-out infinite;
-          will-change:filter, transform;
-        }
-        .o100-bts-wash{
-          background:linear-gradient(
-            90deg,
-            rgba(246, 240, 233, 0.90) 0%,
-            rgba(246, 240, 233, 0.74) 28%,
-            rgba(246, 240, 233, 0.36) 52%,
-            rgba(246, 240, 233, 0.00) 74%
-          );
-          background-size:220% 100%;
-          animation:_btsLight 8s ease-in-out infinite;
-        }
-        @media (max-width:767px){
-          .o100-bts-img{
-            background-position:62% center!important;
-          }
-          .o100-bts-wash{
-            background:linear-gradient(
-              180deg,
-              rgba(246, 240, 233, 0.72) 0%,
-              rgba(246, 240, 233, 0.48) 48%,
-              rgba(246, 240, 233, 0.30) 100%
-            );
-          }
-          .o100-bts-content{
-            max-width:none!important;
-            padding:24px 20px;
-            border:1px solid rgba(61, 52, 45, 0.12);
-            border-radius:24px;
-            background:rgba(246, 240, 233, 0.94);
-            box-shadow:0 18px 48px rgba(52, 40, 31, 0.16);
-            backdrop-filter:blur(12px);
-          }
-          .o100-bts-heading{
-            font-size:clamp(32px, 10vw, 40px)!important;
-            line-height:1.02!important;
-          }
-          .o100-bts-actions{
-            display:grid!important;
-            grid-template-columns:1fr;
-            gap:10px!important;
-          }
-          .o100-bts-btn{
-            width:100%;
-            min-height:52px;
-            justify-content:center;
-            padding:14px 18px;
-            text-align:center;
-            line-height:1.25;
-          }
-          .o100-bts-quiz{
-            align-items:flex-start!important;
-            gap:6px!important;
-            padding:16px 18px;
-            border:1px solid rgba(61, 52, 45, 0.10);
-            border-radius:16px;
-            background:rgba(255, 255, 255, 0.76);
-            line-height:1.45;
-          }
-          .o100-bts-quiz-link{
-            display:inline-flex;
-            align-items:center;
-            justify-content:space-between;
-            gap:8px;
-            width:100%;
-            min-height:28px;
-          }
-          .o100-bts-quiz-link span{
-            flex-shrink:0;
-          }
-        }
-        @media (max-width:359px){
-          .o100-bts-content{
-            padding:22px 16px;
-          }
-          .o100-bts-heading{
-            font-size:31px!important;
-          }
-        }
-        .o100-bts-sun{
-          position:absolute;
-          z-index:1;
-          top:6%;
-          right:6%;
-          width:460px;
-          height:460px;
-          border-radius:50%;
-          background:radial-gradient(circle, rgba(255,225,170,0.90) 0%, rgba(255,195,130,0.52) 35%, rgba(255,170,110,0) 72%);
-          mix-blend-mode:screen;
-          filter:blur(48px);
-          pointer-events:none;
-          animation:_btsSun 7s ease-in-out infinite;
-        }
-        .o100-bts-sheen{
-          position:absolute;
-          top:0;
-          bottom:0;
-          left:20%;
-          width:45%;
-          z-index:3;
-          background:linear-gradient(100deg, transparent 0%, rgba(255,240,210,0) 20%, rgba(255,240,210,0.55) 50%, rgba(255,240,210,0) 80%, transparent 100%);
-          pointer-events:none;
-          animation:_btsSheen 9s ease-in-out infinite;
-        }
-        .o100-bts-btn{
-          display:inline-flex;
-          align-items:center;
-          gap:8px;
-          border-radius:999px;
-          padding:14px 26px;
-          font-family:var(--font-sans);
-          font-size:14px;
-          font-weight:600;
-          transition:transform 200ms ease, opacity 200ms ease, background-color 200ms ease, color 200ms ease, border-color 200ms ease;
-          border:1px solid transparent;
-        }
-        .o100-bts-btn:hover{
-          transform:translateY(-1px);
-        }
-        .o100-bts-btn-primary{
-          background:var(--brand)!important;
-          color:#fff!important;
-        }
-        .o100-bts-btn-primary:hover{
-          opacity:0.9;
-        }
-        .o100-bts-btn-secondary{
-          background:transparent!important;
-          color:var(--foreground)!important;
-          border-color:var(--foreground)!important;
-        }
-        .o100-bts-btn-secondary:hover{
-          background:var(--foreground)!important;
-          color:var(--background)!important;
-        }
-        .o100-bts-quiz-link{
-          border-bottom:1px solid transparent;
-          transition:border-color 200ms ease;
-        }
-        .o100-bts-quiz-link:hover{
-          border-bottom-color:var(--brand);
-        }
-      `}</style>
-      <div
-        aria-hidden
-        className="o100-bts-img absolute inset-0"
-        style={{
-          backgroundImage: "url(/main_banner_v2.webp)",
-          backgroundPosition: "right center",
-          backgroundSize: "cover",
-          zIndex: 0,
-        }}
-      />
-      <div aria-hidden className="o100-bts-sun" />
-      <div aria-hidden className="o100-bts-wash absolute inset-0" style={{ zIndex: 2 }} />
-      <div aria-hidden className="o100-bts-sheen" />
-      <div
-        className="relative mx-auto max-w-7xl px-4 lg:px-8"
-        style={{
-          zIndex: 4,
-          paddingTop: "clamp(72px, 9vw, 108px)",
-          paddingBottom: "clamp(72px, 9vw, 112px)",
-        }}
-      >
-        <Reveal>
-          <div className="o100-bts-content" style={{ maxWidth: 520 }}>
-            <div
-              className="text-[11px] uppercase tracking-[0.22em] mb-3"
-              style={{ color: "var(--brand)", fontFamily: "var(--font-sans)", fontWeight: 600 }}
-            >
-              Семейная выгода
-            </div>
-            <h2
-              className="o100-bts-heading font-serif text-foreground"
-              style={{
-                fontSize: "clamp(36px, 4.4vw, 56px)",
-                lineHeight: 1.04,
-                letterSpacing: "-0.02em",
-                marginBottom: 18,
-                fontWeight: 500,
-              }}
-            >
-              Покупайте вместе{" "}
-              <em
-                style={{
-                  fontStyle: "italic",
-                  fontWeight: 400,
-                  color: "var(--brand)",
-                }}
-              >
-                и&nbsp;экономьте
-              </em>
-            </h2>
-            <p
-              className="text-muted-foreground"
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: 17,
-                lineHeight: 1.55,
-                maxWidth: 440,
-                marginBottom: 22,
-              }}
-            >
-              Купите одну пару очков — и&nbsp;получите −20% на&nbsp;каждый следующий заказ
-            </p>
-            <p
-              className="text-muted-foreground"
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: 12,
-                letterSpacing: "0.02em",
-                marginBottom: 28,
-              }}
-            >
-              Действуют ограничения. Подробности у&nbsp;консультанта в&nbsp;салоне.
-            </p>
-            <div className="o100-bts-actions flex flex-wrap items-center gap-3">
-              <a href={catalogHref("opravy", city)} className="o100-bts-btn o100-bts-btn-primary">
-                Купить оправу
-              </a>
-              <a
-                href={catalogHref("solntsezashchitnye", city)}
-                className="o100-bts-btn o100-bts-btn-secondary"
-              >
-                Купить солнцезащитные очки
-              </a>
-            </div>
-            <div
-              className="o100-bts-quiz flex flex-wrap items-center gap-2"
-              style={{
-                marginTop: 22,
-                fontFamily: "var(--font-sans)",
-                fontSize: 13.5,
-                color: "var(--foreground)",
-              }}
-            >
-              <span>Не знаете, с&nbsp;чего начать?</span>
-              <a
-                href={serviceHref("podbor-ochkov", city)}
-                className="o100-bts-quiz-link"
-                style={{ color: "var(--brand)", fontWeight: 600 }}
-              >
-                Пройдите подбор за&nbsp;30&nbsp;минут <span aria-hidden>→</span>
-              </a>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
   );
 }
 
@@ -1810,46 +1217,25 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
   return (
     <a
       href={regionalCatalogHref(cell.href, city)}
-      className="o100-cat-tile group relative block rounded-2xl overflow-hidden bg-cream hover:-translate-y-1 transition-transform duration-300 h-full w-full"
+      className="o100-cat-tile group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-brand lg:block lg:rounded-2xl lg:border-0"
     >
       <img
         src={cell.image}
         alt=""
         loading="lazy"
-        className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700"
+        className="aspect-[5/3] w-full object-cover transition-transform duration-700 lg:absolute lg:inset-0 lg:h-full lg:group-hover:scale-[1.04]"
       />
-      <div className="absolute inset-0" style={{ background: gradient }} />
-      <div
-        className="absolute"
-        style={{
-          left: "clamp(20px, 2.4vw, 32px)",
-          right: "clamp(20px, 2.4vw, 32px)",
-          [isTop ? "top" : "bottom"]: "clamp(20px, 2.4vw, 32px)",
-          color: "#fff",
-        }}
-      >
-        <h3
-          className="font-serif leading-tight"
-          style={{
-            fontSize: "clamp(22px, 2.4vw, 32px)",
-            letterSpacing: "-0.005em",
-            marginBottom: 6,
-          }}
-        >
+      <div className="absolute inset-0 hidden lg:block" style={{ background: gradient }} />
+      <div className={"flex flex-1 items-center justify-between gap-2 px-2.5 py-2 text-foreground lg:absolute lg:inset-x-8 lg:block lg:p-0 lg:text-white " + (isTop ? "lg:top-8" : "lg:bottom-8")}>
+        <h3 className="font-serif text-sm font-medium leading-tight sm:text-base lg:mb-1.5 lg:text-[clamp(22px,2.4vw,32px)]">
           {cell.title}
         </h3>
-        <p
-          style={{
-            fontSize: 14,
-            lineHeight: 1.4,
-            opacity: 0.88,
-            marginBottom: 18,
-          }}
-        >
+        <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand lg:hidden" />
+        <p className="mb-[18px] hidden text-sm leading-snug opacity-90 lg:block">
           {cell.subtitle}
         </p>
         <span
-          className="o100-cat-btn inline-flex items-center gap-1.5 rounded-full text-sm font-medium"
+          className="o100-cat-btn hidden items-center gap-1.5 rounded-full text-sm font-medium lg:inline-flex"
           style={{
             border: "1px solid rgba(255,255,255,0.85)",
             color: "#fff",
@@ -1865,39 +1251,30 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
 }
 
 function MainV2PromoBlock() {
-  // «Все Акции» во всех регионах ведёт сюда — блок показывается всем, как в Санкт-Петербурге.
   return (
-    <div className="h-full flex flex-col gap-3">
-      <div className="mb-2">
-        <div className="text-[11px] uppercase tracking-[0.2em] mb-2" style={{ color: "var(--brand)" }}>
-          Акции
-        </div>
-        <h3 className="font-serif text-foreground" style={{ fontSize: 26, lineHeight: 1.15 }}>
-          Специальные предложения
-        </h3>
-      </div>
-      {promotions.map((promo, index) => (
-        <a
-          key={promo.id}
-          href={promo.href}
-          className="block rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-          style={{
-            background: index === 0 ? "var(--brand)" : "var(--cream)",
-            color: index === 0 ? "#fff" : "var(--foreground)",
-          }}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <h4 className="font-serif" style={{ fontSize: 19, lineHeight: 1.2 }}>{promo.title}</h4>
-            {promo.pct && <span className="text-sm font-semibold shrink-0">{promo.pct}</span>}
-          </div>
-          <p className="whitespace-pre-line" style={{ fontSize: 12.5, lineHeight: 1.65, marginTop: 8, opacity: 0.9 }}>
-            {promo.description}
-          </p>
-          <span className="inline-flex items-center gap-1 mt-3 text-xs font-semibold">
-            {promo.ctaLabel ?? "Подробнее"} <ArrowRight className="h-3.5 w-3.5" />
+    <>
+      <h2 id="home-promotions-title" className="mb-4 font-serif text-2xl lg:text-3xl">
+        Специальные предложения
+      </h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {promotions.map((promo) => (
+          <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+            <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
+            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
+              {promo.description}
+            </p>
+            <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
+              {promo.ctaLabel ?? "Подробнее"} <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+            </span>
+          </a>
+        ))}
+        <a href="/contacts/" className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+          <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">Вторая пара очков</h3>
+          <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
+            Уточнить условия в салоне <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
           </span>
         </a>
-      ))}
-    </div>
+      </div>
+    </>
   );
 }

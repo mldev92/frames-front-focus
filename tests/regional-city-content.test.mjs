@@ -113,9 +113,9 @@ test("shared pages derive regional text and links from the selected city", async
 
   assert.match(homepage, /Салоны в Новокузнецке/);
   assert.match(homepage, /catalogHref\("opravy", city\)/);
-  assert.match(homepage, /\.o100-bts-content\{/);
-  assert.match(homepage, /\.o100-bts-actions\{/);
-  assert.match(homepage, /\.o100-bts-quiz\{/);
+  assert.match(homepage, /href=\{serviceHref\(slug, city\)\}/);
+  assert.match(homepage, /region === "spb" && \(\s*<section id="lens-selection"/);
+  assert.match(homepage, /href="\/contacts\/"[^>]*>\s*<h3[^>]*>Вторая пара очков/);
   assert.match(repair, /city === "nvk" \? NK_SALONS\[0\] : SPB_SALONS\[0\]/);
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
   assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);
