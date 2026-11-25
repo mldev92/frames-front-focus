@@ -4,9 +4,11 @@ import { useCart, formatPrice } from "@/lib/store/cart";
 import { cartTotals } from "@/lib/cart-totals";
 import { PriceSavings } from "@/components/PriceSavings";
 import { CartPrescription } from "@/components/CartPrescription";
+import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
+import { CartAccessorySuggestions } from "./CartAccessorySuggestions";
 
 export function CartDrawer() {
-  const { isOpen, close, lines, lensSelections, setQty, remove, removeLens } = useCart();
+  const { isOpen, close, lines, lensSelections, frameLensBundles, setQty, remove, removeLens, removeFrameLensBundle } = useCart();
   const { subtotal, count } = cartTotals(lines, lensSelections);
 
   if (!isOpen) return null;
@@ -18,13 +20,13 @@ export function CartDrawer() {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between p-5 border-b border-border">
-          <h2 className="font-serif text-xl">Корзина · {count}</h2>
+          <h2 className="font-serif text-xl">Корзина · {count + frameLensBundles.length}</h2>
           <button onClick={close} aria-label="Закрыть">
             <X className="h-5 w-5" />
           </button>
         </header>
 
-        {lines.length === 0 && lensSelections.length === 0 ? (
+        {count + frameLensBundles.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
             <div className="text-muted-foreground mb-4">Корзина пуста</div>
             <Link
@@ -109,6 +111,15 @@ export function CartDrawer() {
                   <button type="button" onClick={() => removeLens(item.id)} aria-label="Удалить линзы" className="text-muted-foreground hover:text-brand"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
+              {frameLensBundles.map((bundle) => (
+                <div key={bundle.id} className="flex items-start justify-between gap-3 p-5">
+                  <FrameLensBundleSummary bundle={bundle} />
+                  <button type="button" onClick={() => removeFrameLensBundle(bundle.id)} aria-label="Удалить комплект" className="text-muted-foreground hover:text-brand">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <CartAccessorySuggestions />
             </div>
             <footer className="border-t border-border p-5 space-y-3">
               {lines.length > 0 && <div className="flex justify-between text-sm">
@@ -125,10 +136,13 @@ export function CartDrawer() {
               </Link>}
               <Link
                 to="/basket"
+                hash={frameLensBundles.length > 0 ? "frame-lens-bundles" : undefined}
                 onClick={close}
-                className="block text-center text-sm text-muted-foreground hover:text-foreground"
+                className={frameLensBundles.length > 0 && lines.length === 0
+                  ? "block rounded-sm bg-ink py-3 text-center text-primary-foreground hover:opacity-90"
+                  : "block text-center text-sm text-muted-foreground hover:text-foreground"}
               >
-                {lensSelections.length > 0 ? "Оформить подбор линз" : "Перейти в корзину"}
+                {frameLensBundles.length > 0 ? "Перейти к заявке на комплект" : lensSelections.length > 0 ? "Оформить подбор линз" : "Перейти в корзину"}
               </Link>
             </footer>
           </>

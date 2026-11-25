@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown } from "lucide-react";
+import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HeaderSearch } from "./HeaderSearch";
 import { useCart } from "@/lib/store/cart";
@@ -18,6 +18,7 @@ import { catalogSegmentFromHref } from "@/lib/header-menu-facets";
 import { fetchLensLines } from "@/lib/api/lens-recommend";
 import { lensLineFacetSummary } from "@/lib/lens-lines-filter";
 import { AppointmentModal } from "@/components/AppointmentModal";
+import { MessengerFAB } from "@/components/MessengerFAB";
 
 const CITIES: { code: RegionCode; label: string }[] = [
   { code: "spb", label: "Санкт-Петербург" },
@@ -35,9 +36,15 @@ const facetSummaryCache = new Map<string, Promise<CatalogFacetSummary>>();
 export function Header() {
   const editing = useAdminEditMode();
   const content = useStorefrontContent();
-  const { lines, lensSelections, open: openCart, saved } = useCart();
-  const { count } = cartTotals(lines, lensSelections);
+  const { lines, lensSelections, frameLensBundles, open: openCart, saved } = useCart();
+  const count = cartTotals(lines, lensSelections).count + frameLensBundles.length;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const mobileChatTrigger = useRef<HTMLButtonElement>(null);
+  const setMobileChat = (open: boolean) => {
+    setMobileChatOpen(open);
+    if (!open) mobileChatTrigger.current?.focus({ preventScroll: true });
+  };
   const [searchOpen, setSearchOpen] = useState(false);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const closeSearch = useCallback((restoreFocus = false) => {
@@ -325,12 +332,12 @@ export function Header() {
             </div>
           )}
           <div
-            className="relative flex h-16 items-center justify-between gap-4"
+            className="relative flex h-16 items-center justify-between gap-2 lg:gap-4"
             onMouseLeave={() => setOpenMegaHref(null)}
           >
             <button
               className="-ml-2 p-2 xl:hidden"
-              onClick={() => { closeSearch(); setMobileOpen(true); }}
+              onClick={() => { closeSearch(); setMobileChatOpen(false); setMobileOpen(true); }}
               aria-label="Меню"
             >
               <Menu className="h-5 w-5" />
@@ -394,11 +401,22 @@ export function Header() {
               })}
             </nav>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center sm:gap-2">
+              <button
+                ref={mobileChatTrigger}
+                type="button"
+                onClick={() => { closeSearch(); setMobileChat(!mobileChatOpen); }}
+                className="grid min-h-11 min-w-11 place-items-center hover:text-brand lg:hidden"
+                aria-label="Связаться"
+                aria-expanded={mobileChatOpen}
+                aria-controls="mobile-support-panel"
+              >
+                <MessageCircle className="h-5 w-5" />
+              </button>
               <button
                 ref={searchTrigger}
                 type="button"
-                onClick={() => { setSearchOpen((value) => !value); setOpenMegaHref(null); setMobileOpen(false); }}
+                onClick={() => { setSearchOpen((value) => !value); setOpenMegaHref(null); setMobileOpen(false); setMobileChatOpen(false); }}
                 className="p-2 transition-colors hover:text-brand"
                 aria-label="Поиск"
                 aria-expanded={searchOpen}
@@ -468,6 +486,7 @@ export function Header() {
         </div>
         {searchOpen && <div id="header-search"><HeaderSearch onClose={closeSearch} trigger={searchTrigger.current} /></div>}
       </header>
+      <MessengerFAB mobileOpen={mobileChatOpen} onMobileOpenChange={setMobileChat} />
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 bg-foreground/40" onClick={() => setMobileOpen(false)}>

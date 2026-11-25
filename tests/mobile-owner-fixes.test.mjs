@@ -29,8 +29,8 @@ test("contact-lens product page puts the purchase card right after the photo on 
   assert.match(page, /max-lg:order-1/);
   assert.match(page, /max-lg:order-2/);
   assert.match(page, /max-lg:order-3/);
-  assert.match(page, /const showStickyBuyBar = !isLens/);
-  assert.match(page, /\{showStickyBuyBar && \(/);
+  assert.match(page, /href="#product-purchase"/);
+  assert.doesNotMatch(page, /showStickyBuyBar|<aside[^>]+lg:sticky/);
 });
 
 test("cart lines keep quantity and price on their own row so item text is readable", async () => {

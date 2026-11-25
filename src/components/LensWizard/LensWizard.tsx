@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import type { Product } from "@/data/types";
-import { formatPrice } from "@/lib/store/cart";
+import { formatPrice, useCart } from "@/lib/store/cart";
+import type { CityCode } from "@/lib/store/city";
 import { PriceSavings } from "@/components/PriceSavings";
 import { cn } from "@/lib/utils";
 import {
@@ -120,6 +121,8 @@ export function LensWizard({
   frame,
   previewImage,
   selectedColor,
+  selectedOfferId,
+  city,
 }: {
   open: boolean;
   onClose: () => void;
@@ -131,6 +134,8 @@ export function LensWizard({
   frame?: Product | null;
   previewImage?: string;
   selectedColor?: string;
+  selectedOfferId?: number;
+  city?: CityCode;
 }) {
   const [step, setStep] = useState<StepId>(1);
   const [purpose, setPurpose] = useState<PurposeOption | null>(null);
@@ -714,6 +719,9 @@ export function LensWizard({
                 onRequestSaved={() => setRequestSaved(true)}
                 frame={frame}
                 selectedColor={selectedColor}
+                selectedOfferId={selectedOfferId}
+                city={city}
+                onBundleSaved={onClose}
                 purpose={purpose}
                 rxMode={rxMode}
                 od={od}
@@ -1875,6 +1883,9 @@ function StepResults({
   onRequestSaved,
   frame,
   selectedColor,
+  selectedOfferId,
+  city,
+  onBundleSaved,
   purpose,
   rxMode,
   od,
@@ -1897,6 +1908,9 @@ function StepResults({
   onRequestSaved: () => void;
   frame?: Product | null;
   selectedColor?: string;
+  selectedOfferId?: number;
+  city?: CityCode;
+  onBundleSaved: () => void;
   purpose: PurposeOption | null;
   rxMode: RxMode;
   od: Eye;
@@ -1917,6 +1931,7 @@ function StepResults({
   // The picked price card lives here, not in LensPriceCards, because it has to
   // reach requestDraft — the customer choosing «Премиум» is part of the request.
   const [chosenOffer, setChosenOffer] = useState<ChosenOffer | null>(null);
+  const saveFrameLensBundle = useCart((state) => state.saveFrameLensBundle);
   const formatSphericalEquivalent = (value: number) =>
     `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
 
@@ -1945,6 +1960,7 @@ function StepResults({
     frame: frame
       ? {
           id: frame.id,
+          offerId: selectedOfferId,
           slug: frame.slug,
           name: frame.name,
           brand: frame.brand,
@@ -1965,6 +1981,7 @@ function StepResults({
       coating: coatingTier?.title ?? "",
       brand: brand?.title ?? "",
       chosenOffer: chosenOffer ? formatChosenOffer(chosenOffer) : undefined,
+      chosenOfferId: chosenOffer?.keys.find((key) => key.startsWith("offer:"))?.slice("offer:".length),
     },
     prescription:
       rxMode === "has" && indexRecommendation
@@ -2023,6 +2040,23 @@ function StepResults({
     ["Выбранный вариант", chosenOffer ? formatChosenOffer(chosenOffer) : null],
   ];
 
+  const saveBundle = () => {
+    if (!requestDraft.frame?.id || !chosenOffer || !city) return;
+    const { frame, selection, prescription } = requestDraft;
+    const offerKey = chosenOffer.keys.find((key) => key.startsWith("offer:")) ?? chosenOffer.keys[0];
+    const id = JSON.stringify([
+      city, frame.id, frame.offerId, frame.color, offerKey, chosenOffer.supplier, chosenOffer.line,
+      selection.purpose, selection.rxMode, selection.finish, selection.thickness, selection.design, selection.coating,
+      prescription,
+    ]);
+    saveFrameLensBundle({
+      id,
+      draft: { ...requestDraft, frame },
+      lensUnitPrice: chosenOffer.priceRub,
+    });
+    onBundleSaved();
+  };
+
   return (
     <div>
       <StepHeader
@@ -2064,6 +2098,16 @@ function StepResults({
         thickness={thickness}
         brand={brand}
       />
+
+      {requestDraft.frame?.id && chosenOffer && city && (
+        <button
+          type="button"
+          onClick={saveBundle}
+          className="mt-5 min-h-11 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:opacity-90"
+        >
+          Добавить оправу и линзы в корзину
+        </button>
+      )}
 
       <p className="mt-8 border-t border-border pt-4 text-[13px] leading-relaxed text-muted-foreground">
         {indexRecommendation

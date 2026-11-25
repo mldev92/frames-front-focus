@@ -11,6 +11,12 @@ export interface ProductColor {
   name: string;
   hex: string;
   image?: string;
+  offerId?: number;
+  offerName?: string;
+  price?: number;
+  oldPrice?: number | null;
+  discountPercent?: number | null;
+  inStock?: boolean;
 }
 
 export interface LensOptionChoice {
@@ -60,6 +66,9 @@ export interface Product {
   characteristics?: { label: string; value: string }[];
   includesCaseCloth?: boolean;
   inStock?: boolean;
+  /** Битрикс подтвердил доступность покупки самого товара без торгового предложения. */
+  simplePurchase?: boolean;
+  requiresOffer?: boolean;
   hasTryOn?: boolean;
   /** Jeeliz GlassesDB SKU for virtual try-on. When set, the PDP renders a working VTO button. */
   vtoSku?: string;

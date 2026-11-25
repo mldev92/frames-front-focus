@@ -17,7 +17,6 @@ import { AdminShortcuts } from "@/components/layout/AdminShortcuts";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
-import { MessengerFAB } from "@/components/MessengerFAB";
 import { installClientErrorReporting } from "@/lib/monitoring";
 import { useEffect } from "react";
 import { useCityStore } from "@/lib/store/city";
@@ -171,7 +170,6 @@ function RootComponent() {
         </AdminShortcuts>
       </div>
       <CartDrawer />
-      <MessengerFAB />
       <Toaster position="bottom-right" />
     </QueryClientProvider>
   );

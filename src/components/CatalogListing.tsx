@@ -1235,6 +1235,7 @@ export function CatalogListing({
             compactLensPreview={categoryKey === "kontaktnye-linzy"}
             catalogPath={productBasePath}
             city={city}
+            showPurchase
           />,
         );
         productIndex += 1;

@@ -13,7 +13,16 @@ import {
 const RX_MAX_BYTES = 8 * 1024 * 1024;
 const RX_ACCEPT = "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
 
-export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequestDraft; onSent?: () => void }) {
+export function LensRequestForm({
+  draft,
+  onSent,
+  id = "lens-request-form",
+}: {
+  draft: LensSelectionRequestDraft;
+  onSent?: (requestId: string) => void;
+  id?: string;
+}) {
+  const fieldPrefix = id === "lens-request-form" ? "lens-request" : id;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -95,7 +104,7 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
       );
       setRequestId(result.requestId);
       setStatus("sent");
-      onSent?.();
+      onSent?.(result.requestId);
     } catch (submissionError) {
       setError(
         submissionError instanceof Error
@@ -109,7 +118,7 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
   if (status === "sent") {
     return (
       <section
-        id="lens-request-form"
+        id={id}
         className="mt-6 rounded-xl border border-brand/25 bg-brand/5 p-6"
         aria-live="polite"
       >
@@ -124,7 +133,7 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
   }
 
   return (
-    <section id="lens-request-form" className="mt-6 scroll-mt-24 rounded-xl border border-border p-5 sm:p-6">
+    <section id={id} className="mt-6 scroll-mt-24 rounded-xl border border-border p-5 sm:p-6">
       <h2 className="font-serif text-2xl">Передать подбор специалисту</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Отправим выбранные параметры вместе с рецептом. Менеджер уточнит модели и итоговую стоимость.
@@ -133,9 +142,9 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="lens-request-name">Имя *</Label>
+            <Label htmlFor={fieldPrefix + "-name"}>Имя *</Label>
             <Input
-              id="lens-request-name"
+              id={fieldPrefix + "-name"}
               autoComplete="name"
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -144,9 +153,9 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="lens-request-phone">Телефон *</Label>
+            <Label htmlFor={fieldPrefix + "-phone"}>Телефон *</Label>
             <Input
-              id="lens-request-phone"
+              id={fieldPrefix + "-phone"}
               type="tel"
               inputMode="tel"
               autoComplete="tel"
@@ -160,9 +169,9 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="lens-request-email">E-mail</Label>
+          <Label htmlFor={fieldPrefix + "-email"}>E-mail</Label>
           <Input
-            id="lens-request-email"
+            id={fieldPrefix + "-email"}
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -173,9 +182,9 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="lens-request-comment">Комментарий</Label>
+          <Label htmlFor={fieldPrefix + "-comment"}>Комментарий</Label>
           <textarea
-            id="lens-request-comment"
+            id={fieldPrefix + "-comment"}
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             maxLength={1000}
@@ -186,7 +195,7 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="lens-request-rx">Фото или скан рецепта</Label>
+          <Label htmlFor={fieldPrefix + "-rx"}>Фото или скан рецепта</Label>
           <p className="text-xs text-muted-foreground">
             Необязательно. JPG, PNG или PDF до 8 МБ — приложите сейчас или передайте позже.
           </p>
@@ -194,7 +203,7 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
             <>
               <input
                 ref={fileInputRef}
-                id="lens-request-rx"
+                id={fieldPrefix + "-rx"}
                 type="file"
                 accept={RX_ACCEPT}
                 onChange={handleFile}
@@ -230,9 +239,9 @@ export function LensRequestForm({ draft, onSent }: { draft: LensSelectionRequest
         </div>
 
         <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
-          <Label htmlFor="lens-request-website">Сайт</Label>
+          <Label htmlFor={fieldPrefix + "-website"}>Сайт</Label>
           <Input
-            id="lens-request-website"
+            id={fieldPrefix + "-website"}
             name="website"
             tabIndex={-1}
             autoComplete="off"

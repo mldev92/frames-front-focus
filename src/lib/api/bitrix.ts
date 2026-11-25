@@ -385,6 +385,17 @@ export async function getRelated(
   return list.filter((p) => p.slug !== excludeSlug).slice(0, limit);
 }
 
+export async function getAssociatedAccessories(
+  source: { slug: string; city: "spb" | "nvk"; section: string },
+  signal: AbortSignal,
+): Promise<Product[]> {
+  if (!BASE) return [];
+  const params = new URLSearchParams({ ...source, accessories: "1" });
+  const data = await fetchJson<{ accessories?: Product[] }>(`product.php?${params}`, signal);
+  const products = (data.accessories ?? []).map(normalizeProduct);
+  return productsMatchCity(products, source.city) ? products : [];
+}
+
 // ---------------------------------------------------------------------------
 // v2 server-driven catalog (A2) — one paged, faceted request per catalog view.
 // Backed by the full-catalog index on prod (?v2=1&facets=1): honest totals

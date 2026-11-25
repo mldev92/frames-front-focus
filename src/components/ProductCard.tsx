@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { formatProductPrice } from "@/lib/product-price";
+import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
 import { Heart } from "lucide-react";
 import type { Product } from "@/data/types";
 import { useCart, formatPrice } from "@/lib/store/cart";
@@ -7,10 +7,11 @@ import { productCardHref } from "@/data/categories";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { cn } from "@/lib/utils";
-import { getProductGallery } from "@/lib/api/bitrix";
+import { getProduct, getProductGallery } from "@/lib/api/bitrix";
 import type { CityCode } from "@/lib/store/city";
 import { PriceSavings } from "@/components/PriceSavings";
 import { AdminProductAction } from "@/components/AdminProductAction";
+import { canBuySimpleProduct, isDirectPurchaseCandidate } from "@/lib/catalog-purchase";
 
 interface ProductCardProps {
   product: Product;
@@ -18,6 +19,7 @@ interface ProductCardProps {
   catalogPath?: string;
   city?: CityCode;
   productHref?: string;
+  showPurchase?: boolean;
 }
 
 const noTryOnCategories = new Set<Product["category"]>([
@@ -31,8 +33,9 @@ export function ProductCard({
   catalogPath,
   city = "spb",
   productHref,
+  showPurchase = false,
 }: ProductCardProps) {
-  const { toggleSaved, saved } = useCart();
+  const { add, toggleSaved, saved } = useCart();
   const href = productCardHref(product, city, catalogPath, productHref);
   const isSaved = saved.includes(product.slug);
   const [selectedColorName, setSelectedColorName] = useState<string | undefined>();
@@ -49,6 +52,42 @@ export function ProductCard({
 
   const displayColors = product.colors?.slice(0, 3) ?? [];
   const extraCount = (product.colors?.length ?? 0) - displayColors.length;
+  const [checkingPurchase, setCheckingPurchase] = useState(false);
+  const purchasePending = useRef(false);
+  const purchaseHref = `${href}#product-purchase`;
+  const tryDirectPurchase = isDirectPurchaseCandidate(product);
+  const purchaseLabel = !hasProductPrice(product.price) || product.inStock === false
+    ? "Подробнее"
+    : product.category === "opravy"
+      ? "Выбрать способ покупки"
+      : product.category === "kontaktnye-linzy"
+        ? "Выбрать параметры"
+        : "К покупке";
+
+  async function addFromCatalog() {
+    if (purchasePending.current) return;
+    purchasePending.current = true;
+    setCheckingPurchase(true);
+    try {
+      const section = href.split("/").filter(Boolean).at(-2);
+      const detail = await getProduct(product.slug, city, section);
+      if (detail && detail.id === product.id && detail.price === product.price && canBuySimpleProduct(detail)) {
+        add(detail, {
+          city,
+          color: detail.colors?.[0]?.name,
+          ensureInCart: true,
+          recommendAccessories: true,
+        });
+        return;
+      }
+    } catch {
+      // При недоступном ответе выбор и проверка цены остаются в карточке товара.
+    } finally {
+      purchasePending.current = false;
+      setCheckingPurchase(false);
+    }
+    window.location.assign(purchaseHref);
+  }
 
   const prepareHoverImage = () => {
     if (selectedColor?.image || hoverImage || galleryRequested.current) return;
@@ -238,6 +277,25 @@ export function ProductCard({
           price={product.price}
           discountPercent={product.discountPercent}
         />
+        {showPurchase && (
+          tryDirectPurchase ? (
+            <button
+              type="button"
+              onClick={addFromCatalog}
+              disabled={checkingPurchase}
+              className="mt-2 min-h-11 w-full rounded-full border border-brand px-2 py-2 text-sm font-medium text-brand hover:bg-brand hover:text-brand-foreground disabled:opacity-60"
+            >
+              {checkingPurchase ? "Проверяем…" : "Добавить в корзину"}
+            </button>
+          ) : (
+            <a
+              href={purchaseHref}
+              className="mt-2 grid min-h-11 w-full place-items-center rounded-full border border-brand px-2 py-2 text-center text-sm font-medium text-brand hover:bg-brand hover:text-brand-foreground"
+            >
+              {purchaseLabel}
+            </a>
+          )
+        )}
       </div>
 
       {showTryOn && (
