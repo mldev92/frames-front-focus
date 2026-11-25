@@ -38,13 +38,6 @@ type CountChip = {
   label: string;
 };
 
-type ShapeTile = {
-  count: string;
-  href: string;
-  icon: ReactNode;
-  label: string;
-};
-
 type CardLink = {
   count?: string;
   href: string;
@@ -52,15 +45,6 @@ type CardLink = {
   label: string;
   meta?: string;
   tag?: string;
-};
-
-type DemographicCard = CardLink & {
-  wide?: boolean;
-};
-
-type KidsCard = CardLink & {
-  meta: string;
-  tone: "boys" | "girls";
 };
 
 type UtilityLink = {
@@ -74,29 +58,14 @@ type FramesMegaMenu = {
   allHref: string;
   allLabel: string;
   brandStrip: CountChip[];
-  brandStripHref: string;
-  featured: {
-    ctaHref?: string;
-    description: string;
-    eyebrow: string;
-    imageAlt: string;
-    imageSrc: string;
-    price: string;
-    title: string;
-  };
-  materials: CountChip[];
-  pricePresets: Array<{ href: string; label: string; price: string }>;
-  shapes: ShapeTile[];
-  summary: string;
-  tags: CountChip[];
+  brandStripHref?: string;
   title: string;
-  titleEmphasis: string;
+  shapes: CardLink[];
   construction: CardLink[];
-  demographics: DemographicCard[];
+  demographics: CardLink[];
   kidsGroup: {
-    count: string;
     href?: string;
-    items: KidsCard[];
+    items: CardLink[];
   };
 };
 
@@ -274,9 +243,9 @@ const assetIcon = ({
   </span>
 );
 
-const frameShapeAssetIcon = (src: string, alt: string, scale?: number) =>
+const frameShapeAssetIcon = (src: string, scale?: number) =>
   assetIcon({
-    alt,
+    alt: "",
     boxClassName: "w-full",
     className: "h-9 w-full",
     scale,
@@ -522,263 +491,115 @@ function sectionHeader(name: string, action: string, href?: string) {
   );
 }
 
+const FRAME_SHAPES: {
+  label: string;
+  value: string;
+  frameImage: string;
+  frameScale?: number;
+  sunImage?: string;
+}[] = [
+  { label: "Прямоугольные", value: "Прямоугольные", frameImage: "/rectangle.webp", frameScale: 1.15 },
+  { label: "Квадратные", value: "Квадратные", frameImage: "/square.webp", sunImage: "/main3example.webp" },
+  { label: "Wayfarer", value: "Трапеция", frameImage: "/wayfarer.webp", frameScale: 0.87, sunImage: "/main4example.webp" },
+  { label: "Овальные", value: "Овальные", frameImage: "/Anselm - Oval2.webp", frameScale: 1.15 },
+  { label: "Панто", value: "Панто", frameImage: "/panto.webp", frameScale: 1.15 },
+  { label: "Круглые", value: "Круглые", frameImage: "/round.webp", frameScale: 1.15 },
+  { label: "Авиаторы", value: "Авиатор", frameImage: "/aviator.webp", sunImage: "/main2example.webp" },
+  { label: "Клабмастер", value: "Клабмастер", frameImage: "/clubman_shape.webp", frameScale: 1.275 },
+  { label: "Бабочка", value: "Бабочка", frameImage: "/buterfly_shape22.webp", frameScale: 1.3 },
+  { label: "Кошачий глаз", value: "Кошачий глаз", frameImage: "/cat_eye.webp", frameScale: 1.04 },
+  { label: "Геометрия", value: "Геометрические", frameImage: "/Geometric22.webp", frameScale: 1.5 },
+  { label: "Маска", value: "Маска", frameImage: "/mask_shape.webp", frameScale: 1.3, sunImage: "/mask_shape.webp" },
+  { label: "Спорт", value: "Спорт", frameImage: "/sport_shape.webp", frameScale: 0.99 },
+  { label: "Лектор", value: "Лектор", frameImage: "/lector_shape2.webp" },
+  { label: "Clip", value: "Clip", frameImage: "/clip.webp", frameScale: 1.2, sunImage: "/clip.webp" },
+];
+
 function buildFrameMega(
   category: FrameCategory,
-  copy: {
-    allLabel: string;
-    brandHrefLabel: string;
-    brandStrip: string[];
-    featured: FramesMegaMenu["featured"];
-    summary: string;
-    title: string;
-    titleEmphasis: string;
-  },
+  title: string,
+  allLabel: string,
+  brands: string[],
 ): FramesMegaMenu {
   return {
     kind: "frames",
     allHref: catalogHref(category),
-    allLabel: copy.allLabel,
-    summary: copy.summary,
-    title: copy.title,
-    titleEmphasis: copy.titleEmphasis,
-    shapes: [
-      {
-        label: "Прямоугольные",
-        count: "389",
-        href: frameHref(category, { shape: "Прямоугольные" }),
-        icon: frameShapeAssetIcon("/rectangle.webp", "Прямоугольные", 1.15),
-      },
-      {
-        label: "Квадратные",
-        count: "35",
-        href: frameHref(category, { shape: "Квадратные" }),
-        icon: frameShapeAssetIcon("/square.webp", "Квадратные"),
-      },
-      {
-        label: "Wayfarer",
-        count: "1",
-        href: frameHref(category, { shape: "Трапеция" }),
-        icon: frameShapeAssetIcon("/wayfarer.webp", "Трапеция", 0.87),
-      },
-      {
-        label: "Овальные",
-        count: "49",
-        href: frameHref(category, { shape: "Овальные" }),
-        icon: frameShapeAssetIcon("/Anselm - Oval2.webp", "Овальные", 1.15),
-      },
-      {
-        label: "Панто",
-        count: "64",
-        href: frameHref(category, { shape: "Панто" }),
-        icon: frameShapeAssetIcon("/panto.webp", "Панто", 1.15),
-      },
-      {
-        label: "Круглые",
-        count: "109",
-        href: frameHref(category, { shape: "Круглые" }),
-        icon: frameShapeAssetIcon("/round.webp", "Круглые"),
-      },
-      {
-        label: "Авиаторы",
-        count: "14",
-        href: frameHref(category, { shape: "Авиатор" }),
-        icon: frameShapeAssetIcon("/aviator.webp", "Авиаторы"),
-      },
-      {
-        label: "Клабмастер",
-        count: "6",
-        href: frameHref(category, { shape: "Клабмастер" }),
-        icon: frameShapeAssetIcon("/clubman_shape.webp", "Клабмастер", 1.275),
-      },
-      {
-        label: "Бабочка",
-        count: "77",
-        href: frameHref(category, { shape: "Бабочка" }),
-        icon: frameShapeAssetIcon("/buterfly_shape22.webp", "Бабочка", 1.3),
-      },
-      {
-        label: "Кошачий глаз",
-        count: "115",
-        href: frameHref(category, { shape: "Кошачий глаз" }),
-        icon: frameShapeAssetIcon("/cat_eye.webp", "Кошачий глаз", 1.04),
-      },
-      {
-        label: "Геометрия",
-        count: "59",
-        href: frameHref(category, { shape: "Геометрические" }),
-        icon: frameShapeAssetIcon("/Geometric22.webp", "Геометрические", 1.5),
-      },
-      {
-        label: "Маска",
-        count: "2",
-        href: frameHref(category, { shape: "Маска" }),
-        icon: frameShapeAssetIcon("/mask_shape.webp", "Маска", 1.3),
-      },
-      {
-        label: "Спорт",
-        count: "14",
-        href: frameHref(category, { shape: "Спорт" }),
-        icon: frameShapeAssetIcon("/sport_shape.webp", "Спорт", 0.99),
-      },
-      {
-        label: "Лектор",
-        count: "14",
-        href: frameHref(category, { shape: "Лектор" }),
-        icon: frameShapeAssetIcon("/lector_shape2.webp", "Лектор"),
-      },
-      {
-        label: "Clip",
-        count: "12",
-        href: frameHref(category, { shape: "Clip" }),
-        icon: frameShapeAssetIcon("/clip.webp", "Clip", 1.2),
-      },
-    ],
+    allLabel,
+    title,
+    shapes: FRAME_SHAPES.map(({ label, value, frameImage, frameScale, sunImage }) => ({
+      label,
+      href: frameHref(category, { shape: value }),
+      icon: category === "opravy"
+        ? frameShapeAssetIcon(frameImage, frameScale)
+        : sunImage && frameShapeAssetIcon(sunImage),
+    })),
     demographics: [
       {
         label: "Мужские",
-        count: "412",
         href: frameHref(category, { gender: "Мужские" }),
         icon: AudienceIcons.male,
       },
       {
         label: "Женские",
-        count: "488",
         href: frameHref(category, { gender: "Женские" }),
         icon: AudienceIcons.female,
       },
       {
         label: "Унисекс",
-        count: "204",
         href: frameHref(category, { gender: "Унисекс" }),
         icon: AudienceIcons.unisex,
-        wide: true,
       },
     ],
     kidsGroup: {
-      count: "180",
       href: frameHref(category, { gender: "Детские" }),
       items: [
         {
           label: "Для мальчиков",
-          meta: "от 6 мес.",
-          count: "96",
           href: frameHref(category, { gender: "для мальчиков" }),
           icon: AudienceIcons.boys,
-          tone: "boys",
         },
         {
           label: "Для девочек",
-          meta: "от 6 мес.",
-          count: "84",
           href: frameHref(category, { gender: "для девочек" }),
           icon: AudienceIcons.girls,
-          tone: "girls",
         },
       ],
     },
     construction: [
       {
         label: "Ободковые",
-        count: "684",
         href: frameHref(category, { construction: "Ободковые" }),
         icon: frameConstructionAssetIcon("/obodkovaea.webp", "Ободковые"),
       },
       {
         label: "Безободковые",
-        count: "142",
         href: frameHref(category, { construction: "Безободковые" }),
         icon: frameConstructionAssetIcon("/bezobodkovaea.webp", "Безободковые"),
       },
       {
         label: "Полуободковые",
-        count: "96",
         href: frameHref(category, { construction: "Полуободковые" }),
         icon: frameConstructionAssetIcon("/poluobodkovaea.webp", "Полуободковые"),
       },
       {
         label: "Clip-on",
-        count: "28",
         href: frameHref(category, { construction: "Clip-on" }),
         icon: clipOnConstructionIcon,
       },
     ],
-    materials: [
-      { label: "Ацетат", count: "412", href: frameHref(category, { material: "Ацетат" }) },
-      { label: "Титан", count: "218", href: frameHref(category, { material: "Титан" }) },
-      { label: "Металл", count: "199", href: frameHref(category, { material: "Металл" }) },
-      { label: "Пластик", count: "196", href: frameHref(category, { material: "Пластик" }) },
-      { label: "TR-90", count: "142", href: frameHref(category, { material: "TR-90" }) },
-      { label: "Нейлон", count: "88", href: frameHref(category, { material: "Нейлон" }) },
-      { label: "Pebax", count: "42", href: frameHref(category, { material: "Pebax" }) },
-      {
-        label: "Комбинированный",
-        count: "186",
-        href: frameHref(category, { material: "Комбинированный" }),
-      },
-    ],
-    pricePresets: [
-      { label: "Доступные", price: "до 5 000 ₽", href: frameHref(category, { priceMax: "5000" }) },
-      {
-        label: "Средний",
-        price: "5 000 — 12 000 ₽",
-        href: frameHref(category, { priceMin: "5000", priceMax: "12000" }),
-      },
-      {
-        label: "Премиум",
-        price: "12 000 — 25 000 ₽",
-        href: frameHref(category, { priceMin: "12000", priceMax: "25000" }),
-      },
-      { label: "Премиум+", price: "от 25 000 ₽", href: frameHref(category, { priceMin: "25000" }) },
-    ],
-    // Collection tags have no server facet. Do not advertise shortcuts that
-    // silently fall back to the unfiltered catalog.
-    tags: [],
-    featured: copy.featured,
-    brandStrip: copy.brandStrip.map((brand) => ({
-      label: brand,
-      href: frameHref(category, { brand }),
-    })),
+    brandStrip: brands.map((label) => ({ label, href: frameHref(category, { brand: label }) })),
     brandStripHref: menuHref(category, { expand: "brand" }),
   };
 }
 
-const FRAMES_MENU = buildFrameMega("opravy", {
-  titleEmphasis: "Оправы.",
-  title: "Выберите по форме, размеру и материалу",
-  summary: "Формы, размеры и материалы",
-  allLabel: "Смотреть все оправы",
-  brandHrefLabel: "Оправы",
-  brandStrip: ["O.D.L", "STEPPER", "SILHOUETTE", "POLAROID", "FURLA"],
-  featured: {
-    eyebrow: "Сентябрьская подборка",
-    title: "O.D.L. — собственный дизайн",
-    description:
-      "Ацетатные оправы, отточенный овал и мягкая посадка. Собираем коллекцию вокруг форм, которые выглядят дорого без лишнего шума.",
-    imageSrc: "/Anselm - Oval.webp",
-    imageAlt: "O.D.L. Anselm Oval",
-    price: "от 8 900 ₽",
-    ctaHref: "/catalog_s/opravy/?brand=O.D.L",
-  },
-});
+const FRAMES_MENU = buildFrameMega(
+  "opravy", "Оправы", "Смотреть все оправы", ["O.D.L", "STEPPER", "SILHOUETTE", "POLAROID", "FURLA"],
+);
 
-const SUNGLASSES_MENU = buildFrameMega("solntsezashchitnye", {
-  titleEmphasis: "Солнцезащитные.",
-  title: "Форма, поляризация и летние коллекции",
-  summary: "UV-защита и поляризация",
-  allLabel: "Смотреть все солнцезащитные",
-  brandHrefLabel: "Солнцезащитные",
-  brandStrip: ["POLAROID", "RAY-BAN", "VOGUE", "GUESS", "DACKOR"],
-  featured: {
-    eyebrow: "Редакция Optika 100%",
-    title: "Лёгкие и прочные оправы",
-    description:
-      "Популярные модели из лёгких и надёжных материалов — для комфортной посадки каждый день. Не утяжеляют образ и хорошо подходят для активного ритма жизни.",
-    imageSrc: "/categ_frames_v4.webp",
-    imageAlt: "Подборка оправ",
-    price: "от 5 500 ₽",
-    ctaHref: "/catalog_s/opravy/?color=Черный",
-  },
-});
+const SUNGLASSES_MENU = buildFrameMega(
+  "solntsezashchitnye", "Солнцезащитные очки", "Смотреть все солнцезащитные",
+  ["POLAROID", "RAY-BAN", "VOGUE", "GUESS", "DACKOR"],
+);
 
 const CONTACT_MENU: ContactMegaMenu = {
   kind: "contact",
@@ -1182,268 +1003,108 @@ export function isMegaNavItem(
 
 function FramesMegaPanel({ menu }: { menu: FramesMegaMenu }) {
   const city = useCityStore((state) => state.city);
+  const audienceLinkClass =
+    "flex items-center gap-2 rounded-[12px] border border-[#ece7df] px-2.5 py-2 text-sm hover:border-brand hover:text-brand";
 
   return (
-    <div className={panelShellClass}>
-      <div className="bg-white">
-        <div className="px-5 py-6 lg:px-6 xl:px-8">
-          <div className="mb-6 flex flex-col gap-4 border-b border-[#ece7df] pb-5 xl:flex-row xl:items-end xl:justify-between">
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-end gap-3">
-                <h2 className="font-serif text-[26px] leading-none tracking-[-0.02em] text-foreground xl:text-[30px]">
-                  <span className="mr-1 text-brand">{menu.titleEmphasis}</span>
-                  {menu.title}
-                </h2>
-                <span className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
-                  {menu.summary}
-                </span>
-              </div>
-            </div>
+    <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-serif text-[26px] leading-tight text-brand">{menu.title}</h2>
+        <a
+          href={regionalMenuHref(menu.allHref, city)}
+          className="inline-flex items-center gap-2 rounded-full border border-foreground px-4 py-2 text-sm hover:bg-foreground hover:text-background"
+        >
+          {menu.allLabel}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      </div>
 
-            <a
-              href={regionalMenuHref(menu.allHref, city)}
-              className="inline-flex items-center gap-2 self-start rounded-full border border-foreground px-4 py-2 text-[13px] text-foreground transition-colors hover:bg-foreground hover:text-background"
-            >
-              {menu.allLabel}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </a>
+      {menu.brandStripHref && (
+        <section aria-label="Бренды" className="mt-3 flex items-center gap-3 border-y border-[#ece7df] py-3">
+          <h3 className={sectionNameClass}>Бренды</h3>
+          <div className="flex flex-1 flex-wrap gap-2">
+            {menu.brandStrip.map((item) => (
+              <a key={item.label} href={regionalMenuHref(item.href, city)} className={chipClass}>
+                {item.label}
+              </a>
+            ))}
+          </div>
+          <a href={regionalMenuHref(menu.brandStripHref, city)} className={sectionActionClass}>
+            Все бренды
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </section>
+      )}
+
+      <div className="mt-4 grid grid-cols-[2fr_1fr_1fr] gap-6">
+        <section aria-label="Форма">
+          {sectionHeader("Форма", "Все формы", regionalMenuHref(expandHref(menu.allHref, "shape"), city))}
+          <div className="grid grid-cols-4 gap-2">
+            {menu.shapes.map((item) => (
+              <a
+                key={item.label}
+                href={regionalMenuHref(item.href, city)}
+                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[12px] border border-[#ece7df] px-2 py-1.5 text-center text-xs font-medium hover:border-brand hover:text-brand"
+              >
+                {item.icon}
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="Пол">
+          {sectionHeader("Пол", "Все", regionalMenuHref(expandHref(menu.allHref, "gender"), city))}
+          <div className="grid grid-cols-2 gap-1.5">
+            {menu.demographics.map((item) => (
+              <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
+                <span aria-hidden="true">{item.icon}</span>
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-[1.38fr_1fr_1fr_0.92fr]">
-            <section>
-              {sectionHeader(
-                "Форма",
-                "Все формы",
-                regionalMenuHref(expandHref(menu.allHref, "shape"), city),
-              )}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {menu.shapes.map((item) => (
-                  <a
-                    key={item.label}
-                    href={regionalMenuHref(item.href, city)}
-                    className="group relative flex aspect-[1/0.82] flex-col items-center justify-between rounded-[14px] border border-[#ece7df] bg-white px-3 py-3 text-center transition-all hover:-translate-y-0.5 hover:border-brand"
-                  >
-                    <span className="mt-2 flex w-full items-center justify-center">
-                      {item.icon}
-                    </span>
-                    <span className="text-[11.5px] font-medium leading-tight text-foreground transition-colors group-hover:text-brand">
-                      {item.label}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </section>
-
-            <section>
-              {sectionHeader(
-                "Пол / возраст",
-                "Все",
-                regionalMenuHref(expandHref(menu.allHref, "gender"), city),
-              )}
-              <div className="grid grid-cols-2 gap-1.5">
-                {menu.demographics.map((item) => (
-                  <a
-                    key={item.label}
-                    href={regionalMenuHref(item.href, city)}
-                    className={cn(
-                      "group flex items-center gap-2 rounded-[14px] border border-[#ece7df] bg-white px-2.5 py-[9px] text-[12.5px] transition-colors hover:border-brand hover:text-brand",
-                      item.wide && "col-span-2",
-                    )}
-                  >
-                    {item.icon}
-                    <span className="font-medium">{item.label}</span>
-                  </a>
-                ))}
-              </div>
-
-              {(menu.kidsGroup.href || menu.kidsGroup.items.length > 0) && (
-                <div className="mt-3 border-t border-dashed border-border pt-3">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                      {AudienceIcons.kidsTitle}
-                      Детские
-                    </span>
-                    {menu.kidsGroup.href && (
-                      <a
-                        href={regionalMenuHref(menu.kidsGroup.href, city)}
-                        className={sectionActionClass}
-                      >
-                        Все
-                        <ArrowRight className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    {menu.kidsGroup.items.map((item) => (
-                      <a
-                        key={item.label}
-                        href={regionalMenuHref(item.href, city)}
-                        className="group grid grid-cols-[32px_1fr_auto] items-center gap-2.5 rounded-[14px] border border-[#ece7df] bg-white px-3 py-2 transition-colors hover:border-brand hover:bg-brand-50"
-                      >
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#ece7df] bg-[var(--cream)]">
-                          {item.icon}
-                        </span>
-                        <span className="min-w-0 leading-[1.15]">
-                          <span className="block text-[12.5px] font-medium text-foreground">
-                            {item.label}
-                          </span>
-                          <span className="mt-0.5 block text-[10.5px] text-muted-foreground">
-                            {item.meta}
-                          </span>
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-5 border-t border-dashed border-border pt-4">
-                <div className="mb-2 text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                  Конструкция
-                </div>
-                <div className="space-y-1">
-                  {menu.construction.map((item) => (
-                    <a
-                      key={item.label}
-                      href={regionalMenuHref(item.href, city)}
-                      className="group flex items-center gap-3 rounded-[12px] px-1 py-2 text-[13.5px] text-foreground transition-colors hover:text-brand"
-                    >
-                      {item.icon}
-                      <span>{item.label}</span>
-                      <ArrowRight className="h-3 w-3 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 group-hover:text-brand" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            <section>
-              {sectionHeader(
-                "Материал",
-                "Все",
-                regionalMenuHref(expandHref(menu.allHref, "material"), city),
-              )}
-              <div className="flex flex-wrap gap-2">
-                {menu.materials.map((item) => (
-                  <a
-                    key={item.label}
-                    href={regionalMenuHref(item.href, city)}
-                    className={chipClass}
-                  >
-                    <span>{item.label}</span>
-                  </a>
-                ))}
-              </div>
-
-              <div className="mt-5 border-t border-dashed border-border pt-4">
-                <div className="mb-2 text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                  Цена
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {menu.pricePresets.map((preset) => (
-                    <a
-                      key={preset.label}
-                      href={regionalMenuHref(preset.href, city)}
-                      className="rounded-[12px] border border-[#ece7df] bg-white px-3 py-2 text-left transition-colors hover:border-brand hover:bg-brand-50"
-                    >
-                      <strong className="block text-[12px] font-semibold text-foreground">
-                        {preset.label}
-                      </strong>
-                      <span className="mt-1 block font-mono text-[11px] text-muted-foreground">
-                        {preset.price}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-
-              {menu.tags.length > 0 && (
-                <div className="mt-5 border-t border-dashed border-border pt-4">
-                  <div className="mb-2 text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                    Тег коллекции
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {menu.tags.map((item) => (
-                      <a
-                        key={item.label}
-                        href={regionalMenuHref(item.href, city)}
-                        className={chipClass}
-                      >
-                        {item.label}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-
-            <aside
-              className={cn(
-                surfaceCardClass,
-                "flex flex-col gap-4 bg-[var(--cream)] p-4 lg:col-span-2 xl:col-span-1 xl:h-full",
-              )}
-            >
-              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand">
-                {menu.featured.eyebrow}
-              </span>
-              <h3 className="font-serif text-[20px] leading-tight text-foreground">
-                {menu.featured.title}
-              </h3>
-              <div className="overflow-hidden rounded-[14px] border border-[#e8dfd4] bg-white">
-                <img
-                  src={menu.featured.imageSrc}
-                  alt={menu.featured.imageAlt}
-                  className="h-44 w-full object-cover"
-                />
-              </div>
-              <p className="text-[12.5px] leading-6 text-muted-foreground">
-                {menu.featured.description}
-              </p>
-              <div className="mt-auto flex items-center justify-between border-t border-dashed border-border pt-3">
-                <span className="font-serif text-[22px] leading-none text-foreground">
-                  {menu.featured.price}
+          {(menu.kidsGroup.href || menu.kidsGroup.items.length > 0) && (
+            <div className="mt-3 border-t border-dashed border-border pt-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <span aria-hidden="true">{AudienceIcons.kidsTitle}</span>
+                  Детские
                 </span>
-                {menu.featured.ctaHref && (
-                  <a
-                    href={regionalMenuHref(menu.featured.ctaHref, city)}
-                    className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand transition-colors hover:text-brand/80"
-                  >
-                    К коллекции
-                    <ArrowRight className="h-3.5 w-3.5" />
+                {menu.kidsGroup.href && (
+                  <a href={regionalMenuHref(menu.kidsGroup.href, city)} className={sectionActionClass}>
+                    Все детские
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </a>
                 )}
               </div>
-            </aside>
-          </div>
-
-          <div className="mt-6 flex flex-col gap-3 border-t border-[#ece7df] pt-5 lg:flex-row lg:items-center">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
-              Бренды
-            </span>
-            <div className="flex flex-1 flex-wrap gap-2">
-              {menu.brandStrip.map((item, index) => (
-                <a
-                  key={item.label}
-                  href={regionalMenuHref(item.href, city)}
-                  className={cn(
-                    "shrink-0 rounded-full border px-4 py-1.5 text-[12.5px] transition-colors",
-                    index === 0
-                      ? "border-ink bg-ink text-white hover:opacity-90"
-                      : "border-[#ece7df] bg-white text-foreground hover:border-brand hover:text-brand",
-                  )}
-                >
-                  {item.label}
-                </a>
-              ))}
+              <div className="flex flex-col gap-1.5">
+                {menu.kidsGroup.items.map((item) => (
+                  <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
+                    <span aria-hidden="true">{item.icon}</span>
+                    {item.label}
+                  </a>
+                ))}
+              </div>
             </div>
-            <a
-              href={regionalMenuHref(menu.brandStripHref, city)}
-              className="shrink-0 text-sm text-muted-foreground transition-colors hover:text-brand"
-            >
-              Все бренды →
-            </a>
+          )}
+        </section>
+
+        <section aria-label="Конструкция">
+          <h3 className={cn(sectionNameClass, "mb-3 border-b border-[#ece7df] pb-2")}>Конструкция</h3>
+          <div className="space-y-1">
+            {menu.construction.map((item) => (
+              <a
+                key={item.label}
+                href={regionalMenuHref(item.href, city)}
+                className="flex items-center gap-3 rounded-[12px] px-1 py-2 text-sm hover:text-brand"
+              >
+                <span aria-hidden="true">{item.icon}</span>
+                {item.label}
+              </a>
+            ))}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -2062,28 +1723,21 @@ function filterMegaMenu(
 ): HeaderMegaMenu {
   if (menu.kind === "accessories") return menu;
   if (menu.kind === "frames") {
+    const genderSummary = summary?.facets.gender ? summary : undefined;
+    const brandSummary = summary?.facets.brand ? summary : undefined;
     return {
       ...menu,
       shapes: availableHeaderMenuItems(menu.shapes, summary),
-      demographics: availableHeaderMenuItems(menu.demographics, summary),
+      demographics: availableHeaderMenuItems(menu.demographics, genderSummary),
       kidsGroup: {
-        ...menu.kidsGroup,
-        href: isHeaderMenuHrefAvailable(menu.kidsGroup.href ?? "", summary)
+        href: menu.kidsGroup.href && isHeaderMenuHrefAvailable(menu.kidsGroup.href, genderSummary)
           ? menu.kidsGroup.href
           : undefined,
-        items: availableHeaderMenuItems(menu.kidsGroup.items, summary),
+        items: availableHeaderMenuItems(menu.kidsGroup.items, genderSummary),
       },
       construction: availableHeaderMenuItems(menu.construction, summary),
-      materials: availableHeaderMenuItems(menu.materials, summary),
-      tags: [],
-      brandStrip: availableHeaderMenuItems(menu.brandStrip, summary),
-      featured: {
-        ...menu.featured,
-        ctaHref:
-          menu.featured.ctaHref && isHeaderMenuHrefAvailable(menu.featured.ctaHref, summary)
-            ? menu.featured.ctaHref
-            : undefined,
-      },
+      brandStrip: availableHeaderMenuItems(menu.brandStrip, brandSummary),
+      brandStripHref: brandSummary ? menu.brandStripHref : undefined,
     };
   }
   if (menu.kind === "contact") {
@@ -2135,7 +1789,7 @@ export function HeaderMegaPanel({
   return (
     <div className="relative">
       {menu.kind !== "accessories" && facetStatus !== "ready" && (
-        <div className="pointer-events-none absolute right-5 top-5 z-10 rounded-full border border-[#e4dbcf] bg-white/95 px-3 py-1.5 text-[11px] text-muted-foreground shadow-sm">
+        <div className="border-x border-[#e7e2db] bg-white px-6 pt-2 text-xs text-muted-foreground" role="status">
           {facetStatus === "error" ? "Фильтры временно недоступны" : "Проверяем наличие…"}
         </div>
       )}

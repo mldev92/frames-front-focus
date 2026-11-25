@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, MessageCircle } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HeaderSearch } from "./HeaderSearch";
 import { useCart } from "@/lib/store/cart";
 import { cartTotals } from "@/lib/cart-totals";
@@ -53,6 +53,10 @@ export function Header() {
   }, []);
   const [mounted, setMounted] = useState(false);
   const [openMegaHref, setOpenMegaHref] = useState<string | null>(null);
+  const promoBarRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const megaPanelRef = useRef<HTMLDivElement>(null);
+  const megaTriggerRef = useRef<HTMLButtonElement>(null);
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [facetStates, setFacetStates] = useState<Record<string, FacetLoadState>>({});
 
@@ -143,6 +147,45 @@ export function Header() {
     (item) => item.href === openMegaHref && isMegaNavItem(item),
   );
 
+  useLayoutEffect(() => {
+    const panel = megaPanelRef.current;
+    if (!panel) return;
+
+    const viewport = window.visualViewport;
+    function fitPanel() {
+      if (!panel) return;
+      const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      panel.style.maxHeight = `${Math.max(0, viewportBottom - panel.getBoundingClientRect().top - 8)}px`;
+    }
+
+    fitPanel();
+    const observer = new ResizeObserver(fitPanel);
+    if (headerRef.current) observer.observe(headerRef.current);
+    if (promoBarRef.current) observer.observe(promoBarRef.current);
+    window.addEventListener("scroll", fitPanel, { passive: true });
+    window.addEventListener("resize", fitPanel);
+    viewport?.addEventListener("resize", fitPanel);
+    viewport?.addEventListener("scroll", fitPanel);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", fitPanel);
+      window.removeEventListener("resize", fitPanel);
+      viewport?.removeEventListener("resize", fitPanel);
+      viewport?.removeEventListener("scroll", fitPanel);
+    };
+  }, [openMegaHref]);
+
+  useEffect(() => {
+    if (!openMegaHref) return;
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (megaPanelRef.current?.contains(document.activeElement)) megaTriggerRef.current?.focus();
+      setOpenMegaHref(null);
+    }
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => document.removeEventListener("keydown", dismissOnEscape);
+  }, [openMegaHref]);
+
   const loadMegaFacets = (item: HeaderNavItem) => {
     if (!isMegaNavItem(item) || item.mega.kind === "accessories") return;
     const segment = catalogSegmentFromHref(item.mega.allHref);
@@ -182,7 +225,7 @@ export function Header() {
 
   return (
     <>
-      <div className="bg-ink px-4 py-2 text-xs text-primary-foreground">
+      <div ref={promoBarRef} className="bg-ink px-4 py-2 text-xs text-primary-foreground">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <div className="relative" ref={cityRef}>
@@ -321,7 +364,7 @@ export function Header() {
         </div>
       </div>
 
-      <header className="sticky top-[var(--o100-admin-panel-offset,0px)] z-40 border-b border-border bg-background/95 backdrop-blur">
+      <header ref={headerRef} className="sticky top-[var(--o100-admin-panel-offset,0px)] z-40 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto max-w-[1600px] px-4 lg:px-8">
           {editing && (
             <div className="flex flex-wrap gap-1 border-b border-border py-1">
@@ -333,7 +376,12 @@ export function Header() {
           )}
           <div
             className="relative flex h-16 items-center justify-between gap-2 lg:gap-4"
-            onMouseLeave={() => setOpenMegaHref(null)}
+            onMouseLeave={() => {
+              const focused = document.activeElement;
+              if (focused !== megaTriggerRef.current && !megaPanelRef.current?.contains(focused)) {
+                setOpenMegaHref(null);
+              }
+            }}
           >
             <button
               className="-ml-2 p-2 xl:hidden"
@@ -355,47 +403,77 @@ export function Header() {
                     key={item.href}
                     className="flex shrink-0 items-stretch"
                     onMouseEnter={() => {
+                      if (megaPanelRef.current?.contains(document.activeElement)) return;
                       closeSearch();
                       setOpenMegaHref(hasMega ? item.href : null);
                       loadMegaFacets(item);
                     }}
-                    onFocusCapture={() => {
-                      closeSearch();
-                      setOpenMegaHref(hasMega ? item.href : null);
-                      loadMegaFacets(item);
+                    onBlur={(event) => {
+                      if (isOpen && !event.currentTarget.contains(event.relatedTarget)) {
+                        setOpenMegaHref(null);
+                      }
                     }}
                   >
                     <a
                       href={regionalHref(item.href)}
                       className={cn(
-                        "group relative inline-flex h-full items-center gap-1 whitespace-nowrap px-1 text-sm font-medium transition-colors duration-[var(--duration-snap)] 2xl:px-3 2xl:text-[15px]",
-                        hasMega
-                          ? isOpen
-                            ? "text-brand"
-                            : "text-foreground hover:text-brand"
-                          : "text-foreground hover:text-brand",
+                        "relative inline-flex h-full items-center whitespace-nowrap px-1 text-sm font-medium transition-colors hover:text-brand 2xl:px-3 2xl:text-[15px]",
+                        isOpen ? "text-brand" : "text-foreground",
                       )}
                     >
-                      <span>{item.label}</span>
-                      {hasMega && (
-                        <ChevronDown
-                          className={cn(
-                            "h-4 w-4 text-muted-foreground transition-all duration-[var(--duration-snap)]",
-                            isOpen ? "rotate-180 text-brand" : "group-hover:text-brand",
-                          )}
-                        />
-                      )}
+                      {item.label}
                       {hasMega && (
                         <span
                           className={cn(
-                            "absolute bottom-0 left-1 right-1 h-0.5 rounded-full transition-all duration-[var(--duration-snap)] 2xl:left-3 2xl:right-3",
-                            isOpen
-                              ? "bg-brand opacity-100"
-                              : "bg-brand/60 opacity-0 group-hover:opacity-100",
+                            "pointer-events-none absolute inset-x-1 bottom-0 h-0.5 rounded-full 2xl:inset-x-3",
+                            isOpen && "bg-brand",
                           )}
                         />
                       )}
                     </a>
+                    {hasMega && (
+                      <button
+                        ref={isOpen ? megaTriggerRef : undefined}
+                        type="button"
+                        aria-label={`Подменю «${item.label}»`}
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? "header-mega-panel" : undefined}
+                        className="inline-flex items-center px-0.5 text-muted-foreground hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                        onClick={() => {
+                          closeSearch();
+                          setOpenMegaHref(isOpen ? null : item.href);
+                          if (!isOpen) loadMegaFacets(item);
+                        }}
+                      >
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180 text-brand")}
+                        />
+                      </button>
+                    )}
+                    {isOpen && hasMega && (
+                      <div
+                        id="header-mega-panel"
+                        ref={megaPanelRef}
+                        className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-b-[28px] shadow-lg [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-brand"
+                      >
+                        <HeaderMegaPanel
+                          menu={item.mega}
+                          onBookAppointment={() => {
+                            setOpenMegaHref(null);
+                            setAppointmentOpen(true);
+                          }}
+                          facetSummary={
+                            openMegaFacetState?.status === "ready" ? openMegaFacetState.summary : undefined
+                          }
+                          facetStatus={
+                            item.mega.kind === "accessories"
+                              ? "ready"
+                              : (openMegaFacetState?.status ?? "loading")
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -460,28 +538,6 @@ export function Header() {
               </button>
             </div>
 
-            {openMegaItem && (
-              <div
-                className="absolute inset-x-0 top-full z-50 hidden pt-1 xl:block"
-                onMouseEnter={() => setOpenMegaHref(openMegaItem.href)}
-              >
-                <HeaderMegaPanel
-                  menu={openMegaItem.mega!}
-                  onBookAppointment={() => {
-                    setOpenMegaHref(null);
-                    setAppointmentOpen(true);
-                  }}
-                  facetSummary={
-                    openMegaFacetState?.status === "ready" ? openMegaFacetState.summary : undefined
-                  }
-                  facetStatus={
-                    openMegaItem.mega!.kind === "accessories"
-                      ? "ready"
-                      : (openMegaFacetState?.status ?? "loading")
-                  }
-                />
-              </div>
-            )}
           </div>
         </div>
         {searchOpen && <div id="header-search"><HeaderSearch onClose={closeSearch} trigger={searchTrigger.current} /></div>}
