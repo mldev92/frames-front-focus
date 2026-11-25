@@ -107,6 +107,7 @@ test("shared pages derive regional text and links from the selected city", async
   const homepage = await read("../src/routes/index.tsx");
   const repair = await read("../src/components/pages/RepairPage.tsx");
   const productInfo = await read("../src/components/ProductInfoSections.tsx");
+  const product = await read("../src/routes/catalog_s.$category.$slug.tsx");
   const appointment = await read("../src/components/AppointmentModal.tsx");
   const checkout = await read("../src/routes/checkout.tsx");
 
@@ -117,7 +118,8 @@ test("shared pages derive regional text and links from the selected city", async
   assert.match(homepage, /\.o100-bts-quiz\{/);
   assert.match(repair, /city === "nvk" \? NK_SALONS\[0\] : SPB_SALONS\[0\]/);
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
-  assert.match(productInfo, /Доставка по Новокузнецку/);
+  assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);
+  assert.match(product, /Способы и стоимость доставки или самовывоза уточняются при оформлении/);
   assert.match(appointment, /chosenSalon\s*\?\?\s*APPOINTMENT_SALONS\.find/);
   assert.match(appointment, /APPOINTMENT_SALONS\.map\(\(salon\) => \(/);
   assert.match(appointment, /if \(!open \|\| \(step !== 1 && step !== 2\)\) \{/);

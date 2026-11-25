@@ -17,6 +17,8 @@ export interface ProductColor {
   oldPrice?: number | null;
   discountPercent?: number | null;
   inStock?: boolean;
+  /** Фактический остаток предложения. inStock в ответе предложений — разрешение продажи. */
+  stock?: boolean | null;
 }
 
 export interface LensOptionChoice {

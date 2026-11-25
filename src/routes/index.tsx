@@ -7,7 +7,6 @@ import {
   ChevronRight,
   GraduationCap,
   Microscope,
-  ShieldCheck,
   HeartHandshake,
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
@@ -64,23 +63,24 @@ export const Route = createFileRoute("/")({
 const TRUST_REASONS = [
   {
     Icon: GraduationCap,
-    title: "20 лет в оптике",
-    text: "Команда из 18 врачей и оптометристов.",
+    title: "Специалисты по зрению",
+    text: "В салонах работают офтальмологи, оптики и мастера по ремонту.",
+    href: "/o-nas/",
+    linkLabel: "О компании",
   },
   {
     Icon: Microscope,
-    title: "Премиум-диагностика",
-    text: "Авторефрактометр, проектор знаков и щелевая лампа Huvitz (Южная Корея), биометр Lenstar LS 900 Haag-Streit Diagnostics (Швейцария), офтальмоскоп KaWe (Германия).",
-  },
-  {
-    Icon: ShieldCheck,
-    title: "Гарантия 6 месяцев",
-    text: "Только оригинальные линзы и оправы. Бесплатная замена при браке.",
+    title: "Диагностика зрения",
+    text: "Проверяем зрение, чтобы подобрать подходящие очки или контактные линзы.",
+    href: null,
+    linkLabel: "О диагностике",
   },
   {
     Icon: HeartHandshake,
-    title: "Бесплатный сервис",
-    text: "Подгонка, чистка, замена винтов — навсегда после покупки.",
+    title: "Уход за очками",
+    text: "В салонах можно обратиться за подгонкой оправы, чисткой и ремонтом очков.",
+    href: "/remont-ochkov/",
+    linkLabel: "Услуги и цены",
   },
 ];
 
@@ -312,7 +312,7 @@ function MainV2Page() {
   const popularError = homepage.isError || homepage.data?.popularModelsUnavailable;
 
   return (
-    <div>
+    <div className="home-page">
       {/* ─────────────────────────────────────────────────────────────
           1. HERO — full-bleed banner, text overlaid on left
          ───────────────────────────────────────────────────────────── */}
@@ -322,10 +322,6 @@ function MainV2Page() {
           minHeight: "clamp(440px, 56vw, 680px)",
         }}
       >
-        {/* Hero light/brightness animation — inline styles only, mirrors `_light` on `/`.
-            No prefers-reduced-motion check on purpose: the home page (index.tsx) doesn't
-            check either, and turning it off here masks the effect on systems where the
-            OS toggle is on. */}
         <style>{`
           @keyframes _heroImgPulseV2 {
             0%, 100% { filter: brightness(0.96) contrast(1.00) saturate(1.00); transform: scale(1.00); }
@@ -405,7 +401,7 @@ function MainV2Page() {
             pointer-events: none;
             animation: _heroSheenV2 9s ease-in-out infinite;
           }
-          @media (max-width: 767px) {
+          @media (max-width: 767px), (prefers-reduced-motion: reduce) {
             .o100-hero-banner {
               animation: none !important;
               filter: none !important;
@@ -810,9 +806,9 @@ function MainV2Page() {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
-          4. WHY TRUST US — Почему нам доверяют (2-col: heading | 4 reasons)
+          4. Почему нам доверяют
          ───────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}>
+      <section aria-label="Почему нам доверяют" style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}>
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="grid gap-10 lg:gap-14" style={{ gridTemplateColumns: "1fr" }}>
             <style>{`
@@ -820,9 +816,10 @@ function MainV2Page() {
               @media (min-width:1024px){
                 .o100-trust-grid{grid-template-columns:1fr 1.6fr;gap:72px;align-items:start}
               }
-              .o100-trust-items{display:grid;gap:28px;grid-template-columns:1fr 1fr}
+              .o100-trust-items{display:grid;gap:28px;grid-template-columns:1fr}
+              @media (min-width:480px){.o100-trust-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
               @media (min-width:768px){
-                .o100-trust-items{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+                .o100-trust-items{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
               }
               .o100-trust-cell .o100-trust-icon{
                 transition: background-color 200ms ease, transform 200ms ease;
@@ -862,48 +859,50 @@ function MainV2Page() {
                     maxWidth: 380,
                   }}
                 >
-                  открыли первую оптику в&nbsp;2006&nbsp;году
-                  <br />
-                  подобрали 100&nbsp;000+ человек
+                  Работаем с&nbsp;2006&nbsp;года.
                 </p>
               </Reveal>
 
-              {/* Right — 4 reasons */}
               <div className="o100-trust-items">
-                {TRUST_REASONS.map(({ Icon, title, text }, i) => (
-                  <Reveal key={title} delay={i * 90}>
-                    <div className="o100-trust-cell flex flex-col">
-                      <span
-                        className="o100-trust-icon flex items-center justify-center rounded-full mb-5"
-                        style={{
-                          width: 52,
-                          height: 52,
-                          background: "color-mix(in oklab, var(--brand) 10%, transparent)",
-                          color: "var(--brand)",
-                        }}
-                      >
-                        <Icon size={22} strokeWidth={1.5} />
-                      </span>
-                      <div
-                        className="font-serif text-foreground"
-                        style={{
-                          fontSize: 17,
-                          marginBottom: 8,
-                          lineHeight: 1.2,
-                          letterSpacing: "-0.005em",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {title}
-                      </div>
-                      <p
-                        className="text-muted-foreground"
-                        style={{ fontSize: 13, lineHeight: 1.5 }}
-                      >
-                        {text}
-                      </p>
-                    </div>
-                  </Reveal>
+                {TRUST_REASONS.map(({ Icon, title, text, href, linkLabel }) => (
+                  <div key={title} className="o100-trust-cell flex flex-col">
+                    <span
+                      aria-hidden="true"
+                      className="o100-trust-icon flex items-center justify-center rounded-full mb-5"
+                      style={{
+                        width: 52,
+                        height: 52,
+                        background: "color-mix(in oklab, var(--brand) 10%, transparent)",
+                        color: "var(--brand)",
+                      }}
+                    >
+                      <Icon size={22} strokeWidth={1.5} />
+                    </span>
+                    <h3
+                      className="font-serif text-foreground"
+                      style={{
+                        fontSize: 17,
+                        marginBottom: 8,
+                        lineHeight: 1.2,
+                        letterSpacing: "-0.005em",
+                        fontWeight: 500,
+                      }}
+                    >
+                      {title}
+                    </h3>
+                    <p
+                      className="text-muted-foreground"
+                      style={{ fontSize: 13, lineHeight: 1.5 }}
+                    >
+                      {text}
+                    </p>
+                    <a
+                      href={href ?? serviceHref("diagnostika", city)}
+                      className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-brand underline underline-offset-4"
+                    >
+                      {linkLabel}
+                    </a>
+                  </div>
                 ))}
               </div>
             </div>

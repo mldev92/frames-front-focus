@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
-import { CircleAlert, Heart, ChevronRight, Truck, ShieldCheck, RotateCcw } from "lucide-react";
+import { Heart, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { catalogSectionTitle, categoryForCatalogPath, productCatalogHref } from "@/data/categories";
 import { isMisightPromoProduct, MISIGHT_PROMO } from "@/data/promotions";
@@ -9,10 +9,9 @@ import type { Product } from "@/data/types";
 import { useCart, formatPrice } from "@/lib/store/cart";
 import { ProductCard } from "@/components/ProductCard";
 import { AdminProductAction } from "@/components/AdminProductAction";
-import { PriceSavings } from "@/components/PriceSavings";
-import { TryOnBadge, TryOnIcon } from "@/components/TryOnIcon";
+import { missingProductPhoto, ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
-import { getProductDisplayBrand } from "@/lib/product";
+import { getOfferStock, getProductArticle, getProductDisplayBrand } from "@/lib/product";
 import { productColorChoices, productColorHex, productColorLabel } from "@/lib/product-card";
 import { LensWizard } from "@/components/LensWizard/LensWizard";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
@@ -147,19 +146,22 @@ function ProductRoutePage() {
   );
 }
 
-export function ProductPage({
-  data,
-  city,
-  catalogPath,
-}: {
+interface ProductPageProps {
   data: ProductRouteData;
   city: CityCode;
   catalogPath: string;
-}) {
+}
+
+export function ProductPage(props: ProductPageProps) {
+  return <ProductPageContent key={`${props.city}/${props.data.product.slug}`} {...props} />;
+}
+
+function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const { product, related } = data;
   const productCatalogPath = productCatalogHref(product, city);
   const setCity = useCityStore((state) => state.setCity);
   const displayBrand = getProductDisplayBrand(product);
+  const article = getProductArticle(product);
   const { add, toggleSaved, saved } = useCart();
   const isSaved = saved.includes(product.slug);
   const isLens = product.category === "kontaktnye-linzy";
@@ -176,7 +178,8 @@ export function ProductPage({
     product.lensOptions?.colors?.options[0]?.label ?? (requestedColor || colorChoices[0])?.name,
   );
   const [offerId, setOfferId] = useState(initialColor?.offerId);
-  const [activeImg, setActiveImg] = useState(0);
+  const [activeImage, setActiveImage] = useState<string>();
+  const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [lensModal, setLensModal] = useState(false);
   const [vtoOpen, setVtoOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
@@ -186,11 +189,15 @@ export function ProductPage({
   const selectedColor = colorChoices.find((item) =>
     hasOffers ? offerId !== undefined && item.offerId === offerId : item.name === color,
   );
-  const galleryImages = selectedColor?.image
-    ? [selectedColor.image, ...product.images.filter((img) => img !== selectedColor.image)]
-    : product.images;
+  const galleryImages = [...new Set([selectedColor?.image, ...product.images])].filter(
+    (image): image is string => !!image?.trim() && image !== missingProductPhoto && !failedImages.has(image),
+  );
   const currentImage =
-    galleryImages[activeImg] ?? galleryImages[0] ?? product.images[0] ?? "/no-product-image.svg";
+    (activeImage && galleryImages.includes(activeImage) ? activeImage : galleryImages[0]) ?? missingProductPhoto;
+
+  function hideFailedImage(image: string) {
+    setFailedImages((current) => current.has(image) ? current : new Set([...current, image]));
+  }
 
   useEffect(() => setCity(city), [city, setCity]);
 
@@ -211,11 +218,13 @@ export function ProductPage({
   const availableOffer = colorChoices.some((item) =>
     item.offerId && item.inStock && hasProductPrice(item.price),
   );
-  const inStock = usesOffers ? (selectedColor?.inStock ?? availableOffer) : product.inStock;
-  const price = usesOffers ? (selectedColor?.price ?? product.price) : product.price;
-  const oldPrice = usesOffers ? selectedColor?.oldPrice : product.oldPrice;
-  const discountPercent = usesOffers ? selectedColor?.discountPercent : product.discountPercent;
+  const inStock = usesOffers ? getOfferStock(colorChoices, selectedColor) : product.inStock;
+  const offerPrice = usesOffers ? selectedColor?.price : undefined;
+  const price = offerPrice ?? product.price;
+  const priorPrice = offerPrice == null ? product.oldPrice : selectedColor?.oldPrice;
   const hasPrice = hasProductPrice(price);
+  const oldPrice = hasPrice && hasProductPrice(priorPrice) && priorPrice > price ? priorPrice : undefined;
+  const badges = product.badges?.filter((badge) => badge === "Новинка" || badge === "Хит");
   const canBuy = hasPrice && (usesOffers
     ? Boolean(selectedColor?.inStock && hasProductPrice(selectedColor.price))
     : product.inStock !== false);
@@ -282,80 +291,15 @@ export function ProductPage({
             порядок был: фото → покупка (параметры и «В корзину») → характеристики → описание. */}
         <div className="min-w-0 max-lg:contents">
           <div className="min-w-0 max-lg:order-1">
-            {/* Gallery with vertical thumb rail */}
-            <div className="flex gap-3">
-              <div className="hidden sm:flex flex-col gap-2 shrink-0">
-                {galleryImages.map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveImg(i)}
-                    className={cn(
-                      "w-16 h-16 bg-surface rounded-sm overflow-hidden border-2 flex items-center justify-center",
-                      activeImg === i ? "border-brand" : "border-transparent hover:border-border",
-                    )}
-                  >
-                    <img
-                      src={img}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="max-w-full max-h-full object-contain mix-blend-multiply"
-                    />
-                  </button>
-                ))}
-                {showTryOn && (
-                  <button
-                    onClick={() => setVtoOpen(true)}
-                    className="w-16 h-16 rounded-sm overflow-hidden border-2 border-transparent flex items-center justify-center bg-surface hover:border-brand transition-colors"
-                    aria-label="Примерить онлайн"
-                  >
-                    <TryOnIcon className="h-6 w-6" />
-                  </button>
-                )}
-              </div>
-
-              <div className={cn(
-                "group relative flex flex-1 items-center justify-center overflow-hidden rounded-xl bg-surface sm:min-h-[420px] lg:min-h-[560px]",
-                isLens ? "h-56 sm:h-auto" : "min-h-[270px]",
-              )}>
-                <img
-                  key={currentImage}
-                  src={currentImage}
-                  alt={product.name}
-                  referrerPolicy="no-referrer"
-                  className="product-gallery-image max-h-[80%] max-w-[80%] object-contain mix-blend-multiply"
-                />
-                {showTryOn && (
-                  <TryOnBadge
-                    variant="pill"
-                    label="Примерить"
-                    className="absolute top-4 right-4"
-                    onClick={() => setVtoOpen(true)}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Mobile thumb strip */}
-            <div className="sm:hidden mt-3 grid grid-cols-5 gap-2">
-              {galleryImages.map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveImg(i)}
-                  className={cn(
-                    "aspect-square bg-surface rounded-sm overflow-hidden border-2 flex items-center justify-center",
-                    activeImg === i ? "border-brand" : "border-transparent",
-                  )}
-                >
-                  <img
-                    src={img}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="max-w-full max-h-full object-contain mix-blend-multiply"
-                  />
-                </button>
-              ))}
-            </div>
-
+            <ProductDetailGallery
+              name={product.name}
+              images={galleryImages}
+              currentImage={currentImage}
+              onSelect={setActiveImage}
+              onImageError={hideFailedImage}
+              compact={isLens}
+              onTryOn={showTryOn ? () => setVtoOpen(true) : undefined}
+            />
           </div>
 
           <div className="min-w-0 max-lg:order-3 max-lg:[&>div]:mt-0">
@@ -391,39 +335,21 @@ export function ProductPage({
             <AdminProductAction id={product.id} name={product.name} />
 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5",
-                  inStock === false ? "text-amber-700" : "text-green-700",
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    inStock === false ? "bg-amber-600" : "bg-green-600",
-                  )}
-                />
-                {inStock === false ? "Наличие уточняйте" : "В наличии"}
+              <span className={cn("font-medium", inStock === true ? "text-green-700" : "text-foreground")}>
+                {inStock === true ? "В наличии" : inStock === false ? "Нет в наличии" : "Наличие уточняйте"}
               </span>
-              <span className="text-muted-foreground">Арт. {product.slug}</span>
+              {article && <span className="min-w-0 break-words text-muted-foreground">Арт. {article}</span>}
             </div>
 
-            <div className="mt-5 flex items-baseline gap-3">
-              <span className="font-serif text-3xl">{formatProductPrice(price, isLens ? lensQty : 1)}</span>
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-serif text-3xl">{formatProductPrice(price, lensQty)}</span>
               {isPrevencia && hasPrice && <span className="text-sm text-muted-foreground">за линзу</span>}
               {oldPrice && (
-                <span className="text-sm text-muted-foreground line-through">
-                  {formatPrice(oldPrice * lensQty)}
-                </span>
+                <s className="text-sm text-muted-foreground">
+                  <span className="sr-only">Прежняя цена: </span>{formatPrice(oldPrice * lensQty)}
+                </s>
               )}
             </div>
-            <PriceSavings
-              oldPrice={oldPrice}
-              price={price}
-              discountPercent={discountPercent}
-              quantity={isLens ? lensQty : 1}
-              className="mt-2"
-            />
             {hasPrice && isLens && lensQty > 1 && (
               <div className="mt-1 text-xs text-muted-foreground">
                 {formatPrice(price)} × 2 упаковки
@@ -436,19 +362,11 @@ export function ProductPage({
               </div>
             )}
 
-            {product.badges && product.badges.length > 0 && (
+            {!!badges?.length && (
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {product.badges.map((b) => (
-                  <span
-                    key={b}
-                    className={cn(
-                      "text-[10px] uppercase tracking-wider px-2 py-1 rounded-sm",
-                      b === "Скидка" ? "bg-brand text-brand-foreground" : "bg-surface",
-                    )}
-                  >
-                      {b === "Скидка" && product.discountPercent
-                        ? `−${product.discountPercent}%`
-                        : b}
+                {badges.map((badge) => (
+                  <span key={badge} className="rounded-sm bg-surface px-2 py-1 text-[10px] uppercase tracking-wider">
+                    {badge}
                   </span>
                 ))}
               </div>
@@ -472,7 +390,7 @@ export function ProductPage({
                         onClick={() => {
                           setColor(c.name);
                           setOfferId(c.offerId);
-                          setActiveImg(0);
+                          setActiveImage(undefined);
                         }}
                         aria-label={label}
                         aria-pressed={usesOffers ? c.offerId === offerId : color === c.name}
@@ -560,20 +478,15 @@ export function ProductPage({
               </div>
             )}
 
-            <div className="mt-6 pt-5 border-t border-border grid grid-cols-3 gap-2 text-[11px] text-muted-foreground">
-              <div className="flex flex-col items-center text-center gap-1">
-                <Truck className="h-4 w-4" />
-                Доставка
-              </div>
-              <div className="flex flex-col items-center text-center gap-1">
-                <ShieldCheck className="h-4 w-4" />
-                Гарантия
-              </div>
-              <div className="flex flex-col items-center text-center gap-1">
-                {isLens ? <CircleAlert className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
-                {isLens ? "Не подлежат возврату" : "Возврат 14 дн."}
-              </div>
-            </div>
+            <section className="mt-6 space-y-2 border-t border-border pt-4 text-sm leading-relaxed">
+              <h2 className="font-medium">Получение и обслуживание</h2>
+              <p>Город каталога: {city === "nvk" ? "Новокузнецк" : "Санкт-Петербург"}.</p>
+              <p>Способы и стоимость доставки или самовывоза уточняются при оформлении.</p>
+              <p>Данных о наличии в отдельных салонах в карточке нет. Условия гарантии и возврата уточняйте в магазине.</p>
+              <a href="/contacts/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                Контакты салонов
+              </a>
+            </section>
           </div>
         </aside>
       </div>
