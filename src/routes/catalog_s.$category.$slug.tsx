@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
 import { CircleAlert, Heart, ChevronRight, Truck, ShieldCheck, RotateCcw } from "lucide-react";
@@ -13,6 +13,7 @@ import { PriceSavings } from "@/components/PriceSavings";
 import { TryOnBadge, TryOnIcon } from "@/components/TryOnIcon";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
 import { getProductDisplayBrand } from "@/lib/product";
+import { productColorChoices, productColorHex, productColorLabel } from "@/lib/product-card";
 import { LensWizard } from "@/components/LensWizard/LensWizard";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
@@ -161,19 +162,28 @@ export function ProductPage({
   const displayBrand = getProductDisplayBrand(product);
   const { add, toggleSaved, saved } = useCart();
   const isSaved = saved.includes(product.slug);
-  const [color, setColor] = useState(
-    product.lensOptions?.colors?.options[0]?.label ?? product.colors?.[0]?.name,
+  const isLens = product.category === "kontaktnye-linzy";
+  const search = useLocation({ select: (location) => location.searchStr });
+  const requested = new URLSearchParams(search);
+  const colorChoices = productColorChoices(product);
+  const requestedColor = !isLens && colorChoices.find((item) =>
+    item.inStock !== false && (item.offerId
+      ? String(item.offerId) === requested.get("offer") && item.inStock && hasProductPrice(item.price)
+      : item.name === requested.get("color")),
   );
-  const [offerId, setOfferId] = useState<number>();
+  const initialColor = requestedColor || (colorChoices.length === 1 ? colorChoices[0] : undefined);
+  const [color, setColor] = useState(
+    product.lensOptions?.colors?.options[0]?.label ?? (requestedColor || colorChoices[0])?.name,
+  );
+  const [offerId, setOfferId] = useState(initialColor?.offerId);
   const [activeImg, setActiveImg] = useState(0);
   const [lensModal, setLensModal] = useState(false);
   const [vtoOpen, setVtoOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
-  const hasOffers = product.category !== "kontaktnye-linzy"
-    && product.colors?.some((item) => item.offerId !== undefined) === true;
-  const selectedColor = product.colors?.find((item) =>
+  const hasOffers = !isLens && colorChoices.some((item) => item.offerId !== undefined);
+  const selectedColor = colorChoices.find((item) =>
     hasOffers ? offerId !== undefined && item.offerId === offerId : item.name === color,
   );
   const galleryImages = selectedColor?.image
@@ -184,7 +194,6 @@ export function ProductPage({
 
   useEffect(() => setCity(city), [city, setCity]);
 
-  const isLens = product.category === "kontaktnye-linzy";
   const isFrame = product.category === "opravy";
   const isSpectacleLens = product.category === "linzy-dlya-ochkov";
   const isPrevencia = isStellestPrevenciaProduct(product);
@@ -199,7 +208,7 @@ export function ProductPage({
     (((isFrame || isSpectacleLens) && product.price > 3500) || (isLens && isMisight));
   const lensQty = isLens && lensEyeMode === "different" ? 2 : 1;
   const usesOffers = !isLens && (hasOffers || product.requiresOffer);
-  const availableOffer = product.colors?.some((item) =>
+  const availableOffer = colorChoices.some((item) =>
     item.offerId && item.inStock && hasProductPrice(item.price),
   );
   const inStock = usesOffers ? (selectedColor?.inStock ?? availableOffer) : product.inStock;
@@ -445,7 +454,7 @@ export function ProductPage({
               </div>
             )}
 
-            {product.colors && product.colors.length > 0 && (
+            {colorChoices.length > 1 && (!isLens || !product.lensOptions?.colors) && (
               <div className="mt-5">
                 <div className="text-xs text-muted-foreground mb-2">
                   {usesOffers && !selectedColor ? "Выберите вариант" : (
@@ -453,9 +462,9 @@ export function ProductPage({
                   )}
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  {product.colors.map((c, _, colors) => {
-                    const duplicate = usesOffers && colors.some((item) => item !== c && item.name === c.name);
-                    const label = duplicate ? `${c.offerName ?? c.name} · № ${c.offerId}` : c.name;
+                  {colorChoices.map((c) => {
+                    const label = productColorLabel(c, colorChoices);
+                    const hex = productColorHex(c);
                     return (
                       <button
                         key={c.offerId ?? c.name}
@@ -467,15 +476,16 @@ export function ProductPage({
                         }}
                         aria-label={label}
                         aria-pressed={usesOffers ? c.offerId === offerId : color === c.name}
-                        disabled={usesOffers && (!c.inStock || !hasProductPrice(c.price))}
+                        disabled={c.inStock === false || (usesOffers && (!c.inStock || !hasProductPrice(c.price)))}
                         className={cn(
-                          "min-h-9 rounded-full border-2 transition-all disabled:opacity-50",
-                          usesOffers || !c.hex ? "px-3 py-1.5 text-xs" : "w-9",
+                          "inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs transition-all disabled:opacity-50",
                           (usesOffers ? c.offerId === offerId : color === c.name) ? "border-foreground" : "border-border",
                         )}
-                        style={c.hex && !usesOffers ? { backgroundColor: c.hex } : undefined}
                       >
-                        {(usesOffers || !c.hex) && label}
+                        {hex && c.inStock !== false && (
+                          <span aria-hidden="true" className="size-2.5 rounded-full border border-foreground/20" style={{ backgroundColor: hex }} />
+                        )}
+                        {label}
                       </button>
                     );
                   })}
@@ -699,7 +709,7 @@ function LensPurchaseOptions({
         </div>
       )}
 
-      {colorOptions.length > 0 && (
+      {colorOptions.length > 1 && (
         <div className="mt-4">
           <div className="mb-2 text-xs text-muted-foreground">
             Цвет: <span className="text-foreground">{color}</span>

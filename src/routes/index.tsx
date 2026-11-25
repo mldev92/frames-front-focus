@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Heart,
   GraduationCap,
   Microscope,
   ShieldCheck,
@@ -13,17 +12,16 @@ import {
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
-import { AdminProductAction } from "@/components/AdminProductAction";
+import { ProductCard } from "@/components/ProductCard";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { Reveal } from "@/components/Reveal";
-import { catalogHomeHref, catalogHref, categoryToSegment, regionalCatalogHref, productCardHref } from "@/data/categories";
+import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/categories";
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Calendar, Users, Award, Phone } from "lucide-react";
 import { promotions } from "@/data/promotions";
-import { useCart, formatPrice } from "@/lib/store/cart";
 import type { Product } from "@/data/types";
 import { siteContentEditor, storefrontContact, useStorefrontContent } from "@/lib/storefront-content";
 import {
@@ -34,7 +32,7 @@ import {
 } from "@/data/contact";
 import { DEFAULT_REGION, useCityStore, type RegionCode } from "@/lib/store/city";
 import { useAdminEditMode } from "@/lib/admin-edit-mode";
-import { getHomepageData, getProductGallery, type HomepageLensPromo } from "@/lib/api/bitrix";
+import { getHomepageData, type HomepageLensPromo } from "@/lib/api/bitrix";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -206,13 +204,6 @@ const SERVICE_STRIP_ITEMS = [
   },
 ];
 
-const LENS_PROMO_PILL_BY_SLUG: Record<string, string> = {
-  "acuvue-oasys-1day": "для сухих глаз",
-  biofinity: "комфорт 14ч",
-  "misight-1day-90": "контроль миопии",
-  "air-optix-toric": "для астигматизма",
-};
-
 // Без настроенной акции блок — просто подборка линз: никаких выдуманных скидок,
 // на карточке только цены каталога (старая цена — если она есть в каталоге).
 const DEFAULT_LENS_PROMO = {
@@ -309,13 +300,16 @@ function MainV2Page() {
   const { hero, myopia_banner: myopiaBanner } = content;
   const editing = useAdminEditMode();
 
-  const { data: { popularModels, contactLensProducts, lensPromo } = { popularModels: [], contactLensProducts: [], lensPromo: null } } = useQuery({
+  const homepage = useQuery({
     queryKey: ["homepage", city, region],
     queryFn: () => getHomepageData(city, region),
     initialData: region === DEFAULT_REGION ? initialHomepageData : undefined,
     // Списки Санкт-Петербурга по умолчанию совпадают со списками «Вся Россия»: не мигаем пустым блоком, пока грузятся свои.
     placeholderData: region === "spb" ? () => initialHomepageData : undefined,
   });
+  const { popularModels = [], contactLensProducts = [], lensPromo = null } = homepage.data ?? {};
+  const popularLoading = homepage.isPending || (homepage.isPlaceholderData && popularModels.length === 0);
+  const popularError = homepage.isError || homepage.data?.popularModelsUnavailable;
 
   return (
     <div>
@@ -803,10 +797,6 @@ function MainV2Page() {
          ───────────────────────────────────────────────────────────── */}
       <section style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}>
         <style>{`
-          .o100-fav-btn{transition:transform 0.2s,background-color 0.2s}
-          .o100-fav-btn:hover{transform:scale(1.18);background:rgba(200,59,59,0.12)!important}
-          .o100-color-dot{transition:transform 0.18s;cursor:pointer}
-          .o100-color-dot:hover{transform:scale(1.35)}
           .o100-nav-btn{transition:background-color 0.2s,color 0.2s,border-color 0.2s}
           .o100-nav-btn:hover{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
           .o100-podrobnee:hover{color:var(--foreground)!important}
@@ -814,7 +804,7 @@ function MainV2Page() {
         `}</style>
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <AdminEditableArea href={homepageEditor("popular", region)} label="Редактировать подборку популярных моделей" action="Редактировать подборку">
-            <MainV2HitsCarousel products={popularModels} />
+            <MainV2HitsCarousel products={popularModels} status={popularLoading ? "loading" : popularError ? "error" : "empty"} />
           </AdminEditableArea>
         </div>
       </section>
@@ -1561,177 +1551,13 @@ function MainV2BuyTogetherBanner() {
 }
 
 /**
- * Local product card for main-v2. Differs from the shared `ProductCard`:
- *   – "Примерить" overlay action in the top-right of the photo.
- *   – Heart icon (favorite) is always visible top-left, red outline.
- *   – Simpler price + color-dots row, no brand caption.
- *   – White card with rounded corners that sit on the cream background.
- */
-function MainV2ProductCard({ product }: { product: Product }) {
-  const { toggleSaved, saved } = useCart();
-  const city = useCityStore((state) => state.city);
-  const productRoute = productCardHref(product, city);
-  const isSaved = saved.includes(product.slug);
-  const primaryImage = product.images[0] ?? "/no-product-image.svg";
-  const [fetchedHoverImage, setFetchedHoverImage] = useState<string | undefined>();
-  const galleryRequested = useRef(false);
-  const hoverImage = product.images[1] ?? fetchedHoverImage;
-  const hasHoverImage = Boolean(hoverImage);
-  const dots = product.colors?.slice(0, 4) ?? [];
-  const extra = (product.colors?.length ?? 0) - dots.length;
-  const showTryOn =
-    VIRTUAL_TRY_ON_ENABLED && product.category !== "kontaktnye-linzy" && product.category !== "linzy-dlya-ochkov";
-
-  // Compose display name: prefer brand prefix when set (e.g. "Ray-Ban RX 7159"),
-  // else fall back to product.name alone.
-  const displayName =
-    product.brand && !product.name.toLowerCase().includes(product.brand.toLowerCase())
-      ? `${product.brand} ${product.name}`
-      : product.name;
-
-  const prepareHoverImage = () => {
-    if (hoverImage || galleryRequested.current) return;
-    galleryRequested.current = true;
-    void getProductGallery(product.slug, city, categoryToSegment[product.category]).then(
-      (images) => {
-        const candidate =
-          (images[1] && images[1] !== primaryImage ? images[1] : undefined) ??
-          images.find((image) => image && image !== primaryImage);
-        if (!candidate || typeof Image === "undefined") return;
-        const preload = new Image();
-        preload.onload = () => setFetchedHoverImage(candidate);
-        preload.src = candidate;
-      },
-    );
-  };
-
-  return (
-    <div
-      className="group/card flex flex-col h-full overflow-hidden"
-      style={{
-        background: "#fff",
-        borderRadius: 16,
-        boxShadow: "0 1px 2px rgba(0,0,0,0.02), 0 8px 24px -16px rgba(0,0,0,0.08)",
-      }}
-    >
-      <AdminProductAction id={product.id} name={product.name} />
-      <div className="relative block aspect-square">
-        <a
-          href={productRoute}
-          className="relative block h-full w-full"
-          aria-label={displayName}
-          onMouseEnter={prepareHoverImage}
-          onFocus={prepareHoverImage}
-        >
-          <img
-            src={primaryImage}
-            alt={displayName}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            className={`absolute inset-0 h-full w-full object-contain p-7 transition-opacity duration-500 ${
-              hasHoverImage ? "opacity-100 group-hover/card:opacity-0" : "opacity-100"
-            }`}
-          />
-          {hasHoverImage && (
-            <img
-              src={hoverImage}
-              alt={displayName}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full object-contain p-7 opacity-0 group-hover/card:opacity-100 transition-opacity duration-500"
-            />
-          )}
-        </a>
-        {showTryOn && (
-          <button
-            type="button"
-            onClick={() =>
-              window.location.assign(productRoute)
-            }
-            className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:text-brand active:translate-y-0 active:scale-[0.98]"
-            style={{
-              borderColor: "color-mix(in oklch, var(--foreground) 14%, transparent)",
-              background: "color-mix(in oklch, white 92%, transparent)",
-            }}
-            aria-label="Примерить"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M2.402 2.652a.25.25 0 0 0-.25.25v2a.75.75 0 1 1-1.5 0v-2c0-.966.784-1.75 1.75-1.75h2a.75.75 0 1 1 0 1.5h-2Zm11.146.25a.25.25 0 0 0-.25-.25h-2a.75.75 0 0 1 0-1.5h2c.967 0 1.75.784 1.75 1.75v2a.75.75 0 0 1-1.5 0v-2ZM2.402 14.048a.25.25 0 0 1-.25-.25v-2a.75.75 0 1 0-1.5 0v2c0 .966.784 1.75 1.75 1.75h2a.75.75 0 0 0 0-1.5h-2Zm10.896 0a.25.25 0 0 0 .25-.25v-2a.75.75 0 0 1 1.5 0v2a1.75 1.75 0 0 1-1.75 1.75h-2a.75.75 0 0 1 0-1.5h2ZM8 7.25a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm0 1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-3.75 4.5a3.75 3.75 0 1 1 7.5 0h-1.5a2.25 2.25 0 1 0-4.5 0h-1.5Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span>Примерить</span>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => toggleSaved(product.slug)}
-          className="o100-fav-btn absolute top-3 left-3 z-10 flex items-center justify-center rounded-full"
-          style={{
-            width: 36,
-            height: 36,
-            background: "transparent",
-            color: "var(--brand)",
-          }}
-          aria-label="В избранное"
-        >
-          <Heart className="h-5 w-5" strokeWidth={1.75} fill={isSaved ? "var(--brand)" : "none"} />
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-2" style={{ padding: "18px 20px 22px" }}>
-        <a
-          href={productRoute}
-          className="text-sm text-foreground hover:text-brand transition-colors"
-          style={{ lineHeight: 1.3 }}
-        >
-          {displayName}
-        </a>
-        <div className="text-foreground" style={{ fontSize: 15, fontWeight: 600 }}>
-          {formatPrice(product.price)}
-        </div>
-        {dots.length > 0 && (
-          <div className="flex items-center gap-1.5 mt-0.5">
-            {dots.map((c) => (
-              <span
-                key={c.name}
-                className="o100-color-dot inline-block rounded-full"
-                style={{
-                  width: 12,
-                  height: 12,
-                  background: c.hex,
-                  border: "1px solid color-mix(in oklch, var(--foreground) 10%, transparent)",
-                }}
-                title={c.name}
-              />
-            ))}
-            {extra > 0 && (
-              <span className="text-muted-foreground" style={{ fontSize: 11, marginLeft: 2 }}>
-                +{extra}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/**
  * Carousel wrapper for main-v2 Popular Models. Header row places nav arrows
  * inline with the "Смотреть все" link, per the design screenshot.
  */
-function MainV2HitsCarousel({ products }: { products: Product[] }) {
+function MainV2HitsCarousel({ products, status }: {
+  products: Product[];
+  status: "loading" | "empty" | "error";
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const city = useCityStore((state) => state.city);
   const scrollBy = (dir: 1 | -1) => {
@@ -1748,7 +1574,7 @@ function MainV2HitsCarousel({ products }: { products: Product[] }) {
   } as const;
 
   return (
-    <div>
+    <section aria-label="Популярные модели">
       <Reveal className="flex items-end justify-between gap-4 mb-8 lg:mb-10">
         <div>
           <div
@@ -1771,12 +1597,12 @@ function MainV2HitsCarousel({ products }: { products: Product[] }) {
         <div className="flex items-center gap-4">
           <a
             href={catalogHref("opravy", city)}
-            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium"
+            className="inline-flex items-center gap-1.5 text-sm font-medium"
             style={{ color: "var(--brand)" }}
           >
             Смотреть все <ArrowRight className="h-4 w-4" />
           </a>
-          <div className="hidden md:flex items-center gap-2">
+          {products.length > 1 && <div className="hidden md:flex items-center gap-2">
             <button
               type="button"
               onClick={() => scrollBy(-1)}
@@ -1795,9 +1621,18 @@ function MainV2HitsCarousel({ products }: { products: Product[] }) {
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-          </div>
+          </div>}
         </div>
       </Reveal>
+      {products.length === 0 ? (
+        <p role="status" className="rounded-md border border-border bg-surface p-4 text-sm text-muted-foreground">
+          {status === "loading"
+            ? "Загружаем популярные модели…"
+            : status === "error"
+              ? "Подборка временно недоступна. Посмотрите оправы в каталоге."
+              : "В подборке пока нет моделей. Посмотрите оправы в каталоге."}
+        </p>
+      ) : (
       <Reveal delay={120}>
         <div
           ref={scroller}
@@ -1808,12 +1643,13 @@ function MainV2HitsCarousel({ products }: { products: Product[] }) {
               key={p.slug}
               className="snap-start shrink-0 w-[70%] sm:w-[42%] md:w-[31%] lg:w-[23.5%]"
             >
-              <MainV2ProductCard product={p} />
+              <ProductCard product={p} city={city} showPurchase />
             </div>
           ))}
         </div>
       </Reveal>
-    </div>
+      )}
+    </section>
   );
 }
 
@@ -1850,27 +1686,6 @@ function MainV2ContactLensCarousel({
           background:var(--brand)!important;
           color:#fff!important;
           border-color:var(--brand)!important;
-        }
-        .o100-lens-fav-btn{
-          transition:transform 200ms ease, background-color 200ms ease;
-        }
-        .o100-lens-fav-btn:hover{
-          transform:scale(1.14);
-          background:rgba(255,255,255,0.95)!important;
-        }
-        .o100-lens-all-link{
-          border-bottom:1px solid transparent;
-          transition:border-color 200ms ease;
-        }
-        .o100-lens-all-link:hover{
-          border-bottom-color:var(--brand);
-        }
-        .o100-lens-card-shell{
-          transition:transform 220ms ease, box-shadow 220ms ease;
-        }
-        .o100-lens-card-shell:hover{
-          transform:translateY(-2px);
-          box-shadow:var(--shadow-md)!important;
         }
         .o100-lens-scroller{
           padding-top:24px;
@@ -1983,7 +1798,7 @@ function MainV2ContactLensCarousel({
                 key={product.slug}
                 className="snap-start shrink-0 w-[72%] first:ml-2 last:mr-2 sm:w-[44%] md:w-[31%] lg:w-[23.5%] lg:first:ml-6 lg:last:mr-6"
               >
-                <MainV2ContactLensCard product={product} />
+                <ProductCard product={product} city={city} compactLensPreview showPurchase />
               </div>
             ))}
           </div>
@@ -1997,196 +1812,6 @@ function MainV2ContactLensCarousel({
         >
           Все линзы <ArrowRight className="h-4 w-4" />
         </a>
-      </div>
-    </div>
-  );
-}
-
-function MainV2ContactLensCard({ product }: { product: Product }) {
-  const { toggleSaved, saved } = useCart();
-  const city = useCityStore((state) => state.city);
-  const productRoute = productCardHref(product, city);
-  const isSaved = saved.includes(product.slug);
-  const packSize = product.specs.find((spec) => spec.label === "Упаковка")?.value;
-  const lensMeta = [product.wearMode, packSize].filter(Boolean).join(" · ");
-  const primaryImage = product.images[0] ?? "/no-product-image.svg";
-  const isGeneratedPlaceholder = primaryImage.includes("picsum.photos");
-  const displayName =
-    product.brand && !product.name.toLowerCase().includes(product.brand.toLowerCase())
-      ? `${product.brand} ${product.name}`
-      : product.name;
-  const fallbackPill =
-    product.lensType === "Для контроля миопии"
-      ? "Контроль миопии"
-      : product.lensType === "Торические"
-        ? "Для астигматизма"
-        : (product.wearMode ?? "Контактные линзы");
-  const pillLabel = LENS_PROMO_PILL_BY_SLUG[product.slug] ?? fallbackPill;
-  // Скидку показываем только настоящую — ту, что придёт и в корзину.
-  const oldPrice =
-    product.oldPrice && product.oldPrice > product.price ? product.oldPrice : null;
-  const discountPercent = oldPrice ? Math.round((1 - product.price / oldPrice) * 100) : 0;
-
-  return (
-    <div
-      className="o100-lens-card-shell group/card flex h-full flex-col overflow-hidden"
-      style={{
-        background: "#fff",
-        borderRadius: 16,
-        boxShadow: "var(--shadow-sm)",
-      }}
-    >
-      <AdminProductAction id={product.id} name={product.name} />
-      <div
-        className="relative aspect-square overflow-hidden"
-        style={{
-          background: "#fff",
-          borderBottom: "1px solid var(--border)",
-        }}
-      >
-        <a
-          href={productRoute}
-          className="absolute inset-0 block"
-          aria-label={displayName}
-        >
-          {isGeneratedPlaceholder ? (
-            <div className="flex h-full w-full items-center justify-center p-6">
-              <div
-                className="flex h-full w-full max-h-[220px] max-w-[220px] flex-col justify-between rounded-[14px] border p-4"
-                style={{
-                  borderColor: "color-mix(in oklab, var(--foreground) 10%, transparent)",
-                  background:
-                    "repeating-linear-gradient(135deg, oklch(0.96 0.006 80) 0 6px, oklch(0.985 0.004 80) 6px 12px)",
-                  boxShadow: "0 12px 28px rgba(0,0,0,0.06)",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 10,
-                    letterSpacing: "0.16em",
-                    textTransform: "uppercase",
-                    color: "var(--brand)",
-                    fontWeight: 700,
-                  }}
-                >
-                  {product.wearMode ?? "Контактные линзы"}
-                </div>
-                <div>
-                  <div
-                    className="font-serif text-foreground"
-                    style={{ fontSize: 22, lineHeight: 1.05, marginBottom: 6 }}
-                  >
-                    {product.brand}
-                  </div>
-                  <div
-                    className="text-muted-foreground"
-                    style={{ fontSize: 12.5, lineHeight: 1.45 }}
-                  >
-                    {packSize ?? "Подбор контактных линз"}
-                  </div>
-                </div>
-                <div
-                  style={{
-                    height: 8,
-                    width: "100%",
-                    borderRadius: 999,
-                    background:
-                      "linear-gradient(90deg, color-mix(in oklab, var(--brand) 16%, white), color-mix(in oklab, var(--brand) 36%, white))",
-                  }}
-                />
-              </div>
-            </div>
-          ) : (
-            <img
-              src={primaryImage}
-              alt={displayName}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-contain p-7 transition-transform duration-500 group-hover/card:scale-[1.03]"
-            />
-          )}
-        </a>
-        <span
-          className="absolute left-3 top-3 inline-flex items-center rounded-full border px-3 py-1.5 text-[11px] font-medium"
-          style={{
-            background: "rgba(255,255,255,0.92)",
-            borderColor: "color-mix(in oklab, var(--foreground) 8%, transparent)",
-            color: "var(--foreground)",
-            backdropFilter: "blur(4px)",
-          }}
-        >
-          {pillLabel}
-        </span>
-        <button
-          type="button"
-          onClick={() => toggleSaved(product.slug)}
-          className="o100-lens-fav-btn absolute right-3 top-3 z-10 flex items-center justify-center rounded-full"
-          style={{
-            width: 36,
-            height: 36,
-            background: "rgba(255,255,255,0.8)",
-            color: "var(--brand)",
-          }}
-          aria-label="В избранное"
-        >
-          <Heart className="h-5 w-5" strokeWidth={1.75} fill={isSaved ? "var(--brand)" : "none"} />
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-2" style={{ padding: "18px 20px 22px" }}>
-        <a
-          href={productRoute}
-          className="font-serif text-foreground transition-colors hover:text-brand"
-          style={{ fontSize: 18, lineHeight: 1.25 }}
-        >
-          {displayName}
-        </a>
-        <div className="text-muted-foreground" style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-          {lensMeta || "Контактные линзы"}
-        </div>
-        <div className="flex items-baseline gap-2.5" style={{ marginTop: 8 }}>
-          <span className="text-foreground" style={{ fontSize: 18, fontWeight: 600 }}>
-            {formatPrice(product.price)}
-          </span>
-          {oldPrice && (
-            <span
-              className="text-muted-foreground"
-              style={{ fontSize: 13, textDecoration: "line-through" }}
-            >
-              {formatPrice(oldPrice)}
-            </span>
-          )}
-        </div>
-        {discountPercent > 0 && (
-        <div className="flex items-center gap-2" style={{ marginTop: 10 }}>
-          <span
-            style={{
-              background: "var(--brand)",
-              color: "#fff",
-              fontSize: 11,
-              fontWeight: 700,
-              padding: "4px 9px",
-              borderRadius: 4,
-              letterSpacing: "0.04em",
-            }}
-          >
-            −{discountPercent}%
-          </span>
-          <span
-            style={{
-              color: "var(--brand)",
-              fontSize: 11,
-              fontWeight: 600,
-              padding: "4px 9px",
-              border: "1px solid var(--brand)",
-              borderRadius: 4,
-              letterSpacing: "0.04em",
-            }}
-          >
-            Sale
-          </span>
-        </div>
-        )}
       </div>
     </div>
   );

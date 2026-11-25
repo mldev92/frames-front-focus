@@ -81,12 +81,12 @@ export const catalogBanners: CatalogBannerData[] = [
 ];
 
 const excludedBannerByCategory: Partial<Record<Category, string>> = {
-  opravy: "kids",
   solntsezashchitnye: "sun",
   "kontaktnye-linzy": "contacts",
 };
 
 export function getCatalogBanners(category?: Category) {
+  if (category === "opravy") return catalogBanners.filter((banner) => banner.variant !== "category");
   const excludedId = category ? excludedBannerByCategory[category] : undefined;
   return excludedId ? catalogBanners.filter((banner) => banner.id !== excludedId) : catalogBanners;
 }
