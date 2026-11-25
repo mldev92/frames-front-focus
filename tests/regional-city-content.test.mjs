@@ -65,7 +65,8 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   assert.doesNotMatch(routing, /"\/#promotions"/);
   const promoBlock = homepageRoute.slice(homepageRoute.indexOf("function MainV2PromoBlock"));
   assert.doesNotMatch(promoBlock.slice(0, promoBlock.indexOf("return (")), /return null/);
-  assert.match(megaMenu, /Контактные линзы в Новокузнецке/);
+  assert.match(megaMenu, /city === "spb" \? contactGuide : novokuznetskSalons/);
+  assert.match(megaMenu, /label: "Салоны в Новокузнецке", href: "\/contacts\/"/);
   assert.match(megaMenu, /Доставка и самовывоз/);
 });
 
@@ -185,17 +186,17 @@ test("frame-lens menu links installation into an existing frame to services", as
   assert.match(source, /label: "Установка линз в свою оправу",\s+href: "\/#services"/);
 });
 
-test("frame-lens production-time utility has no destination", async () => {
+test("frame-lens menu omits the production-time utility without a destination", async () => {
   const source = await read("../src/components/layout/HeaderMegaMenu.tsx");
 
-  assert.match(source, /label: "Срок изготовления от 1 часа",\s+icon:/);
+  assert.doesNotMatch(source, /Срок изготовления от 1 часа/);
 });
 
 test("contact-lens menu hides subscription promo and links its guide to the lens landing", async () => {
   const source = await read("../src/components/layout/HeaderMegaMenu.tsx");
 
   assert.doesNotMatch(source, /Подписка на линзы −15%/);
-  assert.match(source, /label: "Гид по подбору", href: "\/linzy-spb"/);
+  assert.match(source, /label: "Гид по подбору", href: "\/linzy-spb\/"/);
 });
 
 test("about page uses current company figures and footer exposes one about link", async () => {

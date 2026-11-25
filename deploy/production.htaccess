@@ -42,6 +42,9 @@ RewriteRule ^catalog_(s|n)/linzy_dlya_ochkov/?$ /o100_frontend_current/_shell.ht
 RewriteCond %{QUERY_STRING} (^|&)brand= [NC]
 RewriteRule ^catalog_(s|n)/(opravy|solntsezashchitnye_ochki|kontaktnye_linzy_)/?$ /o100_frontend_current/_shell.html [END]
 
+RewriteCond %{QUERY_STRING} (^|&)(lensType|design|purpose|brand)= [NC]
+RewriteRule ^catalog_s/linzy_dlya_ochkov/?$ /o100_frontend_current/_shell.html [END]
+
 RewriteCond %{DOCUMENT_ROOT}/o100_frontend_current/$1 -f
 RewriteRule ^(.+)$ /o100_frontend_current/$1 [END]
 RewriteCond %{DOCUMENT_ROOT}/o100_frontend_current/$1/index.html -f

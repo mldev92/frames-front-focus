@@ -579,7 +579,7 @@ export function Header() {
           </div>
         </div>
       )}
-      <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} />
+      <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} defaultService="contacts" />
     </>
   );
 }

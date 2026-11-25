@@ -441,14 +441,21 @@ export class IndexNotReadyError extends Error {
   constructor() { super("catalog index not ready"); this.name = "IndexNotReadyError"; }
 }
 
+export async function getCatalogSectionPaths(city: "spb" | "nvk", signal?: AbortSignal): Promise<Set<string>> {
+  const data = await fetchJson<{ city: string; sections: Array<{ path: string }> }>(
+    `catalog_sections.php?city=${city}`, signal,
+  );
+  if (data.city !== city || !data.sections?.length) throw new Error(`Invalid catalog sections for ${city}`);
+  return new Set(data.sections.map(({ path }) => path));
+}
+
 // Нулевой остаток не отличает существующий раздел от неизвестного URL.
 export async function isKnownCatalogSection(sectionPath: string, city: "spb" | "nvk"): Promise<boolean> {
-  const data = await fetchJson<{ city: string; sections: Array<{ path: string }> }>(`catalog_sections.php?city=${city}`);
-  if (data.city !== city || !data.sections?.length) throw new Error(`Invalid catalog sections for ${city}`);
+  const paths = await getCatalogSectionPaths(city);
   const section = sectionPath.replace(/^\/+|\/+$/g, "");
   const prefix = city === "nvk" ? "catalog_n" : "catalog_s";
-  return data.sections.some(({ path }) => path === `/${prefix}/${section}/`
-    || (!section.includes("/") && path.endsWith(`/${section}/`)));
+  return paths.has(`/${prefix}/${section}/`)
+    || (!section.includes("/") && [...paths].some((path) => path.endsWith(`/${section}/`)));
 }
 
 /**

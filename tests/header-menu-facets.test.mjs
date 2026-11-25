@@ -135,15 +135,12 @@ test("header menu uses canonical catalog values for repaired shortcuts", async (
     'brand: "Johnson & Johnson"',
     'brand: "Cooper Vision"',
     'brand: "Bausch & Lomb"',
-    'lensType: "Однофокальные"',
-    'lensType: PROGRESSIVE_LENS_TYPE',
-    'lensType: "Контроль миопии"',
+    'lensTypes: glassesFacetLinks("lensType", [',
+    '"Однофокальные", PROGRESSIVE_LENS_TYPE, "Офисные", "Контроль миопии"',
     'purpose: "Для компьютера и гаджетов"',
     'purpose: "Контроль миопии у детей"',
-    'brand: "ZEISS"',
-    'brand: "ESSILOR"',
-    'brand: "HOYA"',
-    'ctaHref: "/stellest-katalog-s-linzami/"',
+    'manufacturers: glassesFacetLinks("brand", ["ZEISS", "ESSILOR", "HOYA"])',
+    'href="/stellest-katalog-s-linzami/"',
   ])
     assert.ok(source.includes(expected), `missing ${expected}`);
 
@@ -186,14 +183,14 @@ test("desktop header keeps the approved compact navigation labels", async () => 
   assert.ok(header.includes('2xl:px-3 2xl:text-[15px]'));
 });
 
-test("contact-lens header dropdown exposes section links without a section title", async () => {
+test("contact-lens header shows canonical categories once and preserves the toric design filter", async () => {
   const menu = await readFile(
     new URL("../src/components/layout/HeaderMegaMenu.tsx", import.meta.url),
     "utf8",
   );
 
-  assert.ok(menu.includes("contactLensSubcategories.map"));
-  assert.ok(menu.includes('aria-label="Категории контактных линз"'));
-  assert.ok(menu.includes("menu.sections.map"));
-  assert.ok(!menu.includes("Разделы линз"));
+  assert.ok(menu.includes("sections: contactLensSubcategories"));
+  assert.equal(menu.match(/items=\{menu\.sections\}/g)?.length, 1);
+  assert.match(menu, /label: "Торические по дизайну", href: menuHref\("kontaktnye-linzy", \{ design: "Торические" \}\)/);
+  assert.doesNotMatch(menu, /Выбор оси °/);
 });

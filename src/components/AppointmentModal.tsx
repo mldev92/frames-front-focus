@@ -95,14 +95,15 @@ const APPOINTMENT_SALONS: AppointmentSalon[] = APPOINTMENT_CLINICS.map((clinic) 
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
+  defaultService?: ServiceType;
   initialSelection?: { salonId: VerifiedSalon["id"]; ageType: AgeType; service?: ServiceType };
 }
 
-export function AppointmentModal({ open, onOpenChange, initialSelection }: Props) {
+export function AppointmentModal({ open, onOpenChange, defaultService = "glasses", initialSelection }: Props) {
   const city = useCityStore((state) => state.city);
   const salonCity = city === "nvk" ? "nk" : "spb";
   const initialAgeType = initialSelection?.ageType ?? "adult";
-  const initialService = initialSelection?.service ?? "glasses";
+  const initialService = initialSelection?.service ?? defaultService;
   const initialSalon = initialSelection
     ? APPOINTMENT_SALONS.find((salon) => salon.id === initialSelection.salonId) ?? null
     : null;
