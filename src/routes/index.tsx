@@ -20,7 +20,8 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Calendar, Users, Award, Phone } from "lucide-react";
-import { promotions } from "@/data/promotions";
+import { matchesMisightHomepagePromo, promotions } from "@/data/promotions";
+import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
 import { siteContentEditor, storefrontContact, useStorefrontContent } from "@/lib/storefront-content";
 import {
@@ -221,7 +222,7 @@ function promoEndDate(endsAt: string): Date {
 function isPromoExpired(endsAt: string | null): boolean {
   if (!endsAt) return false;
   const end = promoEndDate(endsAt).getTime();
-  return !Number.isNaN(end) && Date.now() > end;
+  return !Number.isFinite(end) || Date.now() > end;
 }
 
 function formatPromoEyebrow(endsAt: string | null): string {
@@ -531,28 +532,7 @@ function MainV2Page() {
                 </div>
 
                 {city !== "nvk" && (
-                  <Link
-                    to="/tinkoff"
-                    aria-label="Рассрочка 0‑0‑3 от Т‑Банка, без переплат"
-                    className="group flex items-start gap-2.5 text-inherit no-underline transition-transform duration-200 hover:-translate-y-px"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand/10 text-brand transition-colors duration-200 group-hover:bg-brand/15">
-                      <img
-                        src="/t_icon_red.webp"
-                        alt=""
-                        loading="lazy"
-                        className="h-5 w-4 object-contain"
-                      />
-                    </span>
-                    <div className="flex min-w-0 flex-col">
-                      <strong className="border-b border-dashed border-transparent font-serif text-[18px] leading-[1.1] text-foreground transition-colors group-hover:border-brand/40">
-                        0‑0‑3
-                      </strong>
-                      <span className="mt-0.5 text-[12px] leading-[1.35] text-muted-foreground">
-                        рассрочка от Т‑Банка
-                      </span>
-                    </div>
-                  </Link>
+                  <TBankWidget className="mt-0 self-start px-2" />
                 )}
 
                 <div className="flex items-start gap-2.5">
@@ -1665,9 +1645,11 @@ function MainV2ContactLensCarousel({
   const city = useCityStore((state) => state.city);
   // Главная пререндерится при деплое, поэтому срок акции проверяем и в браузере:
   // после даты окончания блок сам возвращается к обычной подборке.
-  const [promoExpired, setPromoExpired] = useState(false);
-  useEffect(() => setPromoExpired(isPromoExpired(promo?.endsAt ?? null)), [promo?.endsAt]);
-  const activePromo = promo && !promoExpired ? promo : null;
+  const [promoDateCheck, setPromoDateCheck] = useState<{ promo: HomepageLensPromo | null; expired: boolean }>();
+  useEffect(() => setPromoDateCheck({ promo, expired: isPromoExpired(promo?.endsAt ?? null) }), [promo]);
+  const checkedPromo = promoDateCheck?.promo === promo ? promoDateCheck : undefined;
+  const activePromo = city === "spb" && promo && !checkedPromo?.expired ? promo : null;
+  const productPromoHref = checkedPromo && activePromo?.href;
   const lensPromo = activePromo ?? DEFAULT_LENS_PROMO;
   const scrollBy = (dir: 1 | -1) => {
     const el = scroller.current;
@@ -1797,7 +1779,8 @@ function MainV2ContactLensCarousel({
                 key={product.slug}
                 className="snap-start shrink-0 w-[72%] first:ml-2 last:mr-2 sm:w-[44%] md:w-[31%] lg:w-[23.5%] lg:first:ml-6 lg:last:mr-6"
               >
-                <ProductCard product={product} city={city} compactLensPreview showPurchase />
+                <ProductCard product={product} city={city} compactLensPreview showPurchase
+                  showPromotion={matchesMisightHomepagePromo(product, productPromoHref)} />
               </div>
             ))}
           </div>

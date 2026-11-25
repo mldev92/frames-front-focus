@@ -184,6 +184,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [vtoOpen, setVtoOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
+  const [sameEyePackQty, setSameEyePackQty] = useState<1 | 2>(1);
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
   const hasOffers = !isLens && colorChoices.some((item) => item.offerId !== undefined);
   const selectedColor = colorChoices.find((item) =>
@@ -213,7 +214,8 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const showInstallment =
     city === "spb" &&
     (((isFrame || isSpectacleLens) && product.price > 3500) || (isLens && isMisight));
-  const lensQty = isLens && lensEyeMode === "different" ? 2 : 1;
+  const hasPackChoice = isLens && isMisightPromoProduct(product);
+  const lensQty = isLens && lensEyeMode === "different" ? 2 : hasPackChoice ? sameEyePackQty : 1;
   const usesOffers = !isLens && (hasOffers || product.requiresOffer);
   const availableOffer = colorChoices.some((item) =>
     item.offerId && item.inStock && hasProductPrice(item.price),
@@ -426,6 +428,20 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 prescription={prescription}
                 onPrescriptionChange={setPrescription}
               />
+            )}
+
+            {hasPackChoice && canBuy && lensEyeMode === "same" && (
+              <label className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                Количество упаковок
+                <select
+                  value={sameEyePackQty}
+                  onChange={(event) => setSameEyePackQty(event.target.value === "2" ? 2 : 1)}
+                  className="min-h-11 rounded-lg border border-border bg-card px-3"
+                >
+                  <option value="1">1 упаковка</option>
+                  <option value="2">2 упаковки</option>
+                </select>
+              </label>
             )}
 
             <div className="mt-6 space-y-2.5">

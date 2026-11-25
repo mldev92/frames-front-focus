@@ -26,6 +26,7 @@ interface ProductCardProps {
   city?: CityCode;
   productHref?: string;
   showPurchase?: boolean;
+  showPromotion?: boolean;
 }
 
 const missingPhoto = "/no-product-image.svg";
@@ -39,6 +40,7 @@ export function ProductCard({
   city = "spb",
   productHref,
   showPurchase = false,
+  showPromotion = false,
 }: ProductCardProps) {
   const { add, toggleSaved, saved } = useCart();
   const href = productCardHref(product, city, catalogPath, productHref);
@@ -169,6 +171,7 @@ export function ProductCard({
             {badges?.map((badge) => (
               <span key={badge}>{badge}</span>
             ))}
+            {showPromotion && <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">Акция</span>}
             {product.inStock === true && <span>В наличии</span>}
             {product.inStock === false && <span>Нет в наличии</span>}
           </div>

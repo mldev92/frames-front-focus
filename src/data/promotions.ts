@@ -44,6 +44,23 @@ export function isMisightPromoProduct(product: { slug: string; name: string }): 
   return slug.includes("misight") && /(^|[^0-9])90\s*(шт|sht)/i.test(`${slug} ${product.name}`);
 }
 
+export function matchesMisightHomepagePromo(
+  product: { slug: string; name: string },
+  promoHref: string | undefined,
+): boolean {
+  if (!promoHref || !isMisightPromoProduct(product)) return false;
+  try {
+    const target = new URL(promoHref, "https://optika100.com");
+    const parts = target.pathname.split("/").filter(Boolean);
+    return target.protocol === "https:"
+      && ["optika100.com", "www.optika100.com"].includes(target.host)
+      && parts[0] === "catalog_s" && parts[1] === "kontaktnye_linzy_"
+      && parts.length >= 3 && parts.at(-1) === product.slug;
+  } catch {
+    return false;
+  }
+}
+
 export const promotions: Promotion[] = [
   {
     id: "progressive-spb",
@@ -66,7 +83,7 @@ export const promotions: Promotion[] = [
     title: "До 90% на линзы Stellest",
     description:
       "50% — Stellest Airwear Crizal Prevencia Plano\n20% — Stellest Airwear Crizal Rock\n90% — Stellest Airwear Tint при покупке прозрачных линз Stellest\n50% — Stellest 2.0 Airwear Tint при покупке прозрачных линз Stellest 2.0",
-    href: "/stellest-katalog-s-linzami/",
+    href: "/stellest-katalog-s-linzami/#stellest-offers",
     location: "spb",
   },
   {
@@ -85,9 +102,9 @@ export const promotions: Promotion[] = [
     badge: "Санкт-Петербург",
     visual: "neutral",
     pct: "−15%",
-    title: "До 15% на оправы",
-    description: "Актуальные скидки уже указаны в карточках оправ.",
-    href: "/catalog_s/opravy/?discount=5,10,15",
+    title: "Оправы со скидкой 15%",
+    description: "Модели со скидкой 15% в каталоге Санкт-Петербурга.",
+    href: "/catalog_s/opravy/?discount=15#catalog-products",
     location: "spb",
   },
   {
