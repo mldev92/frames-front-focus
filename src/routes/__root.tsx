@@ -152,6 +152,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isHomepage = useRouterState({ select: (state) => state.location.pathname === "/" });
   useEffect(() => {
     installClientErrorReporting();
     void useCityStore.persist.rehydrate();
@@ -166,7 +167,7 @@ function RootComponent() {
           <main className="min-w-0 flex-1 overflow-x-clip">
             <Outlet />
           </main>
-          <Footer />
+          <Footer showHomepagePanels={isHomepage} />
         </AdminShortcuts>
       </div>
       <CartDrawer />

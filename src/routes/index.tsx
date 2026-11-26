@@ -1,15 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
-  Microscope,
   HeartHandshake,
-  Glasses,
-  Wrench,
+  Microscope,
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
@@ -18,23 +16,23 @@ import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { Reveal } from "@/components/Reveal";
+import { HomepageHeroPhotos } from "@/components/HomepageHeroPhotos";
+import homepageImageryCss from "@/content/homepage-imagery.css?raw";
 import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/categories";
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
-import { Calendar, Users, Award, Phone } from "lucide-react";
-import { matchesMisightHomepagePromo, promotions } from "@/data/promotions";
+import { Users, Award } from "lucide-react";
+import { isPendingHomepageOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
-import { siteContentEditor, storefrontContact, useStorefrontContent } from "@/lib/storefront-content";
-import {
-  META_EXTREMIST_NOTE,
-  NEWS_CHANNELS,
-  NK_SALONS,
-  PRIMARY_SALON,
-} from "@/data/contact";
+import { siteContentEditor, useStorefrontContent } from "@/lib/storefront-content";
 import { DEFAULT_REGION, useCityStore, type RegionCode } from "@/lib/store/city";
 import { useAdminEditMode } from "@/lib/admin-edit-mode";
 import { getHomepageData, type HomepageLensPromo } from "@/lib/api/bitrix";
+
+const HomeLensWizard = lazy(() =>
+  import("@/components/LensWizard/LensWizard").then(({ LensWizard }) => ({ default: LensWizard })),
+);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -88,10 +86,10 @@ const TRUST_REASONS = [
 ];
 
 const HOME_SERVICES = [
-  { slug: "priem-vracha", title: "Запись к врачу", Icon: Calendar },
-  { slug: "diagnostika", title: "Диагностика зрения", Icon: Microscope },
-  { slug: "podbor-ochkov", title: "Подбор очков", Icon: Glasses },
-  { slug: "remont", title: "Ремонт очков", Icon: Wrench },
+  { slug: "priem-vracha", title: "Запись к врачу", image: "/services1_online_appointment_doctor.webp" },
+  { slug: "diagnostika", title: "Диагностика зрения", image: "/services2_vision_diagnostics.webp" },
+  { slug: "podbor-ochkov", title: "Подбор очков", image: "/services3_selection_of_glasses_new.webp" },
+  { slug: "remont", title: "Ремонт очков", image: "/services4_glasses_repair.webp" },
 ] as const;
 
 // Без настроенной акции блок — просто подборка линз: никаких выдуманных скидок,
@@ -145,32 +143,32 @@ const CAT_CELLS = [
     title: "Женские оправы",
     subtitle: "Более 1500 моделей",
     image: "/new_categories_1.webp",
+    position: "50% 38%",
     href: frameGenderHref("Женские"),
-    titlePos: "bottom" as const,
   },
   {
     slug: "solntsezashchitnye",
     title: "Солнцезащитные очки",
     subtitle: "Новые коллекции 2026",
     image: "/new_categories_2.webp",
+    position: "right 25%",
     href: catalogHref("solntsezashchitnye"),
-    titlePos: "top" as const,
   },
   {
     slug: "opravy-muzhskie",
     title: "Мужские оправы",
     subtitle: "Более 1200 моделей",
     image: "/new_categories_4.webp",
+    position: "50% 43%",
     href: frameGenderHref("Мужские"),
-    titlePos: "bottom" as const,
   },
   {
     slug: "detskie-ochki",
     title: "Детские оправы",
     subtitle: "Для заботы о будущем",
     image: "/new_categories_3.webp",
+    position: "64% 37%",
     href: frameGenderHref("Детские"),
-    titlePos: "bottom" as const,
   },
 ];
 
@@ -186,7 +184,6 @@ function MainV2Page() {
   const city = useCityStore((state) => state.city);
   const region = useCityStore((state) => state.region);
   const content = useStorefrontContent();
-  const contact = storefrontContact(city, content);
   const { hero, myopia_banner: myopiaBanner } = content;
   const editing = useAdminEditMode();
 
@@ -203,302 +200,168 @@ function MainV2Page() {
 
   return (
     <div className="home-page">
-      {/* ─────────────────────────────────────────────────────────────
-          1. HERO — full-bleed banner, text overlaid on left
-         ───────────────────────────────────────────────────────────── */}
-      <section
-        className="relative w-full overflow-hidden"
-        style={{
-          minHeight: "clamp(440px, 56vw, 680px)",
-        }}
-      >
-        <style>{`
-          @keyframes _heroImgPulseV2 {
-            0%, 100% { filter: brightness(0.96) contrast(1.00) saturate(1.00); transform: scale(1.00); }
-            50%      { filter: brightness(1.06) contrast(1.03) saturate(1.04); transform: scale(1.012); }
-          }
-          @keyframes _heroLightV2 {
-            0%, 100% { opacity: 1.00; background-position:   0% 50%; }
-            50%      { opacity: 0.92; background-position: 100% 50%; }
-          }
-          @keyframes _heroSheenV2 {
-            0%   { transform: translateX(-60%) skewX(-14deg); opacity: 0; }
-            15%  { opacity: 0.35; }
-            55%  { opacity: 0.35; }
-            100% { transform: translateX(260%) skewX(-14deg); opacity: 0; }
-          }
-          @keyframes _heroSunV2 {
-            0%, 100% { opacity: 0.45; transform: translate(0,0) scale(1.00); }
-            50%      { opacity: 0.70; transform: translate(-12px, 10px) scale(1.06); }
-          }
-          @keyframes _bannerFadeA {
-            0%, 43%  { opacity: 1; }
-            50%, 93% { opacity: 0; }
-            100%     { opacity: 1; }
-          }
-          @keyframes _bannerFadeB {
-            0%, 43%  { opacity: 0; }
-            50%, 93% { opacity: 1; }
-            100%     { opacity: 0; }
-          }
-          .o100-hero-banner {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: right center;
-            z-index: 0;
-            will-change: filter, transform, opacity;
-          }
-          .o100-hero-banner-a {
-            animation: _heroImgPulseV2 6s ease-in-out infinite, _bannerFadeA 14s ease-in-out infinite;
-          }
-          .o100-hero-banner-b {
-            animation: _heroImgPulseV2 6s ease-in-out infinite, _bannerFadeB 14s ease-in-out infinite;
-          }
-          .o100-hero-sun {
-            position: absolute;
-            z-index: 1;
-            top: 5%;
-            right: 5%;
-            width: 520px;
-            height: 520px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255,225,170,0.95) 0%, rgba(255,195,130,0.55) 35%, rgba(255,170,110,0) 72%);
-            mix-blend-mode: screen;
-            filter: blur(48px);
-            pointer-events: none;
-            animation: _heroSunV2 7s ease-in-out infinite;
-          }
-          .o100-hero-wash {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(90deg, rgba(245,239,231,0.95) 0%, rgba(245,239,231,0.78) 30%, rgba(245,239,231,0.35) 55%, rgba(245,239,231,0) 75%);
-            background-size: 220% 100%;
-            z-index: 2;
-            animation: _heroLightV2 8s ease-in-out infinite;
-          }
-          .o100-hero-sheen {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 20%;
-            width: 45%;
-            z-index: 3;
-            background: linear-gradient(100deg, transparent 0%, rgba(255,240,210,0) 20%, rgba(255,240,210,0.55) 50%, rgba(255,240,210,0) 80%, transparent 100%);
-            pointer-events: none;
-            animation: _heroSheenV2 9s ease-in-out infinite;
-          }
-          @media (max-width: 767px), (prefers-reduced-motion: reduce) {
-            .o100-hero-banner {
-              animation: none !important;
-              filter: none !important;
-              transform: none !important;
-            }
-            .o100-hero-banner-b {
-              opacity: 0 !important;
-            }
-            .o100-hero-sun {
-              display: none !important;
-            }
-            .o100-hero-wash {
-              animation: none !important;
-              background: linear-gradient(90deg, rgba(245,239,231,0.94) 0%, rgba(245,239,231,0.82) 38%, rgba(245,239,231,0.42) 62%, rgba(245,239,231,0.08) 100%) !important;
-              background-size: 100% 100% !important;
-            }
-            .o100-hero-sheen {
-              display: none !important;
-            }
-          }
-        `}</style>
-
-        <img src={hero.image_first} alt="" className="o100-hero-banner o100-hero-banner-a" />
-        <img src={hero.image_second} alt="" className="o100-hero-banner o100-hero-banner-b" />
-        {/* Warm "sun" glow on the right — pulsing light source */}
-        <div aria-hidden className="o100-hero-sun" />
-        {/* Soft left-side wash so text stays legible (pulsing intensity, drifts laterally) */}
-        <div aria-hidden className="o100-hero-wash" />
-        {/* Diagonal sheen — bright light sweep across visible photo area */}
-        <div aria-hidden className="o100-hero-sheen" />
-
-        {/* Text content overlay */}
-        <div
-          className="relative mx-auto max-w-7xl flex items-center"
-          style={{
-            zIndex: 2,
-            minHeight: "clamp(440px, 56vw, 680px)",
-            padding: "clamp(48px, 8vw, 96px) clamp(24px, 5vw, 64px)",
-          }}
+      <style>{homepageImageryCss}</style>
+      <section className="o100-hero-grid" aria-labelledby="home-hero-title">
+        <HomepageHeroPhotos first={hero.image_first} second={hero.image_second} />
+        <AdminEditableArea
+          className="o100-hero-copy min-w-0"
+          href={siteContentEditor("hero")}
+          label="Редактировать главный баннер"
+          action="Редактировать баннер"
         >
-          <Reveal>
-            <AdminEditableArea className="max-w-[520px]" href={siteContentEditor("hero")} label="Редактировать главный баннер" action="Редактировать баннер">
-              <span
-                className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] mb-5"
-                style={{ color: "var(--brand)" }}
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-foreground">
+            {hero.eyebrow}
+          </p>
+          <h1 id="home-hero-title" className="o100-hero-title mb-3 font-serif font-bold tracking-tight text-foreground">
+            {hero.headline}
+            <br />
+            {hero.subline} <span className="text-[#a83232] dark:text-[#ffa9a9]">{hero.accent}</span>
+          </h1>
+          <p className="mb-4 max-w-[460px] text-base leading-snug text-foreground lg:mb-6 lg:text-lg">
+            {hero.description}
+          </p>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setAptOpen(true)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#a83232] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#8d2727] cursor-pointer"
+            >
+              {hero.button}
+            </button>
+            <a
+              href={catalogHomeHref(city)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-foreground px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+            >
+              Смотреть каталог <ArrowRight aria-hidden className="size-4 shrink-0" />
+            </a>
+            {VIRTUAL_TRY_ON_ENABLED && <a
+              href={catalogHref("opravy", city)}
+              className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold border border-foreground text-foreground bg-transparent hover:bg-foreground hover:text-background transition-colors"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
               >
-                {hero.eyebrow}
+                <path
+                  fillRule="evenodd"
+                  clipRule="evenodd"
+                  d="M2.402 2.652a.25.25 0 0 0-.25.25v2a.75.75 0 1 1-1.5 0v-2c0-.966.784-1.75 1.75-1.75h2a.75.75 0 1 1 0 1.5h-2Zm11.146.25a.25.25 0 0 0-.25-.25h-2a.75.75 0 0 1 0-1.5h2c.967 0 1.75.784 1.75 1.75v2a.75.75 0 0 1-1.5 0v-2ZM2.402 14.048a.25.25 0 0 1-.25-.25v-2a.75.75 0 1 0-1.5 0v2c0 .966.784 1.75 1.75 1.75h2a.75.75 0 0 0 0-1.5h-2Zm10.896 0a.25.25 0 0 0 .25-.25v-2a.75.75 0 0 1 1.5 0v2a1.75 1.75 0 0 1-1.75 1.75h-2a.75.75 0 0 1 0-1.5h2ZM8 7.25a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm0 1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-3.75 4.5a3.75 3.75 0 1 1 7.5 0h-1.5a2.25 2.25 0 1 0-4.5 0h-1.5Z"
+                  fill="currentColor"
+                />
+              </svg>
+              Примерить онлайн
+            </a>}
+          </div>
+
+          <div className="o100-hero-stats">
+            <div className="flex min-w-0 items-start gap-1.5 sm:gap-2.5">
+              <span className="flex size-6 shrink-0 sm:size-8 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <Users size={16} strokeWidth={1.75} />
               </span>
-              <h1
-                className="font-serif font-bold tracking-[-0.02em] text-foreground"
-                style={{
-                  fontSize: "clamp(40px, 6vw, 72px)",
-                  lineHeight: 1.04,
-                  marginBottom: 24,
-                }}
-              >
-                {hero.headline}
-                <br />
-                {hero.subline} <span style={{ color: "var(--brand)" }}>{hero.accent}</span>
-              </h1>
-              <p
-                className="text-muted-foreground"
-                style={{
-                  fontSize: 18,
-                  lineHeight: 1.55,
-                  maxWidth: 460,
-                  marginBottom: 32,
-                }}
-              >
-                {hero.description}
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => setAptOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
-                  style={{ background: "var(--brand)" }}
-                >
-                  {hero.button}
-                </button>
-                <a
-                  href={catalogHomeHref(city)}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  Смотреть каталог <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
-                </a>
-                {VIRTUAL_TRY_ON_ENABLED && <a
-                  href={catalogHref("opravy", city)}
-                  className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold border border-foreground text-foreground bg-transparent hover:bg-foreground hover:text-background transition-colors"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M2.402 2.652a.25.25 0 0 0-.25.25v2a.75.75 0 1 1-1.5 0v-2c0-.966.784-1.75 1.75-1.75h2a.75.75 0 1 1 0 1.5h-2Zm11.146.25a.25.25 0 0 0-.25-.25h-2a.75.75 0 0 1 0-1.5h2c.967 0 1.75.784 1.75 1.75v2a.75.75 0 0 1-1.5 0v-2ZM2.402 14.048a.25.25 0 0 1-.25-.25v-2a.75.75 0 1 0-1.5 0v2c0 .966.784 1.75 1.75 1.75h2a.75.75 0 0 0 0-1.5h-2Zm10.896 0a.25.25 0 0 0 .25-.25v-2a.75.75 0 0 1 1.5 0v2a1.75 1.75 0 0 1-1.75 1.75h-2a.75.75 0 0 1 0-1.5h2ZM8 7.25a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm0 1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm-3.75 4.5a3.75 3.75 0 1 1 7.5 0h-1.5a2.25 2.25 0 1 0-4.5 0h-1.5Z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                  Примерить онлайн
-                </a>}
+              <div className="flex min-w-0 flex-col">
+                <strong className="font-serif text-base sm:text-lg leading-[1.1] text-foreground">
+                  90 тыс+
+                </strong>
+                <span className="mt-0.5 text-xs leading-tight text-foreground">
+                  довольных клиентов
+                </span>
               </div>
+            </div>
 
-              <div
-                className={`mt-10 grid grid-cols-2 gap-4 sm:gap-6 ${city === "nvk" ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}
-                style={{ maxWidth: 680 }}
-              >
-                <div className="flex items-start gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                    <Users size={16} strokeWidth={1.75} />
-                  </span>
-                  <div className="flex min-w-0 flex-col">
-                    <strong className="font-serif text-[18px] leading-[1.1] text-foreground">
-                      90 тыс+
-                    </strong>
-                    <span className="mt-0.5 text-[12px] leading-[1.35] text-muted-foreground">
-                      довольных клиентов
-                    </span>
-                  </div>
-                </div>
+            {city !== "nvk" && (
+              <TBankWidget className="mt-0 self-start gap-1 px-1.5 py-1.5 [&>img]:size-5 [&>svg]:hidden [&>span]:text-xs [&>span]:leading-tight sm:gap-2 sm:px-2 sm:[&>img]:size-8" />
+            )}
 
-                {city !== "nvk" && (
-                  <TBankWidget className="mt-0 self-start px-2" />
-                )}
-
-                <div className="flex items-start gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                    <Award size={16} strokeWidth={1.75} />
-                  </span>
-                  <div className="flex min-w-0 flex-col">
-                    <strong className="font-serif text-[18px] leading-[1.1] text-foreground">
-                      20+ лет
-                    </strong>
-                    <span className="mt-0.5 text-[12px] leading-[1.35] text-muted-foreground">
-                      заботы о вашем зрении
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                    >
-                      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
-                      <path d="M15 18H9" />
-                      <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H15" />
-                      <circle cx="17" cy="18" r="2" />
-                      <circle cx="7" cy="18" r="2" />
-                    </svg>
-                  </span>
-                  <div className="flex min-w-0 flex-col">
-                    <strong className="font-serif text-[18px] leading-[1.1] text-foreground">
-                      Доставка
-                    </strong>
-                    <span className="mt-0.5 text-[12px] leading-[1.35] text-muted-foreground">
-                      по всей России
-                    </span>
-                  </div>
-                </div>
+            <div className="flex min-w-0 items-start gap-1.5 sm:gap-2.5">
+              <span className="flex size-6 shrink-0 sm:size-8 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <Award size={16} strokeWidth={1.75} />
+              </span>
+              <div className="flex min-w-0 flex-col">
+                <strong className="font-serif text-base sm:text-lg leading-[1.1] text-foreground">
+                  20+ лет
+                </strong>
+                <span className="mt-0.5 text-xs leading-tight text-foreground">
+                  заботы о вашем зрении
+                </span>
               </div>
-            </AdminEditableArea>
-          </Reveal>
-        </div>
+            </div>
+
+            <div className="flex min-w-0 items-start gap-1.5 sm:gap-2.5">
+              <span className="flex size-6 shrink-0 sm:size-8 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                >
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                  <path d="M15 18H9" />
+                  <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H15" />
+                  <circle cx="17" cy="18" r="2" />
+                  <circle cx="7" cy="18" r="2" />
+                </svg>
+              </span>
+              <div className="flex min-w-0 flex-col">
+                <strong className="font-serif text-base sm:text-lg leading-[1.1] text-foreground">
+                  Доставка
+                </strong>
+                <span className="mt-0.5 text-xs leading-tight text-foreground">
+                  по всей России
+                </span>
+              </div>
+            </div>
+          </div>
+        </AdminEditableArea>
       </section>
 
       <section id="services" aria-labelledby="home-services-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 lg:px-8 lg:py-12">
         <h2 id="home-services-title" className="mb-4 font-serif text-2xl lg:text-3xl">Услуги</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          {HOME_SERVICES.map(({ slug, title, Icon }) => {
-            const cardClass = "group flex min-h-16 min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand";
-            const content = (
-              <>
-                <Icon aria-hidden="true" className="size-5 shrink-0 text-brand" />
-                <span>{title}</span>
-              </>
-            );
-            return slug === "priem-vracha" ? (
-              <button key={slug} type="button" className={cardClass} onClick={() => setAptOpen(true)}>
-                {content}
-              </button>
-            ) : (
-              <a key={slug} href={serviceHref(slug, city)} className={cardClass}>
-                {content}
-              </a>
-            );
-          })}
-          <a href={myopiaBanner.link} className="col-span-2 flex min-h-16 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand hover:text-brand md:col-span-1">
-            <HeartHandshake aria-hidden="true" className="size-5 shrink-0 text-brand" />
-            <span>{myopiaBanner.headline} {myopiaBanner.subline}</span>
-          </a>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div className="relative flex min-w-0 flex-col">
+            <AdminEditAction className="mb-2" href={siteContentEditor("myopia_banner")}
+              label="Редактировать карточку контроля миопии" action="Редактировать" />
+            <a href={myopiaBanner.link} className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-cream hover:border-brand">
+              <img src={myopiaBanner.image} alt="" loading="lazy"
+                className="aspect-[16/9] w-full object-cover object-[right_38%] lg:aspect-[2/1]" />
+              <div className="flex flex-1 items-center justify-between gap-2 p-4">
+                <span className="font-serif text-xl leading-tight">{myopiaBanner.headline} {myopiaBanner.subline}</span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+              </div>
+            </a>
+          </div>
+          <div className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-4">
+            {HOME_SERVICES.map(({ slug, title, image }) => {
+              const cardClass = "group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-left text-sm font-medium hover:border-brand";
+              const content = (
+                <>
+                  <img src={image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <span className="flex flex-1 items-center gap-2 p-3">
+                    <span className="flex-1">{title}</span>
+                    <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                  </span>
+                </>
+              );
+              return slug === "priem-vracha" ? (
+                <button key={slug} type="button" className={cardClass} onClick={() => setAptOpen(true)}>
+                  {content}
+                </button>
+              ) : (
+                <a key={slug} href={serviceHref(slug, city)} className={cardClass}>
+                  {content}
+                </a>
+              );
+            })}
+          </div>
         </div>
-        <AdminEditAction className="mt-3" href={siteContentEditor("myopia_banner")} label="Редактировать вход в контроль миопии" action="Редактировать" />
       </section>
 
       <section id="promotions" aria-labelledby="home-promotions-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-8 lg:px-8 lg:pb-12">
@@ -507,15 +370,10 @@ function MainV2Page() {
 
       {region === "spb" && (
         <section id="lens-selection" aria-labelledby="home-lens-selection-title" className="mx-auto max-w-7xl px-4 pb-8 lg:px-8 lg:pb-12">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-cream p-5 sm:p-6">
-            <div>
-              <h2 id="home-lens-selection-title" className="font-serif text-2xl">Поможем подобрать очковые линзы</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Ответьте на вопросы и посмотрите подходящие варианты.</p>
-            </div>
-            <Link to="/podbor-linz" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground hover:opacity-90">
-              Начать подбор <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
+          <h2 id="home-lens-selection-title" className="mb-4 font-serif text-2xl">Подбор очковых линз</h2>
+          <Suspense fallback={<p role="status">Загружаем подбор линз…</p>}>
+            <HomeLensWizard open inline city={city} onClose={() => {}} />
+          </Suspense>
         </section>
       )}
 
@@ -570,15 +428,13 @@ function MainV2Page() {
                   "women  sun     sun"
                   "women  men     kids";
                 grid-auto-rows:initial;
-                min-height:600px;
+                min-height:660px;
               }
               .o100-cat-area-women{grid-area:women}
               .o100-cat-area-sun{grid-area:sun}
               .o100-cat-area-men{grid-area:men}
               .o100-cat-area-kids{grid-area:kids}
             }
-            .o100-cat-btn{transition:background-color 0.25s,color 0.25s,border-color 0.25s}
-            .o100-cat-tile:hover .o100-cat-btn{background:white!important;color:var(--foreground)!important;border-color:white!important}
           `}</style>
           <div className="o100-cat-grid">
             <Reveal className="o100-cat-area-women">
@@ -797,135 +653,6 @@ function MainV2Page() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          9. BOTTOM CTA STRIP — appointment / contact / newsletter
-         ───────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--cream)", padding: "clamp(40px, 6vw, 72px) 0" }}>
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
-          <div className="grid md:grid-cols-3 gap-5">
-            {/* 1. Appointment */}
-            <div
-              className="rounded-2xl bg-background p-6 flex items-start justify-between gap-4"
-              style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.02), 0 8px 24px -16px rgba(0,0,0,0.08)" }}
-            >
-              <div className="flex-1">
-                <div className="font-serif text-lg" style={{ lineHeight: 1.2, marginBottom: 8 }}>
-                  Запишитесь на проверку зрения
-                </div>
-                <p className="text-sm text-muted-foreground" style={{ marginBottom: 18 }}>
-                  Выберите удобное время и приходите в ближайший салон.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setAptOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
-                  style={{ background: "var(--brand)" }}
-                >
-                  Записаться
-                </button>
-              </div>
-              <span
-                className="flex items-center justify-center rounded-full shrink-0"
-                style={{
-                  width: 56,
-                  height: 56,
-                  background: "color-mix(in oklab, var(--brand) 10%, transparent)",
-                  color: "var(--brand)",
-                }}
-              >
-                <Calendar size={24} strokeWidth={1.5} />
-              </span>
-            </div>
-
-            {/* 2. Contact */}
-            <div
-              className="rounded-2xl bg-background p-6 flex flex-col"
-              style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.02), 0 8px 24px -16px rgba(0,0,0,0.08)" }}
-            >
-              <div className="font-serif text-lg" style={{ lineHeight: 1.2, marginBottom: 8 }}>
-                Свяжитесь с нами
-              </div>
-              <a
-                href={contact.phone.href}
-                className="text-lg font-semibold text-foreground hover:text-brand transition-colors"
-              >
-                {contact.phone.label}
-              </a>
-              <p className="text-xs text-muted-foreground mt-1 mb-4">
-                {city === "nvk" ? NK_SALONS[0].hours : PRIMARY_SALON.hours}
-              </p>
-              <a
-                href={city === "nvk" ? "/contacts/" : "/optika-spb/"}
-                className="mb-4 inline-flex text-xs font-medium text-brand transition-opacity hover:opacity-70"
-              >
-                {city === "nvk" ? "Салоны в Новокузнецке →" : "Оптика в Санкт-Петербурге →"}
-              </a>
-              <div className="flex items-center gap-2 mt-auto">
-                {(city === "nvk"
-                  ? [
-                      { name: "Email", href: contact.email.href },
-                      { name: "Telegram", href: contact.telegram.href },
-                      { name: "MAX", href: contact.max.href },
-                    ]
-                  : [
-                      { name: "Email", href: contact.email.href },
-                      { name: "Telegram", href: contact.telegram.href },
-                      { name: "MAX", href: contact.max.href },
-                    ]
-                ).map((m) => (
-                  <a
-                    key={m.name}
-                    href={m.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full text-xs font-medium border border-border px-3 py-1.5 hover:border-brand hover:text-brand transition-colors"
-                  >
-                    <Phone className="h-3 w-3" />
-                    {m.name}
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* 3. News channels */}
-            <div
-              className="rounded-2xl bg-background p-6 flex flex-col"
-              style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.02), 0 8px 24px -16px rgba(0,0,0,0.08)" }}
-            >
-              <div className="font-serif text-lg" style={{ lineHeight: 1.2, marginBottom: 8 }}>
-                Новости и акции
-              </div>
-              <p className="text-sm text-muted-foreground" style={{ marginBottom: 18 }}>
-                Публикуем актуальные предложения в наших официальных каналах.
-              </p>
-              <div className="mt-auto">
-                <div className="flex gap-2">
-                  <a
-                    href={NEWS_CHANNELS.vk.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex flex-1 items-center justify-center rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white"
-                  >
-                    {NEWS_CHANNELS.vk.label}
-                  </a>
-                  <a
-                    href={NEWS_CHANNELS.instagram.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex flex-1 items-center justify-center rounded-full border border-brand px-4 py-3 text-sm font-semibold text-brand"
-                  >
-                    {NEWS_CHANNELS.instagram.label}*
-                  </a>
-                </div>
-                <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
-                  {META_EXTREMIST_NOTE}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <AppointmentModal open={aptOpen} onOpenChange={setAptOpen} />
       {VIRTUAL_TRY_ON_ENABLED && <VirtualTryOnModal
         open={vtoOpen}
@@ -1055,7 +782,8 @@ function MainV2ContactLensCarousel({
   const [promoDateCheck, setPromoDateCheck] = useState<{ promo: HomepageLensPromo | null; expired: boolean }>();
   useEffect(() => setPromoDateCheck({ promo, expired: isPromoExpired(promo?.endsAt ?? null) }), [promo]);
   const checkedPromo = promoDateCheck?.promo === promo ? promoDateCheck : undefined;
-  const activePromo = city === "spb" && promo && !checkedPromo?.expired ? promo : null;
+  const activePromo = city === "spb" && promo && !checkedPromo?.expired &&
+    !isPendingHomepageOffer(promo.title, promo.href) ? promo : null;
   const productPromoHref = checkedPromo && activePromo?.href;
   const lensPromo = activePromo ?? DEFAULT_LENS_PROMO;
   const scrollBy = (dir: 1 | -1) => {
@@ -1208,43 +936,28 @@ function MainV2ContactLensCarousel({
 
 function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
   const city = useCityStore((state) => state.city);
-  const isTop = cell.titlePos === "top";
-  // Gradient direction depends on text position so the dark wash is
-  // always behind the text (top-anchored vs bottom-anchored).
-  const gradient = isTop
-    ? "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0) 70%)"
-    : "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.55) 100%)";
   return (
     <a
       href={regionalCatalogHref(cell.href, city)}
-      className="o100-cat-tile group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-brand lg:block lg:rounded-2xl lg:border-0"
+      className="o100-cat-tile group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2"
     >
-      <img
-        src={cell.image}
-        alt=""
-        loading="lazy"
-        className="aspect-[5/3] w-full object-cover transition-transform duration-700 lg:absolute lg:inset-0 lg:h-full lg:group-hover:scale-[1.04]"
-      />
-      <div className="absolute inset-0 hidden lg:block" style={{ background: gradient }} />
-      <div className={"flex flex-1 items-center justify-between gap-2 px-2.5 py-2 text-foreground lg:absolute lg:inset-x-8 lg:block lg:p-0 lg:text-white " + (isTop ? "lg:top-8" : "lg:bottom-8")}>
-        <h3 className="font-serif text-sm font-medium leading-tight sm:text-base lg:mb-1.5 lg:text-[clamp(22px,2.4vw,32px)]">
-          {cell.title}
-        </h3>
-        <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand lg:hidden" />
-        <p className="mb-[18px] hidden text-sm leading-snug opacity-90 lg:block">
-          {cell.subtitle}
-        </p>
-        <span
-          className="o100-cat-btn hidden items-center gap-1.5 rounded-full text-sm font-medium lg:inline-flex"
-          style={{
-            border: "1px solid rgba(255,255,255,0.85)",
-            color: "#fff",
-            padding: "8px 18px",
-            background: "transparent",
-          }}
-        >
-          Смотреть
-        </span>
+      <div className="relative aspect-[5/3] lg:aspect-auto lg:min-h-0 lg:flex-1 overflow-hidden bg-cream">
+        <img
+          src={cell.image}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+          style={{ objectPosition: cell.position }}
+        />
+      </div>
+      <div className="o100-cat-label flex shrink-0 items-center justify-between gap-2 p-2.5 lg:p-4">
+        <div className="min-w-0">
+          <h3 className="break-words font-serif text-sm font-medium leading-tight max-[359px]:text-[13px] sm:text-base lg:text-[clamp(22px,2.2vw,30px)]">
+            {cell.title}
+          </h3>
+          <p className="mt-1 hidden lg:block text-sm leading-snug text-muted-foreground">{cell.subtitle}</p>
+        </div>
+        <ArrowRight aria-hidden="true" className="size-4 shrink-0 max-[359px]:hidden" />
       </div>
     </a>
   );
@@ -1256,24 +969,34 @@ function MainV2PromoBlock() {
       <h2 id="home-promotions-title" className="mb-4 font-serif text-2xl lg:text-3xl">
         Специальные предложения
       </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {promotions.map((promo) => (
-          <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
-            <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
-            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
-              {promo.description}
-            </p>
-            <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
-              {promo.ctaLabel ?? "Подробнее"} <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
-            </span>
-          </a>
-        ))}
-        <a href="/contacts/" className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
-          <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">Вторая пара очков</h3>
-          <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
-            Уточнить условия в салоне <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
-          </span>
-        </a>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+        <article className="overflow-hidden rounded-2xl border border-border bg-cream">
+          <img src="/main_banner_v2.webp" alt="" loading="lazy" className="aspect-[2/1] w-full object-cover object-right" />
+          <div className="p-4 sm:p-5">
+            <h3 className="font-serif text-xl">Вторая пара очков</h3>
+            <p className="mt-2 text-sm text-muted-foreground">Условия предложения уточняются.</p>
+            <a href="/contacts/" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground">
+              Контакты салонов <ArrowRight aria-hidden="true" className="size-4" />
+            </a>
+          </div>
+        </article>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {promotions.filter((promo) => !isPendingHomepageOffer(promo.title, promo.href)).map((promo) => (
+            <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+              <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
+              <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
+                {promo.description}
+              </p>
+              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
+                {promo.ctaLabel ?? "Подробнее"} <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+              </span>
+            </a>
+          ))}
+          <article className="rounded-xl border border-border bg-cream p-3 lg:p-5">
+            <h3 className="font-serif text-base lg:text-lg">MiSight 1 Day 90</h3>
+            <p className="mt-2 text-sm text-muted-foreground">Условия предложения уточняются.</p>
+          </article>
+        </div>
       </div>
     </>
   );

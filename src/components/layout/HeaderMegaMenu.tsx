@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   BookOpen,
   Circle,
   Droplets,
@@ -12,6 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import { catalogHref } from "@/data/categories";
+import { headerBrandLogos, matchEyewearHeaderBrands } from "@/data/header-brands";
 import { contactLensSubcategories } from "@/data/contact-lens-catalog-seo";
 import { EXPANDABLE_FACET_PARAMS } from "@/lib/catalog-route";
 import { regionalSiteHref } from "@/lib/city-routing";
@@ -35,6 +38,7 @@ type CardLink = {
   label: string;
   meta?: string;
   tag?: string;
+  group?: "shape" | "style" | "type";
 };
 
 type UtilityLink = {
@@ -47,6 +51,7 @@ type FramesMegaMenu = {
   kind: "frames";
   allHref: string;
   allLabel: string;
+  category: FrameCategory;
   brandStrip: CountChip[];
   brandStripHref?: string;
   title: string;
@@ -135,17 +140,8 @@ const frameHref = (category: FrameCategory, params?: Record<string, string>) =>
 const progressiveFilterHref = menuHref("linzy-dlya-ochkov", { lensType: PROGRESSIVE_LENS_TYPE });
 const regionalMenuHref = (href: string, city: CityCode) =>
   city === "spb" && href === progressiveFilterHref ? PROGRESSIVE_CATALOG : regionalSiteHref(href, city);
-const expandHref = (href: string, facet: (typeof EXPANDABLE_FACET_PARAMS)[number]) => {
-  const [path, query = ""] = href.split("?");
-  const search = new URLSearchParams(query);
-  search.set("expand", facet);
-  return `${path}?${search.toString()}`;
-};
-
 const panelShellClass =
   "overflow-hidden rounded-b-[28px] border border-[#e7e2db] bg-white shadow-[0_12px_30px_rgba(33,24,18,0.08),0_28px_80px_rgba(33,24,18,0.10)]";
-const surfaceCardClass =
-  "rounded-[18px] border border-[#ece7df] bg-white shadow-[0_1px_2px_rgba(33,24,18,0.04),0_8px_24px_rgba(33,24,18,0.05)]";
 const sectionNameClass =
   "font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground";
 const sectionActionClass =
@@ -300,23 +296,6 @@ const AudienceIcons = {
   ),
 };
 
-function sectionHeader(name: string, action: string, href?: string) {
-  const actionLabel = action.replace(/\s*→\s*$/, "");
-  return (
-    <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-[#ece7df] pb-2">
-      <span className={sectionNameClass}>{name}</span>
-      {href ? (
-        <a href={href} className={sectionActionClass}>
-          {actionLabel}
-          <ArrowRight className="h-3 w-3" />
-        </a>
-      ) : (
-        <span className="text-[11.5px] text-muted-foreground">{actionLabel}</span>
-      )}
-    </div>
-  );
-}
-
 const FRAME_SHAPES: {
   label: string;
   value: string;
@@ -326,7 +305,7 @@ const FRAME_SHAPES: {
 }[] = [
   { label: "Прямоугольные", value: "Прямоугольные", frameImage: "/rectangle.webp", frameScale: 1.15 },
   { label: "Квадратные", value: "Квадратные", frameImage: "/square.webp", sunImage: "/main3example.webp" },
-  { label: "Wayfarer", value: "Трапеция", frameImage: "/wayfarer.webp", frameScale: 0.87, sunImage: "/main4example.webp" },
+  { label: "Вейфарер", value: "Трапеция", frameImage: "/wayfarer.webp", frameScale: 0.87, sunImage: "/main4example.webp" },
   { label: "Овальные", value: "Овальные", frameImage: "/Anselm - Oval2.webp", frameScale: 1.15 },
   { label: "Панто", value: "Панто", frameImage: "/panto.webp", frameScale: 1.15 },
   { label: "Круглые", value: "Круглые", frameImage: "/round.webp", frameScale: 1.15 },
@@ -336,25 +315,28 @@ const FRAME_SHAPES: {
   { label: "Кошачий глаз", value: "Кошачий глаз", frameImage: "/cat_eye.webp", frameScale: 1.04 },
   { label: "Геометрия", value: "Геометрические", frameImage: "/Geometric22.webp", frameScale: 1.5 },
   { label: "Маска", value: "Маска", frameImage: "/mask_shape.webp", frameScale: 1.3, sunImage: "/mask_shape.webp" },
-  { label: "Спорт", value: "Спорт", frameImage: "/sport_shape.webp", frameScale: 0.99 },
-  { label: "Лектор", value: "Лектор", frameImage: "/lector_shape2.webp" },
-  { label: "Clip", value: "Clip", frameImage: "/clip.webp", frameScale: 1.2, sunImage: "/clip.webp" },
+  { label: "Спортивные", value: "Спорт", frameImage: "/sport_shape.webp", frameScale: 0.99 },
+  { label: "Лектор для чтения", value: "Лектор", frameImage: "/lector_shape2.webp" },
+  { label: "Клип-он", value: "Clip", frameImage: "/clip.webp", frameScale: 1.2, sunImage: "/clip.webp" },
 ];
 
 function buildFrameMega(
   category: FrameCategory,
   title: string,
   allLabel: string,
-  brands: string[],
 ): FramesMegaMenu {
   return {
     kind: "frames",
     allHref: catalogHref(category),
     allLabel,
     title,
+    category,
     shapes: FRAME_SHAPES.map(({ label, value, frameImage, frameScale, sunImage }) => ({
       label,
       href: frameHref(category, { shape: value }),
+      group: ["Прямоугольные", "Квадратные", "Овальные", "Круглые", "Геометрические"].includes(value)
+        ? "shape"
+        : ["Спорт", "Лектор", "Clip", "Маска"].includes(value) ? "type" : "style",
       icon: category === "opravy"
         ? frameShapeAssetIcon(frameImage, frameScale)
         : sunImage && frameShapeAssetIcon(sunImage),
@@ -413,18 +395,17 @@ function buildFrameMega(
         icon: clipOnConstructionIcon,
       },
     ],
-    brandStrip: brands.map((label) => ({ label, href: frameHref(category, { brand: label }) })),
+    brandStrip: [],
     brandStripHref: menuHref(category, { expand: "brand" }),
   };
 }
 
 const FRAMES_MENU = buildFrameMega(
-  "opravy", "Оправы", "Смотреть все оправы", ["O.D.L", "STEPPER", "SILHOUETTE", "POLAROID", "FURLA"],
+  "opravy", "Оправы", "Смотреть все оправы",
 );
 
 const SUNGLASSES_MENU = buildFrameMega(
   "solntsezashchitnye", "Солнцезащитные очки", "Смотреть все солнцезащитные",
-  ["POLAROID", "RAY-BAN", "VOGUE", "GUESS", "DACKOR"],
 );
 
 const contactFacetLinks = (facet: string, labels: string[]): CardLink[] =>
@@ -435,11 +416,7 @@ const CONTACT_MENU: ContactMegaMenu = {
   allHref: catalogHref("kontaktnye-linzy"),
   sections: contactLensSubcategories,
   contactModes: contactFacetLinks("wearMode", ["Однодневные", "Двухнедельные", "Месячные", "Квартальные"]),
-  designs: [
-    ...contactFacetLinks("design", ["Сферические", "Асферические"]),
-    // Категория и фасет дизайна возвращают разные наборы товаров.
-    { label: "Торические по дизайну", href: menuHref("kontaktnye-linzy", { design: "Торические" }) },
-  ],
+  designs: contactFacetLinks("design", ["Сферические", "Асферические"]),
   sphereValues: contactFacetLinks("sphere", ["−6.00", "−4.00", "−2.00", "−1.00", "0", "+1.00", "+3.00"]),
   cylinder: contactFacetLinks("cylinder", ["−0.75", "−1.25", "−1.75", "−2.25"]),
   addition: contactFacetLinks("addition", ["Low", "Med"]),
@@ -543,94 +520,128 @@ function FramesMegaPanel({ menu }: { menu: FramesMegaMenu }) {
         </a>
       </div>
 
-      {menu.brandStripHref && (
-        <section aria-label="Бренды" className="mt-3 flex items-center gap-3 border-y border-[#ece7df] py-3">
-          <h3 className={sectionNameClass}>Бренды</h3>
-          <div className="flex flex-1 flex-wrap gap-2">
-            {menu.brandStrip.map((item) => (
-              <a key={item.label} href={regionalMenuHref(item.href, city)} className={chipClass}>
-                {item.label}
-              </a>
-            ))}
-          </div>
-          <a href={regionalMenuHref(menu.brandStripHref, city)} className={sectionActionClass}>
-            Все бренды
-            <ArrowRight className="h-3 w-3" aria-hidden="true" />
-          </a>
-        </section>
-      )}
-
-      <div className="mt-4 grid grid-cols-[2fr_1fr_1fr] gap-6">
-        <section aria-label="Форма">
-          {sectionHeader("Форма", "Все формы", regionalMenuHref(expandHref(menu.allHref, "shape"), city))}
-          <div className="grid grid-cols-4 gap-2">
-            {menu.shapes.map((item) => (
-              <a
-                key={item.label}
-                href={regionalMenuHref(item.href, city)}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[12px] border border-[#ece7df] px-2 py-1.5 text-center text-xs font-medium hover:border-brand hover:text-brand"
-              >
-                {item.icon}
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </section>
-
-        <section aria-label="Пол">
-          {sectionHeader("Пол", "Все", regionalMenuHref(expandHref(menu.allHref, "gender"), city))}
-          <div className="grid grid-cols-2 gap-1.5">
-            {menu.demographics.map((item) => (
-              <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
-                <span aria-hidden="true">{item.icon}</span>
-                {item.label}
-              </a>
-            ))}
-          </div>
-
-          {(menu.kidsGroup.href || menu.kidsGroup.items.length > 0) && (
-            <div className="mt-3 border-t border-dashed border-border pt-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                  <span aria-hidden="true">{AudienceIcons.kidsTitle}</span>
-                  Детские
-                </span>
-                {menu.kidsGroup.href && (
-                  <a href={regionalMenuHref(menu.kidsGroup.href, city)} className={sectionActionClass}>
-                    Все детские
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                {menu.kidsGroup.items.map((item) => (
-                  <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
-                    <span aria-hidden="true">{item.icon}</span>
-                    {item.label}
-                  </a>
-                ))}
-              </div>
+      <div className="mt-4 grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-5">
+        <div className="space-y-3">
+          {([
+            ["shape", "Форма"], ["style", "Дизайнерский стиль"], ["type", "Тип оправы"],
+          ] as const).map(([group, label]) => {
+            const items = menu.shapes.filter((item) => item.group === group);
+            return items.length > 0 && (
+              <section key={group} aria-label={label}>
+                <h3 className={cn(sectionNameClass, "mb-1.5")}>{label}</h3>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {items.map((item) => (
+                    <a
+                      key={item.href}
+                      href={regionalMenuHref(item.href, city)}
+                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#ece7df] px-1 py-1 text-center text-xs font-medium hover:border-brand hover:text-brand"
+                    >
+                      {item.icon}
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <div>
+          <section aria-label="Пол">
+            <h3 className={cn(sectionNameClass, "mb-2")}>Пол</h3>
+            <div className="grid grid-cols-2 gap-1.5">
+              {menu.demographics.map((item) => (
+                <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
+                  <span aria-hidden="true">{item.icon}</span>
+                  {item.label}
+                </a>
+              ))}
             </div>
-          )}
-        </section>
 
-        <section aria-label="Конструкция">
-          <h3 className={cn(sectionNameClass, "mb-3 border-b border-[#ece7df] pb-2")}>Конструкция</h3>
-          <div className="space-y-1">
-            {menu.construction.map((item) => (
-              <a
-                key={item.label}
-                href={regionalMenuHref(item.href, city)}
-                className="flex items-center gap-3 rounded-[12px] px-1 py-2 text-sm hover:text-brand"
-              >
-                <span aria-hidden="true">{item.icon}</span>
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </section>
+            {(menu.kidsGroup.href || menu.kidsGroup.items.length > 0) && (
+              <div className="mt-3 border-t border-dashed border-border pt-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <span aria-hidden="true">{AudienceIcons.kidsTitle}</span>
+                    Детские
+                  </span>
+                  {menu.kidsGroup.href && (
+                    <a href={regionalMenuHref(menu.kidsGroup.href, city)} className={sectionActionClass}>
+                      Все детские
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {menu.kidsGroup.items.map((item) => (
+                    <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
+                      <span aria-hidden="true">{item.icon}</span>
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section aria-label="Конструкция" className="mt-3 border-t border-[#ece7df] pt-2">
+            <h3 className={cn(sectionNameClass, "mb-1.5")}>Конструкция</h3>
+            <div className="space-y-1">
+              {menu.construction.map((item) => (
+                <a
+                  key={item.label}
+                  href={regionalMenuHref(item.href, city)}
+                  className="flex items-center gap-3 rounded-[12px] px-1 py-2 text-sm hover:text-brand"
+                >
+                  <span aria-hidden="true">{item.icon}</span>
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </section>
+        </div>
+        <EyewearBrands key={city} items={menu.brandStrip} href={menu.brandStripHref} city={city} />
       </div>
     </div>
+  );
+}
+
+function BrandMark({ label }: { label: string }) {
+  const logo = headerBrandLogos[label];
+  return logo ? <img src={logo} alt={label} className="h-6 max-w-[80px] object-contain" /> : <span>{label}</span>;
+}
+
+function EyewearBrands({ items, href, city }: { items: CountChip[]; href?: string; city: CityCode }) {
+  const [page, setPage] = useState(0);
+  const pageSize = 8;
+  const lastPage = Math.max(0, Math.ceil(items.length / pageSize) - 1);
+  const currentPage = Math.min(page, lastPage);
+  if (!href) return null;
+
+  return (
+    <section aria-label="Бренды" className="min-w-0 rounded-xl border border-[#ece7df] p-2.5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className={sectionNameClass}>Бренды</h3>
+        {lastPage > 0 && (
+          <div className="flex gap-1">
+            <button aria-label="Предыдущие бренды" type="button" className="grid size-8 place-items-center rounded-full border border-border aria-disabled:opacity-40"
+              aria-disabled={currentPage === 0} onClick={() => currentPage > 0 && setPage(currentPage - 1)}><ChevronLeft aria-hidden size={16} /></button>
+            <button aria-label="Следующие бренды" type="button" className="grid size-8 place-items-center rounded-full border border-border aria-disabled:opacity-40"
+              aria-disabled={currentPage === lastPage} onClick={() => currentPage < lastPage && setPage(currentPage + 1)}><ChevronRight aria-hidden size={16} /></button>
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-1" aria-live="polite">
+        {items.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((item) => (
+          <a key={item.href} href={regionalMenuHref(item.href, city)}
+            className="grid min-h-10 min-w-0 place-items-center rounded-md border border-transparent px-1 text-center text-xs font-semibold hover:border-brand hover:text-brand">
+            <BrandMark label={item.label} />
+          </a>
+        ))}
+      </div>
+      <a href={regionalMenuHref(href, city)} className={cn(sectionActionClass, "mt-2")}>
+        Фильтр по брендам <ArrowRight className="h-3 w-3" aria-hidden="true" />
+      </a>
+    </section>
   );
 }
 
@@ -732,7 +743,7 @@ function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; 
           <nav aria-label="Бренды контактных линз" className="flex flex-wrap items-center gap-2">
             <span className={sectionNameClass}>Бренды</span>
             {menu.brands.map(({ href, label }) => (
-              <a key={href} href={regionalMenuHref(href, city)} className={chipClass}>{label}</a>
+              <a key={href} href={regionalMenuHref(href, city)} className={chipClass}><BrandMark label={label} /></a>
             ))}
           </nav>
         )}
@@ -775,7 +786,7 @@ function GlassesMegaPanel({ menu }: { menu: GlassesMegaMenu }) {
           <nav aria-label="Производители очковых линз" className="flex flex-wrap items-center gap-2">
             <span className={sectionNameClass}>Производители</span>
             {menu.manufacturers.map(({ href, label }) => (
-              <a key={href} href={regionalMenuHref(href, city)} className={chipClass}>{label}</a>
+              <a key={href} href={regionalMenuHref(href, city)} className={chipClass}><BrandMark label={label} /></a>
             ))}
           </nav>
         )}
@@ -804,6 +815,22 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
 
   const paths = sections?.city === city ? sections.paths : undefined;
   const allHref = regionalMenuHref(menu.allHref, city);
+  const groups = paths ? menu.groups.map((group) => {
+    const groupHref = regionalMenuHref(group.allHref, city);
+    const items = group.items.flatMap((item) => {
+      const nested = regionalMenuHref(item.href, city);
+      const leaf = nested.split("/").filter(Boolean).at(-1);
+      const href = [nested, `${allHref}${leaf}/`].find((candidate) => paths.has(candidate));
+      return href ? [{ ...item, href }] : [];
+    });
+    if (paths.has(groupHref)) {
+      items.unshift({ href: groupHref, label: `Все ${group.title.toLocaleLowerCase("ru-RU")}`, icon: undefined });
+    }
+    return { ...group, items };
+  }) : [];
+  const featured = ["Растворы", "Салфетки", "Цепочки/шнурки", "Окклюдеры"].flatMap((label) =>
+    groups.flatMap((group) => group.items.filter((item) => item.label === label)),
+  );
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
       <CatalogMenuTitle title="Аксессуары" href={allHref} label="Все аксессуары" />
@@ -812,21 +839,15 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
           {paths === null ? "Разделы временно недоступны" : "Загружаем разделы…"}
         </p>
       )}
+      {featured.length > 0 && (
+        <nav aria-label="Популярные аксессуары" className="flex flex-wrap items-center gap-2 border-b border-[#ece7df] py-3">
+          <span className={sectionNameClass}>Популярное</span>
+          {featured.map(({ href, label }) => <a key={href} href={href} className={chipClass}>{label}</a>)}
+        </nav>
+      )}
       <div className="mt-4 grid grid-cols-3 gap-5">
-        {paths && menu.groups.map((group) => {
-          const groupHref = regionalMenuHref(group.allHref, city);
-          const items = group.items.flatMap((item) => {
-            const nested = regionalMenuHref(item.href, city);
-            const leaf = nested.split("/").filter(Boolean).at(-1);
-            const direct = `${allHref}${leaf}/`;
-            const href = [nested, direct].find((candidate) => paths.has(candidate));
-            return href ? [{ ...item, href }] : [];
-          });
-          if (paths.has(groupHref)) {
-            items.unshift({ href: groupHref, label: `Все ${group.title.toLocaleLowerCase("ru-RU")}`, icon: undefined });
-          }
-          return <CatalogMenuGroup key={group.allHref} title={group.title} items={items} city={city} />;
-        })}
+        {groups.map((group) => <CatalogMenuGroup key={group.allHref} title={group.title}
+          items={group.items.filter((item) => !featured.some((entry) => entry.href === item.href))} city={city} />)}
         <CatalogMenuGroup
           title="Помощь"
           items={menu.utilities.flatMap(({ href, ...item }) => href ? [{ ...item, href }] : [])}
@@ -855,8 +876,12 @@ function filterMegaMenu(
           : undefined,
         items: availableHeaderMenuItems(menu.kidsGroup.items, genderSummary),
       },
-      construction: availableHeaderMenuItems(menu.construction, summary),
-      brandStrip: availableHeaderMenuItems(menu.brandStrip, brandSummary),
+      construction: availableHeaderMenuItems(menu.construction, summary).filter((item) =>
+        item.label !== "Clip-on" || !isHeaderMenuHrefAvailable(frameHref(menu.category, { shape: "Clip" }), summary),
+      ),
+      brandStrip: matchEyewearHeaderBrands(brandSummary?.facets.brand).map(({ label, value }) => ({
+        label, href: frameHref(menu.category, { brand: value }),
+      })),
       brandStripHref: brandSummary ? menu.brandStripHref : undefined,
     };
   }

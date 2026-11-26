@@ -14,10 +14,11 @@ test("repair page uses working Yandex maps and route links for either city", asy
 
 test("homepage static service icons do not animate and both cities use VK and Instagram news", async () => {
   const homepage = await read("../src/routes/index.tsx");
+  const footer = await read("../src/components/layout/Footer.tsx");
   assert.doesNotMatch(homepage, /o100-service-strip-cell:hover/);
-  assert.match(homepage, /NEWS_CHANNELS\.vk\.href/);
-  assert.match(homepage, /NEWS_CHANNELS\.instagram\.href/);
-  assert.doesNotMatch(homepage, /Читать в Telegram/);
+  assert.match(footer, /NEWS_CHANNELS\.vk\.href/);
+  assert.match(footer, /NEWS_CHANNELS\.instagram\.href/);
+  assert.doesNotMatch(footer, /Читать в Telegram/);
 });
 
 test("salon details contain the requested stop and payment methods", async () => {

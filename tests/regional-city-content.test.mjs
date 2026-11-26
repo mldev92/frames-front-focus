@@ -60,7 +60,7 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   const routing = await read("../src/lib/city-routing.ts");
   const homepageRoute = await read("../src/routes/index.tsx");
   assert.doesNotMatch(header, /NVK_PROMOS/);
-  assert.match(header, /const cityPromos = content\.header_promos\.links;/);
+  assert.match(header, /const cityPromos = content\.header_promos\.links\.filter\(\(\[title, href\]\) => !isPendingHomepageOffer\(title, href\)\)/);
   assert.match(header, /href=\{currentPromo\[1\]\}/);
   assert.doesNotMatch(routing, /"\/#promotions"/);
   const promoBlock = homepageRoute.slice(homepageRoute.indexOf("function MainV2PromoBlock"));
@@ -106,17 +106,18 @@ test("region selector restores All Russia while retaining the SPb catalog contra
 
 test("shared pages derive regional text and links from the selected city", async () => {
   const homepage = await read("../src/routes/index.tsx");
+  const footer = await read("../src/components/layout/Footer.tsx");
   const repair = await read("../src/components/pages/RepairPage.tsx");
   const productInfo = await read("../src/components/ProductInfoSections.tsx");
   const product = await read("../src/routes/catalog_s.$category.$slug.tsx");
   const appointment = await read("../src/components/AppointmentModal.tsx");
   const checkout = await read("../src/routes/checkout.tsx");
 
-  assert.match(homepage, /Салоны в Новокузнецке/);
+  assert.match(footer, /Салоны в Новокузнецке/);
   assert.match(homepage, /catalogHref\("opravy", city\)/);
   assert.match(homepage, /href=\{serviceHref\(slug, city\)\}/);
   assert.match(homepage, /region === "spb" && \(\s*<section id="lens-selection"/);
-  assert.match(homepage, /href="\/contacts\/"[^>]*>\s*<h3[^>]*>Вторая пара очков/);
+  assert.match(homepage, /Вторая пара очков[\s\S]*?Условия предложения уточняются\.[\s\S]*?href="\/contacts\/"/);
   assert.match(repair, /city === "nvk" \? NK_SALONS\[0\] : SPB_SALONS\[0\]/);
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
   assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);

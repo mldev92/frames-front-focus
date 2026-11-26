@@ -16,7 +16,7 @@ test("homepage lens block shows only catalogue prices, no invented −10%", asyn
 });
 
 test("news card: both cities use VK and Instagram with the Meta note, no Telegram or MAX", async () => {
-  const home = await read("../src/routes/index.tsx");
+  const home = await read("../src/components/layout/Footer.tsx");
   const contact = await read("../src/data/contact.ts");
   assert.doesNotMatch(home, /Читать в MAX/);
   assert.doesNotMatch(home, /Читать в Telegram/);

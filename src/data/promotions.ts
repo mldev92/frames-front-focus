@@ -44,6 +44,11 @@ export function isMisightPromoProduct(product: { slug: string; name: string }): 
   return slug.includes("misight") && /(^|[^0-9])90\s*(шт|sht)/i.test(`${slug} ${product.name}`);
 }
 
+export function isPendingHomepageOffer(title: string, href: string): boolean {
+  return /mi[\s-]*sight/i.test(`${title} ${href}`) ||
+    /втор(?:ая|ую|ой)\s+пар|покупайте вместе|каждый следующий заказ/i.test(title);
+}
+
 export function matchesMisightHomepagePromo(
   product: { slug: string; name: string },
   promoHref: string | undefined,
