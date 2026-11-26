@@ -24,6 +24,8 @@ export interface PromoBannerData {
   endsAt: Date;
 }
 
+const misightBenefits = "20 линз в подарок и скидка 2 000 ₽";
+
 /**
  * Акция CooperVision «100 дней ношения» для MiSight 1 day (90 шт.): клиент открывает
  * страницу производителя, получает персональный QR-код и присылает его менеджеру,
@@ -31,11 +33,13 @@ export interface PromoBannerData {
  * misight_1_day_90sht_; ссылка — с идентификатором салона у CooperVision.
  */
 export const MISIGHT_PROMO = {
+  productHref: "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/",
+  headerTitle: `Санкт-Петербург · MiSight 1 Day 90: ${misightBenefits}`,
   ctaLabel: "Участвовать в акции",
   ctaHref: "https://bts90.coopervision-pro.ru/?id=4ddc2edc-afa3-40d3-aeb5-f3f736a33524",
   note:
-    "Перейдите по ссылке, сфотографируйте QR-код и отправьте фото нашему менеджеру в мессенджер. " +
-    "Мы активируем для Вас персональный купон на скидку к заказу.",
+    "Сделайте скриншот личного QR-кода на сайте производителя и отправьте его нашему менеджеру в мессенджере. " +
+    "Мы активируем персональный купон на скидку к заказу.",
 } as const;
 
 /** MiSight 1 day по 90 шт. (СПб: misight_1_day_90sht_, НВК: misight_1_day_90sht_8359); акция — только СПб. */
@@ -44,9 +48,12 @@ export function isMisightPromoProduct(product: { slug: string; name: string }): 
   return slug.includes("misight") && /(^|[^0-9])90\s*(шт|sht)/i.test(`${slug} ${product.name}`);
 }
 
-export function isPendingHomepageOffer(title: string, href: string): boolean {
-  return /mi[\s-]*sight/i.test(`${title} ${href}`) ||
-    /втор(?:ая|ую|ой)\s+пар|покупайте вместе|каждый следующий заказ/i.test(title);
+export function isPendingHomepageOffer(title: string): boolean {
+  return /втор(?:ая|ую|ой)\s+пар|покупайте\s+вместе|каждый\s+следующий\s+заказ/i.test(title);
+}
+
+export function isMisightOffer(title: string, href: string): boolean {
+  return /mi[\s-]*sight/i.test(`${title} ${href}`);
 }
 
 export function matchesMisightHomepagePromo(
@@ -117,9 +124,9 @@ export const promotions: Promotion[] = [
     badge: "Санкт-Петербург",
     visual: "cream",
     title: "MiSight 1 Day 90: подарок и скидка",
-    description: "При покупке двух упаковок MiSight 1 Day 90 — 20 линз в подарок и скидка 2 000 ₽.",
-    href: "https://optika100.com/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/",
-    ctaLabel: "Участвовать в акции",
+    description: `При покупке двух упаковок по 90 линз — ${misightBenefits}.\nАкция действует в Санкт-Петербурге.`,
+    href: MISIGHT_PROMO.productHref,
+    ctaLabel: MISIGHT_PROMO.ctaLabel,
     location: "spb",
   },
 ];

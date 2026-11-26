@@ -19,7 +19,7 @@ import { fetchLensLines } from "@/lib/api/lens-recommend";
 import { lensLineFacetSummary } from "@/lib/lens-lines-filter";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { MessengerFAB } from "@/components/MessengerFAB";
-import { isPendingHomepageOffer } from "@/data/promotions";
+import { isMisightOffer, isPendingHomepageOffer, MISIGHT_PROMO } from "@/data/promotions";
 
 const CITIES: { code: RegionCode; label: string }[] = [
   { code: "spb", label: "Санкт-Петербург" },
@@ -121,7 +121,11 @@ export function Header() {
   const [promoVisible, setPromoVisible] = useState(true);
   const contact = storefrontContact(cityCode, content);
   // Акции в шапке одинаковые во всех регионах и ведут туда же, что в Санкт-Петербурге.
-  const cityPromos = content.header_promos.links.filter(([title, href]) => !isPendingHomepageOffer(title, href));
+  const cityPromos = content.header_promos.links
+    .filter(([title]) => !isPendingHomepageOffer(title))
+    .map(([title, href]) => isMisightOffer(title, href)
+      ? [MISIGHT_PROMO.headerTitle, MISIGHT_PROMO.productHref]
+      : [title, href]);
   const currentPromo = cityPromos[promoIdx % cityPromos.length];
   const navigationItems: HeaderNavItem[] = content.header.links
     .map(([label, href]) => ({ label, href, mega: HEADER_NAV_ITEMS.find((item) => item.href === href)?.mega }))

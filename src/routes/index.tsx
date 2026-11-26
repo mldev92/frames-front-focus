@@ -22,7 +22,7 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Users, Award } from "lucide-react";
-import { isPendingHomepageOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
+import { isMisightOffer, isPendingHomepageOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
 import { siteContentEditor, useStorefrontContent } from "@/lib/storefront-content";
@@ -782,8 +782,9 @@ function MainV2ContactLensCarousel({
   const [promoDateCheck, setPromoDateCheck] = useState<{ promo: HomepageLensPromo | null; expired: boolean }>();
   useEffect(() => setPromoDateCheck({ promo, expired: isPromoExpired(promo?.endsAt ?? null) }), [promo]);
   const checkedPromo = promoDateCheck?.promo === promo ? promoDateCheck : undefined;
+  // Проверенные условия MiSight показаны в спецпредложениях, без дублирования старой записи из админки.
   const activePromo = city === "spb" && promo && !checkedPromo?.expired &&
-    !isPendingHomepageOffer(promo.title, promo.href) ? promo : null;
+    !isPendingHomepageOffer(promo.title) && !isMisightOffer(promo.title, promo.href) ? promo : null;
   const productPromoHref = checkedPromo && activePromo?.href;
   const lensPromo = activePromo ?? DEFAULT_LENS_PROMO;
   const scrollBy = (dir: 1 | -1) => {
@@ -981,7 +982,7 @@ function MainV2PromoBlock() {
           </div>
         </article>
         <div className="grid gap-3 sm:grid-cols-2">
-          {promotions.filter((promo) => !isPendingHomepageOffer(promo.title, promo.href)).map((promo) => (
+          {promotions.filter((promo) => !isPendingHomepageOffer(promo.title)).map((promo) => (
             <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
               <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
               <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
@@ -992,10 +993,6 @@ function MainV2PromoBlock() {
               </span>
             </a>
           ))}
-          <article className="rounded-xl border border-border bg-cream p-3 lg:p-5">
-            <h3 className="font-serif text-base lg:text-lg">MiSight 1 Day 90</h3>
-            <p className="mt-2 text-sm text-muted-foreground">Условия предложения уточняются.</p>
-          </article>
         </div>
       </div>
     </>
