@@ -22,7 +22,7 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Users, Award } from "lucide-react";
-import { isMisightOffer, isPendingHomepageOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
+import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
 import { siteContentEditor, useStorefrontContent } from "@/lib/storefront-content";
@@ -784,7 +784,7 @@ function MainV2ContactLensCarousel({
   const checkedPromo = promoDateCheck?.promo === promo ? promoDateCheck : undefined;
   // Проверенные условия MiSight показаны в спецпредложениях, без дублирования старой записи из админки.
   const activePromo = city === "spb" && promo && !checkedPromo?.expired &&
-    !isPendingHomepageOffer(promo.title) && !isMisightOffer(promo.title, promo.href) ? promo : null;
+    !isLegacyEyewearOffer(promo.title) && !isMisightOffer(promo.title, promo.href) ? promo : null;
   const productPromoHref = checkedPromo && activePromo?.href;
   const lensPromo = activePromo ?? DEFAULT_LENS_PROMO;
   const scrollBy = (dir: 1 | -1) => {
@@ -971,18 +971,22 @@ function MainV2PromoBlock() {
         Специальные предложения
       </h2>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-        <article className="overflow-hidden rounded-2xl border border-border bg-cream">
+        <article id={EYEWEAR_PROMO.id} className="scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-cream">
           <img src="/main_banner_v2.webp" alt="" loading="lazy" className="aspect-[2/1] w-full object-cover object-right" />
           <div className="p-4 sm:p-5">
-            <h3 className="font-serif text-xl">Вторая пара очков</h3>
-            <p className="mt-2 text-sm text-muted-foreground">Условия предложения уточняются.</p>
+            <h3 className="font-serif text-xl">{EYEWEAR_PROMO.title}</h3>
+            <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted-foreground">
+              <p>{EYEWEAR_PROMO.qualifyingOrder}</p>
+              <p>{EYEWEAR_PROMO.validity} {EYEWEAR_PROMO.recipients} {EYEWEAR_PROMO.redemption}</p>
+              <p>{EYEWEAR_PROMO.availability}</p>
+            </div>
             <a href="/contacts/" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground">
               Контакты салонов <ArrowRight aria-hidden="true" className="size-4" />
             </a>
           </div>
         </article>
         <div className="grid gap-3 sm:grid-cols-2">
-          {promotions.filter((promo) => !isPendingHomepageOffer(promo.title)).map((promo) => (
+          {promotions.filter((promo) => !isLegacyEyewearOffer(promo.title)).map((promo) => (
             <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
               <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
               <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">

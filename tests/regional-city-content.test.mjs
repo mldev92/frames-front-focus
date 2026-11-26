@@ -60,7 +60,7 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   const routing = await read("../src/lib/city-routing.ts");
   const homepageRoute = await read("../src/routes/index.tsx");
   assert.doesNotMatch(header, /NVK_PROMOS/);
-  assert.match(header, /const cityPromos = content\.header_promos\.links\s*\.filter\(\(\[title\]\) => !isPendingHomepageOffer\(title\)\)/);
+  assert.match(header, /const cityPromos = content\.header_promos\.links\s*\.filter\(\(\[title\]\) => !isLegacyEyewearOffer\(title\)\)/);
   assert.match(header, /\[MISIGHT_PROMO\.headerTitle, MISIGHT_PROMO\.productHref\]/);
   assert.match(header, /href=\{currentPromo\[1\]\}/);
   assert.doesNotMatch(routing, /"\/#promotions"/);
@@ -118,7 +118,7 @@ test("shared pages derive regional text and links from the selected city", async
   assert.match(homepage, /catalogHref\("opravy", city\)/);
   assert.match(homepage, /href=\{serviceHref\(slug, city\)\}/);
   assert.match(homepage, /region === "spb" && \(\s*<section id="lens-selection"/);
-  assert.match(homepage, /Вторая пара очков[\s\S]*?Условия предложения уточняются\.[\s\S]*?href="\/contacts\/"/);
+  assert.match(homepage, /id=\{EYEWEAR_PROMO\.id\}[\s\S]*?EYEWEAR_PROMO\.redemption[\s\S]*?href="\/contacts\/"/);
   assert.match(repair, /city === "nvk" \? NK_SALONS\[0\] : SPB_SALONS\[0\]/);
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
   assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);

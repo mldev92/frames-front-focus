@@ -24,6 +24,17 @@ export interface PromoBannerData {
   endsAt: Date;
 }
 
+export const EYEWEAR_PROMO = {
+  id: "eyewear-offer",
+  title: "Скидка 20% на повторный заказ очков",
+  qualifyingOrder:
+    "Оформите заказ на готовые очки. Мы установим наши линзы в оправу, купленную у нас, или в вашу собственную.",
+  validity: "Скидка действует в течение 6 месяцев после первого заказа.",
+  recipients: "Скидкой можете воспользоваться вы или любой другой человек, в том числе близкие и друзья.",
+  redemption: "Назовите в салоне номер телефона клиента, оформившего первый заказ.",
+  availability: "Предложение действует бессрочно.",
+} as const;
+
 const misightBenefits = "20 линз в подарок и скидка 2 000 ₽";
 
 /**
@@ -48,7 +59,7 @@ export function isMisightPromoProduct(product: { slug: string; name: string }): 
   return slug.includes("misight") && /(^|[^0-9])90\s*(шт|sht)/i.test(`${slug} ${product.name}`);
 }
 
-export function isPendingHomepageOffer(title: string): boolean {
+export function isLegacyEyewearOffer(title: string): boolean {
   return /втор(?:ая|ую|ой)\s+пар|покупайте\s+вместе|каждый\s+следующий\s+заказ/i.test(title);
 }
 

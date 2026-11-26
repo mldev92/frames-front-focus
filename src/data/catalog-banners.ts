@@ -1,4 +1,5 @@
 import type { Category } from "./types";
+import { EYEWEAR_PROMO } from "./promotions";
 
 export type CatalogBannerVariant = "category" | "service" | "guide" | "promo";
 
@@ -71,12 +72,11 @@ export const catalogBanners: CatalogBannerData[] = [
     id: "promo",
     image: "/2_banner.webp",
     eyebrow: "АКЦИЯ",
-    title: "−20% на вторую пару",
-    description: "Для Вас и Ваших близких",
+    title: EYEWEAR_PROMO.title,
     variant: "promo",
-    badge: "−20%",
-    meta: "Реферальная программа · 6 месяцев",
-    note: "Скидка действует на повторный заказ очков по номеру вашего заказа для вас или ваших близких.",
+    note: EYEWEAR_PROMO.validity,
+    cta: "Условия акции",
+    href: `/#${EYEWEAR_PROMO.id}`,
   },
 ];
 
