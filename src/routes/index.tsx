@@ -187,6 +187,12 @@ function MainV2Page() {
   const { hero, myopia_banner: myopiaBanner } = content;
   const editing = useAdminEditMode();
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("order") === "1") {
+      setAptOpen(true);
+    }
+  }, []);
+
   const homepage = useQuery({
     queryKey: ["homepage", city, region],
     queryFn: () => getHomepageData(city, region),
