@@ -68,23 +68,18 @@ test("the CDEK pickup list loads in every city, St. Petersburg included", async 
   assert.doesNotMatch(checkout, /document\.createElement\("iframe"\)/);
 });
 
-test("a frame always offers both purchase options side by side: with and without lenses", async () => {
+test("обе покупки оправы доступны в основной панели", async () => {
   const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
-  const bar = page.slice(page.indexOf("showStickyBuyBar && ("));
-  // Липкая панель оправы: обе кнопки (без линз / с линзами), а не одно голое «Подобрать».
-  assert.match(bar, /addFrameWithoutLenses/);
-  assert.match(bar, /Без линз/);
-  assert.match(bar, /С линзами/);
-  assert.doesNotMatch(bar, />Подобрать</);
+  const panel = page.slice(page.indexOf('id="product-purchase"'), page.indexOf("</aside>"));
+  assert.match(panel, /Подобрать линзы для оправы/);
+  assert.match(panel, /Добавить в корзину оправу без линз/);
+  assert.doesNotMatch(page, /showStickyBuyBar/);
 });
 
 test("покупка оправы с линзами или без доступна только для оправ", async () => {
   const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
-  const bar = page.slice(page.indexOf("showStickyBuyBar && ("));
   assert.match(page, /^  const isFrame = product\.category === "opravy";$/m);
-  assert.match(page, /const handlePrimaryCta = \(\) => \{\s*if \(isFrame\) \{\s*setLensModal\(true\)/);
-  assert.match(page, /\{isFrame \? "Подобрать линзы и купить" : "В корзину"\}/);
-  assert.match(page, /\{isFrame && \(\s*(?:\/\/[^\n]*\n\s*)?<button\s+onClick=\{addFrameWithoutLenses\}/);
-  assert.match(bar, /\{isFrame \? \([\s\S]*?onClick=\{addFrameWithoutLenses\}/);
+  assert.match(page, /\{isFrame && \(\s*<button\s+type="button"\s+onClick=\{\(\) => setLensModal\(true\)\}/);
+  assert.match(page, /onClick=\{addToCart\}[\s\S]*?\{isFrame \? "Добавить в корзину оправу без линз" : "Добавить в корзину"\}/);
   assert.match(page, /\{isFrame && \(\s*<LensWizard\b/);
 });

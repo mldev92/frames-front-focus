@@ -1,7 +1,7 @@
 import { useStorefrontContact } from "@/lib/storefront-content";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { getStellestLensProducts } from "@/lib/api/bitrix";
@@ -89,6 +89,14 @@ function StellestCatalogPage() {
   });
   const myopiaContactLenses = lensProducts.filter((product) => myopiaContactSkus.has(product.slug));
   const rootRef = useRef<HTMLDivElement>(null);
+  const offersRef = useRef<HTMLElement>(null);
+  const hash = useLocation({ select: (location) => location.hash });
+
+  useEffect(() => {
+    if (hash.replace(/^#/, "") !== "stellest-offers") return;
+    const frame = window.requestAnimationFrame(() => offersRef.current?.scrollIntoView());
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -245,7 +253,7 @@ function StellestCatalogPage() {
       <style>{stellestCss}</style>
       <div ref={rootRef} className="stellest-page">
         <div className="contents" dangerouslySetInnerHTML={{ __html: stellestIntro }} />
-        <section className="section section-cream" id="stellest-offers">
+        <section ref={offersRef} className="section section-cream scroll-mt-28" id="stellest-offers">
           <div className="container">
             <div className="section-head">
               <h2>Линзы Essilor Stellest и цены</h2>

@@ -9,6 +9,7 @@ export interface LensSelectionRequestDraft {
    */
   frame?: {
     id?: number;
+    offerId?: number;
     slug: string;
     name: string;
     brand: string;
@@ -34,6 +35,7 @@ export interface LensSelectionRequestDraft {
      * Absent when they sent the request without picking one.
      */
     chosenOffer?: string;
+    chosenOfferId?: string;
   };
   prescription: {
     od: { sph: string; cyl: string; axis: string; add: string; sphericalEquivalent: string };

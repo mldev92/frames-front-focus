@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X, MessageCircle, Phone, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NK_SALONS, PRIMARY_SALON } from "@/data/contact";
@@ -33,7 +33,13 @@ const channelsFor = (contact: ReturnType<typeof useStorefrontContact>) =>
     },
   ] as const;
 
-export function MessengerFAB() {
+export function MessengerFAB({
+  mobileOpen,
+  onMobileOpenChange,
+}: {
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
+}) {
   const city = useCityStore((state) => state.city);
   const contact = useStorefrontContact(city);
   const localSalon = city === "nvk" ? NK_SALONS[0] : PRIMARY_SALON;
@@ -42,6 +48,11 @@ export function MessengerFAB() {
   const [callbackOpen, setCallbackOpen] = useState(false);
   const [callbackSubject, setCallbackSubject] = useState<string | undefined>();
   const cartOpen = useCart((state) => state.isOpen);
+  const mobilePanel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (mobileOpen) mobilePanel.current?.scrollIntoView({ block: "start" });
+  }, [mobileOpen]);
 
   useEffect(() => {
     const handler = (event: Event) => {
@@ -58,115 +69,128 @@ export function MessengerFAB() {
     if (city === "nvk") setCallbackOpen(false);
   }, [city]);
 
+  const panel = (close: () => void) => (
+    <div className="pointer-events-auto relative overflow-hidden rounded-[18px] border border-border bg-card lg:w-[340px] lg:shadow-xl">
+      <button
+        onClick={close}
+        className="absolute top-4 right-4 w-7 h-7 rounded-full bg-surface border-0 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+        aria-label="Закрыть чат"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+      <div className="px-[22px] py-5 border-b border-border bg-cream">
+        <h4 className="font-serif text-[19px] font-medium">Чем мы можем помочь?</h4>
+        <p className="text-[12.5px] text-muted-foreground mt-1">
+          Ответим за 5 минут в рабочее время
+        </p>
+      </div>
+      <ul className="p-2 grid gap-0.5 list-none m-0">
+        {channels.map((ch) => (
+          <li key={ch.name}>
+            <a
+              href={ch.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-foreground no-underline hover:bg-surface transition-colors"
+            >
+              <span
+                className={cn(
+                  "w-[38px] h-[38px] rounded-[10px] flex items-center justify-center text-white shrink-0",
+                  ch.bg,
+                )}
+              >
+                {ch.icon}
+              </span>
+              <span className="flex-1 min-w-0 grid gap-0.5">
+                <span className="text-[14px] font-medium">{ch.name}</span>
+                <span className="font-mono text-[11.5px] text-muted-foreground">
+                  {ch.handle}
+                </span>
+              </span>
+              <span className="text-muted-foreground text-sm">→</span>
+            </a>
+          </li>
+        ))}
+        <li className="border-t border-border mt-1 pt-1">
+          <a
+            href={contact.phone.href}
+            className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-foreground no-underline hover:bg-surface transition-colors"
+          >
+            <span className="w-[38px] h-[38px] rounded-[10px] flex items-center justify-center text-white bg-ink shrink-0">
+              <Phone className="h-4.5 w-4.5" />
+            </span>
+            <span className="flex-1 min-w-0 grid gap-0.5">
+              <span className="text-[14px] font-medium">Позвонить</span>
+              <span className="font-mono text-[11.5px] text-muted-foreground">
+                {contact.phone.label}
+              </span>
+            </span>
+            <span className="text-muted-foreground text-sm">→</span>
+          </a>
+        </li>
+        <li>
+          <a
+            href={contact.email.href}
+            className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-foreground no-underline hover:bg-surface transition-colors"
+          >
+            <span className="w-[38px] h-[38px] rounded-[10px] flex items-center justify-center text-white bg-[oklch(0.55_0.14_60)] shrink-0">
+              <Mail className="h-4.5 w-4.5" />
+            </span>
+            <span className="flex-1 min-w-0 grid gap-0.5">
+              <span className="text-[14px] font-medium">Email</span>
+              <span className="font-mono text-[11.5px] text-muted-foreground">
+                {contact.email.label}
+              </span>
+            </span>
+            <span className="text-muted-foreground text-sm">→</span>
+          </a>
+        </li>
+      </ul>
+      <div className="px-[22px] pb-[18px] pt-3 border-t border-border text-[11.5px] text-muted-foreground leading-relaxed">
+        <div className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:rounded-full before:bg-success before:animate-pulse">
+          сегодня работаем до {localSalon.closesAt}
+        </div>
+        <div className="mt-1.5">
+          В нерабочее время — оставьте сообщение, мы ответим утром.
+        </div>
+        {city !== "nvk" && (
+          <button
+            onClick={() => {
+              close();
+              setCallbackSubject(undefined);
+              setCallbackOpen(true);
+            }}
+            className="mt-3 text-brand hover:underline cursor-pointer bg-transparent border-0 p-0 text-[11.5px]"
+          >
+            Заказать обратный звонок →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <>
-      {/* FAB */}
+      <div
+        id="mobile-support-panel"
+        ref={mobilePanel}
+        hidden={!mobileOpen || cartOpen}
+        className="scroll-mt-[calc(var(--o100-admin-panel-offset,0px)+4.5rem)] px-4 py-3 lg:hidden"
+      >
+        {mobileOpen && panel(() => onMobileOpenChange(false))}
+      </div>
+
       <div
         className={cn(
-          "fixed right-6 z-40 flex flex-col items-end gap-3 transition-[bottom]",
-          "bottom-6 [body[data-product-page]_&]:bottom-24 lg:[body[data-product-page]_&]:bottom-6",
+          "pointer-events-none fixed bottom-6 right-6 z-40 hidden flex-col items-end gap-3",
           // Корзина открыта — кнопка не должна перекрывать «Оформить заказ».
-          cartOpen && "hidden",
+          !cartOpen && "lg:flex",
         )}
       >
         {/* Panel */}
         {open && (
-          <div className="w-[340px] bg-card border border-border rounded-[18px] shadow-xl overflow-hidden origin-bottom-right animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <button
-              onClick={() => setOpen(false)}
-              className="absolute top-4 right-4 w-7 h-7 rounded-full bg-surface border-0 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Закрыть"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-            <div className="px-[22px] py-5 border-b border-border bg-cream">
-              <h4 className="font-serif text-[19px] font-medium">Чем мы можем помочь?</h4>
-              <p className="text-[12.5px] text-muted-foreground mt-1">
-                Ответим за 5 минут в рабочее время
-              </p>
-            </div>
-            <ul className="p-2 grid gap-0.5 list-none m-0">
-              {channels.map((ch) => (
-                <li key={ch.name}>
-                  <a
-                    href={ch.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-foreground no-underline hover:bg-surface transition-colors"
-                  >
-                    <span
-                      className={cn(
-                        "w-[38px] h-[38px] rounded-[10px] flex items-center justify-center text-white shrink-0",
-                        ch.bg,
-                      )}
-                    >
-                      {ch.icon}
-                    </span>
-                    <span className="flex-1 min-w-0 grid gap-0.5">
-                      <span className="text-[14px] font-medium">{ch.name}</span>
-                      <span className="font-mono text-[11.5px] text-muted-foreground">
-                        {ch.handle}
-                      </span>
-                    </span>
-                    <span className="text-muted-foreground text-sm">→</span>
-                  </a>
-                </li>
-              ))}
-              <li className="border-t border-border mt-1 pt-1">
-                <a
-                  href={contact.phone.href}
-                  className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-foreground no-underline hover:bg-surface transition-colors"
-                >
-                  <span className="w-[38px] h-[38px] rounded-[10px] flex items-center justify-center text-white bg-ink shrink-0">
-                    <Phone className="h-4.5 w-4.5" />
-                  </span>
-                  <span className="flex-1 min-w-0 grid gap-0.5">
-                    <span className="text-[14px] font-medium">Позвонить</span>
-                    <span className="font-mono text-[11.5px] text-muted-foreground">
-                      {contact.phone.label}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground text-sm">→</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href={contact.email.href}
-                  className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-foreground no-underline hover:bg-surface transition-colors"
-                >
-                  <span className="w-[38px] h-[38px] rounded-[10px] flex items-center justify-center text-white bg-[oklch(0.55_0.14_60)] shrink-0">
-                    <Mail className="h-4.5 w-4.5" />
-                  </span>
-                  <span className="flex-1 min-w-0 grid gap-0.5">
-                    <span className="text-[14px] font-medium">Email</span>
-                    <span className="font-mono text-[11.5px] text-muted-foreground">
-                      {contact.email.label}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground text-sm">→</span>
-                </a>
-              </li>
-            </ul>
-            <div className="px-[22px] pb-[18px] pt-3 border-t border-border text-[11.5px] text-muted-foreground leading-relaxed">
-              <div className="flex items-center gap-2 before:content-[''] before:w-1.5 before:h-1.5 before:rounded-full before:bg-success before:animate-pulse">
-                сегодня работаем до {localSalon.closesAt}
-              </div>
-              <div className="mt-1.5">
-                В нерабочее время — оставьте сообщение, мы ответим утром.
-              </div>
-              {city !== "nvk" && (
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    setCallbackSubject(undefined);
-                    setCallbackOpen(true);
-                  }}
-                  className="mt-3 text-brand hover:underline cursor-pointer bg-transparent border-0 p-0 text-[11.5px]"
-                >
-                  Заказать обратный звонок →
-                </button>
-              )}
-            </div>
+          <div id="desktop-support-panel" className="pointer-events-none">
+            {panel(() => setOpen(false))}
           </div>
         )}
 
@@ -174,7 +198,9 @@ export function MessengerFAB() {
         <button
           onClick={() => setOpen((v) => !v)}
           aria-label="Связаться"
-          className="relative w-[60px] h-[60px] rounded-full bg-brand text-brand-foreground flex items-center justify-center shadow-lg hover:scale-105 transition-transform duration-200"
+          aria-expanded={open}
+          aria-controls={open ? "desktop-support-panel" : undefined}
+          className="pointer-events-auto relative w-[60px] h-[60px] rounded-full bg-brand text-brand-foreground flex items-center justify-center shadow-lg hover:scale-105 transition-transform duration-200"
         >
           {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
           {!open && (

@@ -135,15 +135,12 @@ test("header menu uses canonical catalog values for repaired shortcuts", async (
     'brand: "Johnson & Johnson"',
     'brand: "Cooper Vision"',
     'brand: "Bausch & Lomb"',
-    'lensType: "Однофокальные"',
-    'lensType: PROGRESSIVE_LENS_TYPE',
-    'lensType: "Контроль миопии"',
+    'lensTypes: glassesFacetLinks("lensType", [',
+    '"Однофокальные", PROGRESSIVE_LENS_TYPE, "Офисные", "Контроль миопии"',
     'purpose: "Для компьютера и гаджетов"',
     'purpose: "Контроль миопии у детей"',
-    'brand: "ZEISS"',
-    'brand: "ESSILOR"',
-    'brand: "HOYA"',
-    'ctaHref: "/stellest-katalog-s-linzami/"',
+    'manufacturers: glassesFacetLinks("brand", ["ZEISS", "ESSILOR", "HOYA"])',
+    'href="/stellest-katalog-s-linzami/"',
   ])
     assert.ok(source.includes(expected), `missing ${expected}`);
 
@@ -186,14 +183,32 @@ test("desktop header keeps the approved compact navigation labels", async () => 
   assert.ok(header.includes('2xl:px-3 2xl:text-[15px]'));
 });
 
-test("contact-lens header dropdown exposes section links without a section title", async () => {
+test("меню контактных линз оставляет один вход в торические линзы", async () => {
   const menu = await readFile(
     new URL("../src/components/layout/HeaderMegaMenu.tsx", import.meta.url),
     "utf8",
   );
 
-  assert.ok(menu.includes("contactLensSubcategories.map"));
-  assert.ok(menu.includes('aria-label="Категории контактных линз"'));
-  assert.ok(menu.includes("menu.sections.map"));
-  assert.ok(!menu.includes("Разделы линз"));
+  assert.ok(menu.includes("sections: contactLensSubcategories"));
+  assert.equal(menu.match(/items=\{menu\.sections\}/g)?.length, 1);
+  assert.doesNotMatch(menu, /Торические по дизайну|design: "Торические"/);
+  assert.doesNotMatch(menu, /Выбор оси °/);
+});
+
+test("список брендов сохраняет значения фасетов по городу и категории", async () => {
+  const source = await readFile(new URL("../src/data/header-brands.ts", import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const { eyewearHeaderBrands, matchEyewearHeaderBrands } =
+    await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+  assert.equal(eyewearHeaderBrands.length, 31);
+  assert.deepEqual(matchEyewearHeaderBrands({
+    Barbie: 3, "CAROLINA HERRERA": 1, "MAX & CO": 4, "SILHOUETTE": 7, "POLAROID": 0, "RAY-BAN": 2,
+  }), [
+    { label: "BARBIE", value: "Barbie" },
+    { label: "C.HERRERA", value: "CAROLINA HERRERA" },
+    { label: "MAX&CO", value: "MAX & CO" },
+  ]);
+  assert.deepEqual(matchEyewearHeaderBrands(undefined), []);
 });

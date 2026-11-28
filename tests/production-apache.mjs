@@ -43,14 +43,32 @@ for (const path of [
   "/catalog_s/opravy/lions-heart/?gender=Женские",
   "/catalog_s/opravy/?brand=GUESS",
   "/catalog_n/opravy/?brand=GUESS",
+  "/catalog_n/opravy/?sort=name",
   "/catalog_s/solntsezashchitnye_ochki/?brand=GUESS",
+  "/catalog_s/solntsezashchitnye_ochki/?sort=name",
+  "/catalog_s/opravy/?shape=Clip",
+  "/catalog_n/opravy/?construction=Clip-on",
+  "/catalog_s/solntsezashchitnye_ochki/?shape=Маска",
+  "/catalog_n/solntsezashchitnye_ochki/?gender=Детские",
   "/catalog_s/kontaktnye_linzy_/?brand=Alcon",
+  "/catalog_s/kontaktnye_linzy_/?priceMax=1500&discount=20",
+  "/catalog_s/kontaktnye_linzy_/tsvetnye/?sort=name&priceMax=2500",
+  "/catalog_n/kontaktnye_linzy/?priceMax=1500&discount=20",
+  "/catalog_s/kontaktnye_linzy_/?discount=20",
+  "/catalog_n/kontaktnye_linzy/?design=Торические",
+  "/catalog_s/linzy_dlya_ochkov/?brand=ZEISS",
+  "/catalog_s/linzy_dlya_ochkov/?lensType=Офисные",
   "/catalog_s/linzy_dlya_ochkov/?lensQuery=Stellest",
   "/catalog_s/linzy_dlya_ochkov/?lensQuery=model%3Amyopilux-plus",
   "/catalog_n/linzy_dlya_ochkov/?lensQuery=Stellest",
 ]) {
   const response = await fetch(origin + path, { redirect: "manual" });
   if (response.status !== 200 || hash(Buffer.from(await response.arrayBuffer())) !== hash(shell)) failures.push(`Query shell: ${path}`);
+}
+const oldContactFilter = await fetch(origin + "/catalog_s/kontaktnye_linzy/?sort=name", { redirect: "manual" });
+if (oldContactFilter.status !== 301 ||
+    oldContactFilter.headers.get("location") !== "https://optika100.com/catalog_s/kontaktnye_linzy_/?sort=name") {
+  failures.push("Legacy contact-lens redirect did not preserve sort");
 }
 // Проходим именно ссылки из страниц, включая полную цепочку старых редиректов.
 const pendingLinks = [...navigationLinks];

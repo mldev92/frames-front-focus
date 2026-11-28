@@ -6,6 +6,7 @@ import { cartTotals } from "@/lib/cart-totals";
 import { lensCartDraft } from "@/lib/lens-cart";
 import { LensRequestForm } from "@/components/LensWizard/LensRequestForm";
 import { useState } from "react";
+import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { LensCartLine } from "@/components/LensCartLine";
 
 export const Route = createFileRoute("/basket")({
@@ -19,11 +20,13 @@ export const Route = createFileRoute("/basket")({
 });
 
 function CartPage() {
-  const { lines, lensSelections, setQty, remove, clear, consumeLens } = useCart();
+  const { lines, lensSelections, frameLensBundles, setQty, remove, clear, consumeLens, removeFrameLensBundle } = useCart();
   const [lensSubmitted, setLensSubmitted] = useState(false);
+  const [activeBundleId, setActiveBundleId] = useState<string>();
+  const [submittedBundleRequest, setSubmittedBundleRequest] = useState<string>();
   const { subtotal, count } = cartTotals(lines, lensSelections);
 
-  if (lines.length === 0 && lensSelections.length === 0 && !lensSubmitted) {
+  if (count + frameLensBundles.length === 0 && !lensSubmitted && !submittedBundleRequest) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-24 text-center">
         <h1 className="font-serif text-4xl">Корзина пуста</h1>
@@ -42,7 +45,7 @@ function CartPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 lg:px-8 py-10">
-      <h1 className="font-serif text-4xl mb-8">Корзина · {count}</h1>
+      <h1 className="font-serif text-4xl mb-8">Корзина · {count + frameLensBundles.length}</h1>
       {lines.length > 0 && <div className="grid lg:grid-cols-[1fr_360px] gap-12">
         <div className="divide-y divide-border border-y border-border">
           {lines.map((l) => (
@@ -134,6 +137,39 @@ function CartPage() {
           )}
         </aside>
       </div>}
+      {(frameLensBundles.length > 0 || submittedBundleRequest) && (
+        <section id="frame-lens-bundles" className="mt-10 scroll-mt-24 border-t border-border pt-8">
+          <h2 className="font-serif text-2xl">Комплекты с подобранными линзами</h2>
+          {submittedBundleRequest && (
+            <p role="status" className="mt-3 text-sm">Заявка на комплект сохранена. Номер: {submittedBundleRequest}</p>
+          )}
+          {frameLensBundles.map((bundle) => (
+            <div key={bundle.id} className="mt-4 rounded-xl border border-border p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <FrameLensBundleSummary bundle={bundle} />
+                <button type="button" onClick={() => removeFrameLensBundle(bundle.id)} aria-label="Удалить комплект" className="p-2 text-muted-foreground hover:text-brand">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              {activeBundleId === bundle.id ? (
+                <LensRequestForm
+                  id="frame-lens-request"
+                  draft={bundle.draft}
+                  onSent={(requestId) => {
+                    setSubmittedBundleRequest(requestId);
+                    removeFrameLensBundle(bundle.id);
+                    setActiveBundleId(undefined);
+                  }}
+                />
+              ) : (
+                <button type="button" onClick={() => setActiveBundleId(bundle.id)} className="mt-3 min-h-11 rounded-full border border-brand px-4 text-sm font-medium text-brand">
+                  Оформить заявку на комплект
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
       {(lensSelections.length > 0 || lensSubmitted) && (
         <section id="lens-order" className="mt-10 scroll-mt-24 border-t border-border pt-8">
           <h2 className="font-serif text-2xl">Очковые линзы</h2>

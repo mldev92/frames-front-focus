@@ -2,7 +2,6 @@ import { useStorefrontContact } from "@/lib/storefront-content";
 import { useState } from "react";
 import type { CatalogPage } from "@/lib/api/bitrix";
 import { PRIMARY_SALON } from "@/data/contact";
-import { frameBreadcrumbs } from "@/data/frame-catalog-seo";
 import { FRAME_BRAND_LANDINGS, frameBrandForPath } from "@/data/frame-brand-landings";
 import { frameCategoryForPath } from "@/data/frame-category-landings";
 import {
@@ -21,33 +20,6 @@ type Props = {
 };
 const womenHref = `/catalog_s/${WOMENS_FRAMES_PATH}/`;
 const linkClass = "text-brand underline-offset-4 hover:underline";
-
-export function FrameLandingBreadcrumbs({ path }: { path: string }) {
-  const items = frameBreadcrumbs(path);
-  return (
-    <nav
-      aria-label="Хлебные крошки"
-      className="mb-6 flex flex-wrap gap-2 text-xs text-muted-foreground"
-    >
-      {items.map((item, index) => (
-        <span key={item.href}>
-          {index > 0 && (
-            <span aria-hidden="true" className="mr-2">
-              /
-            </span>
-          )}
-          {index === items.length - 1 ? (
-            <span aria-current="page">{item.label}</span>
-          ) : (
-            <a href={item.href} className="hover:underline">
-              {item.label}
-            </a>
-          )}
-        </span>
-      ))}
-    </nav>
-  );
-}
 
 export function FrameLandingIntro({ path, kind, data }: Props) {
   const price = framePriceRange(data);

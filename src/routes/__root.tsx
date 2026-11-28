@@ -17,7 +17,6 @@ import { AdminShortcuts } from "@/components/layout/AdminShortcuts";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/layout/CartDrawer";
-import { MessengerFAB } from "@/components/MessengerFAB";
 import { installClientErrorReporting } from "@/lib/monitoring";
 import { useEffect } from "react";
 import { useCityStore } from "@/lib/store/city";
@@ -153,6 +152,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isHomepage = useRouterState({ select: (state) => state.location.pathname === "/" });
   useEffect(() => {
     installClientErrorReporting();
     void useCityStore.persist.rehydrate();
@@ -167,11 +167,10 @@ function RootComponent() {
           <main className="min-w-0 flex-1 overflow-x-clip">
             <Outlet />
           </main>
-          <Footer />
+          <Footer showHomepagePanels={isHomepage} />
         </AdminShortcuts>
       </div>
       <CartDrawer />
-      <MessengerFAB />
       <Toaster position="bottom-right" />
     </QueryClientProvider>
   );

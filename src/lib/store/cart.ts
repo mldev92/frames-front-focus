@@ -10,6 +10,20 @@ import { persist } from "zustand/middleware";
 import type { Product } from "@/data/types";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import type { LensRecommendCard } from "@/lib/api/lens-recommend";
+import type { LensSelectionRequestDraft } from "@/lib/api/lens-selection";
+
+export interface FrameLensBundle {
+  id: string;
+  draft: LensSelectionRequestDraft & { frame: NonNullable<LensSelectionRequestDraft["frame"]> };
+  lensUnitPrice: number | null;
+}
+
+interface AccessorySource {
+  lineId: string;
+  slug: string;
+  city: CityCode;
+  section: string;
+}
 
 export interface LensCartSelection {
   id: string;
@@ -74,6 +88,11 @@ interface CartState {
   consume: (lines: CartLine[], attemptId: string) => void;
   lines: CartLine[];
   lensSelections: LensCartSelection[];
+  frameLensBundles: FrameLensBundle[];
+  saveFrameLensBundle: (bundle: FrameLensBundle) => void;
+  removeFrameLensBundle: (id: string) => void;
+  accessorySource: AccessorySource | null;
+  dismissAccessories: () => void;
   saved: string[];
   /** Город каталога, в котором товар отложен: у СПб и Новокузнецка разные карточки. */
   savedCities: Record<string, CityCode>;
@@ -91,6 +110,9 @@ interface CartState {
       qty?: number;
       openDrawer?: boolean;
       image?: string;
+      offerId?: number;
+      ensureInCart?: boolean;
+      recommendAccessories?: boolean;
     },
   ) => void;
   addLens: (offer: LensRecommendCard) => void;
@@ -109,6 +131,7 @@ function lineIdentity(
   product: Product,
   city: CityCode,
   parameters: CartLine["parameters"],
+  offerId?: number,
 ): string {
   return [
     city,
@@ -117,6 +140,7 @@ function lineIdentity(
     parameters.purpose ?? "",
     parameters.lensEyeMode ?? "",
     JSON.stringify(parameters.prescription ?? null),
+    ...(offerId ? [offerId] : []),
   ].join(":");
 }
 
@@ -140,11 +164,24 @@ export const useCart = create<CartState>()(
       consume: (submitted, attemptId) => set((state) => consumeAttemptOnce(state.lines, state.consumedAttempts ?? [], submitted, attemptId)),
       lines: [],
       lensSelections: [],
+      frameLensBundles: [],
+      saveFrameLensBundle: (bundle) => set((state) => ({
+        frameLensBundles: state.frameLensBundles.some((item) => item.id === bundle.id)
+          ? state.frameLensBundles.map((item) => item.id === bundle.id ? bundle : item)
+          : [...state.frameLensBundles, bundle],
+        accessorySource: null,
+        isOpen: true,
+      })),
+      removeFrameLensBundle: (id) => set((state) => ({
+        frameLensBundles: state.frameLensBundles.filter((bundle) => bundle.id !== id),
+      })),
+      accessorySource: null,
+      dismissAccessories: () => set({ accessorySource: null }),
       saved: [],
       savedCities: {},
       isOpen: false,
       open: () => set({ isOpen: true }),
-      close: () => set({ isOpen: false }),
+      close: () => set({ isOpen: false, accessorySource: null }),
       add: (product, opts) => {
         if (!hasProductPrice(product.price)) throw new Error("Цена товара пока недоступна");
         if (!Number.isInteger(product.id) || (product.id ?? 0) <= 0) {
@@ -158,17 +195,23 @@ export const useCart = create<CartState>()(
           purpose: opts?.purpose,
           lensEyeMode: opts?.lensEyeMode,
         };
-        const lineId = lineIdentity({ ...product, id: productId }, city, parameters);
+        const lineId = lineIdentity({ ...product, id: productId }, city, parameters, opts?.offerId);
         const qty = opts?.qty ?? 1;
         const openDrawer = opts?.openDrawer ?? true;
+        const canonicalPath = productCardHref(product, city);
+        const accessorySource = openDrawer && opts?.recommendAccessories
+          && (product.category === "opravy" || product.category === "solntsezashchitnye")
+          ? { lineId, slug: product.slug, city, section: canonicalPath.split("/").filter(Boolean).at(-2) ?? "" }
+          : null;
         const existing = get().lines.find((line) => line.lineId === lineId);
         if (existing) {
           set({
             lines: get().lines.map((line) =>
-              line.lineId === lineId ? { ...line, qty: line.qty + qty,
+              line.lineId === lineId ? { ...line, qty: opts?.ensureInCart ? Math.max(line.qty, qty) : line.qty + qty,
                 price: product.price, authoritativeBasePrice: product.price } : line,
             ),
             isOpen: openDrawer,
+            accessorySource,
           });
           return;
         }
@@ -179,12 +222,13 @@ export const useCart = create<CartState>()(
             {
               lineId,
               productId,
+              ...(opts?.offerId ? { offerId: opts.offerId } : {}),
               slug: product.slug,
               name: product.name,
               brand: product.brand,
               category: product.category,
               catalogNamespace: namespace,
-              canonicalPath: productCardHref(product, city),
+              canonicalPath,
               authoritativeBasePrice: product.price,
               price: product.price,
               image: opts?.image ?? product.images[0] ?? "",
@@ -193,6 +237,7 @@ export const useCart = create<CartState>()(
             },
           ],
           isOpen: openDrawer,
+          accessorySource,
         });
       },
       addLens: (offer) => set((state) => {
@@ -267,7 +312,7 @@ export const useCart = create<CartState>()(
         ...mergePersistedCart(persisted, current),
         legacySyncStatus: current.legacySyncStatus,
       }),
-      partialize: ({ legacySyncStatus: _legacySyncStatus, ...state }) => state,
+      partialize: ({ legacySyncStatus: _legacySyncStatus, accessorySource: _accessorySource, ...state }) => state,
       migrate: (persisted, version) => {
         const state = persisted as Partial<CartState>;
         return {

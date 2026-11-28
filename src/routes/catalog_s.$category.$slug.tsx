@@ -1,7 +1,7 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
-import { CircleAlert, Heart, ChevronRight, Truck, ShieldCheck, RotateCcw } from "lucide-react";
+import { Heart, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { catalogSectionTitle, categoryForCatalogPath, productCatalogHref } from "@/data/categories";
 import { isMisightPromoProduct, MISIGHT_PROMO } from "@/data/promotions";
@@ -9,10 +9,10 @@ import type { Product } from "@/data/types";
 import { useCart, formatPrice } from "@/lib/store/cart";
 import { ProductCard } from "@/components/ProductCard";
 import { AdminProductAction } from "@/components/AdminProductAction";
-import { PriceSavings } from "@/components/PriceSavings";
-import { TryOnBadge, TryOnIcon } from "@/components/TryOnIcon";
+import { missingProductPhoto, ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
-import { getProductDisplayBrand } from "@/lib/product";
+import { getOfferStock, getProductArticle, getProductDisplayBrand } from "@/lib/product";
+import { productColorChoices, productColorHex, productColorLabel } from "@/lib/product-card";
 import { LensWizard } from "@/components/LensWizard/LensWizard";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
@@ -146,40 +146,62 @@ function ProductRoutePage() {
   );
 }
 
-export function ProductPage({
-  data,
-  city,
-  catalogPath,
-}: {
+interface ProductPageProps {
   data: ProductRouteData;
   city: CityCode;
   catalogPath: string;
-}) {
+}
+
+export function ProductPage(props: ProductPageProps) {
+  return <ProductPageContent key={`${props.city}/${props.data.product.slug}`} {...props} />;
+}
+
+function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const { product, related } = data;
   const productCatalogPath = productCatalogHref(product, city);
   const setCity = useCityStore((state) => state.setCity);
   const displayBrand = getProductDisplayBrand(product);
+  const article = getProductArticle(product);
   const { add, toggleSaved, saved } = useCart();
   const isSaved = saved.includes(product.slug);
-  const [color, setColor] = useState(
-    product.lensOptions?.colors?.options[0]?.label ?? product.colors?.[0]?.name,
+  const isLens = product.category === "kontaktnye-linzy";
+  const search = useLocation({ select: (location) => location.searchStr });
+  const requested = new URLSearchParams(search);
+  const colorChoices = productColorChoices(product);
+  const requestedColor = !isLens && colorChoices.find((item) =>
+    item.inStock !== false && (item.offerId
+      ? String(item.offerId) === requested.get("offer") && item.inStock && hasProductPrice(item.price)
+      : item.name === requested.get("color")),
   );
-  const [activeImg, setActiveImg] = useState(0);
+  const initialColor = requestedColor || (colorChoices.length === 1 ? colorChoices[0] : undefined);
+  const [color, setColor] = useState(
+    product.lensOptions?.colors?.options[0]?.label ?? (requestedColor || colorChoices[0])?.name,
+  );
+  const [offerId, setOfferId] = useState(initialColor?.offerId);
+  const [activeImage, setActiveImage] = useState<string>();
+  const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [lensModal, setLensModal] = useState(false);
   const [vtoOpen, setVtoOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
+  const [sameEyePackQty, setSameEyePackQty] = useState<1 | 2>(1);
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
-  const selectedColor = product.colors?.find((item) => item.name === color);
-  const galleryImages = selectedColor?.image
-    ? [selectedColor.image, ...product.images.filter((img) => img !== selectedColor.image)]
-    : product.images;
+  const hasOffers = !isLens && colorChoices.some((item) => item.offerId !== undefined);
+  const selectedColor = colorChoices.find((item) =>
+    hasOffers ? offerId !== undefined && item.offerId === offerId : item.name === color,
+  );
+  const galleryImages = [...new Set([selectedColor?.image, ...product.images])].filter(
+    (image): image is string => !!image?.trim() && image !== missingProductPhoto && !failedImages.has(image),
+  );
   const currentImage =
-    galleryImages[activeImg] ?? galleryImages[0] ?? product.images[0] ?? "/no-product-image.svg";
+    (activeImage && galleryImages.includes(activeImage) ? activeImage : galleryImages[0]) ?? missingProductPhoto;
+
+  function hideFailedImage(image: string) {
+    setFailedImages((current) => current.has(image) ? current : new Set([...current, image]));
+  }
 
   useEffect(() => setCity(city), [city, setCity]);
 
-  const isLens = product.category === "kontaktnye-linzy";
   const isFrame = product.category === "opravy";
   const isSpectacleLens = product.category === "linzy-dlya-ochkov";
   const isUnitPricedStellest = isStellestPrevenciaProduct(product) || isStellestRockProduct(product);
@@ -192,8 +214,23 @@ export function ProductPage({
   const showInstallment =
     city === "spb" &&
     (((isFrame || isSpectacleLens) && product.price > 3500) || (isLens && isMisight));
-  const lensQty = isLens && lensEyeMode === "different" ? 2 : 1;
-  const hasPrice = hasProductPrice(product.price);
+  const hasPackChoice = isLens && isMisightPromoProduct(product);
+  const lensQty = isLens && lensEyeMode === "different" ? 2 : hasPackChoice ? sameEyePackQty : 1;
+  const usesOffers = !isLens && (hasOffers || product.requiresOffer);
+  const availableOffer = colorChoices.some((item) =>
+    item.offerId && item.inStock && hasProductPrice(item.price),
+  );
+  const inStock = usesOffers ? getOfferStock(colorChoices, selectedColor) : product.inStock;
+  const offerPrice = usesOffers ? selectedColor?.price : undefined;
+  const price = offerPrice ?? product.price;
+  const priorPrice = offerPrice == null ? product.oldPrice : selectedColor?.oldPrice;
+  const hasPrice = hasProductPrice(price);
+  const oldPrice = hasPrice && hasProductPrice(priorPrice) && priorPrice > price ? priorPrice : undefined;
+  const badges = product.badges?.filter((badge) => badge === "Новинка" || badge === "Хит");
+  const canBuy = hasPrice && (usesOffers
+    ? Boolean(selectedColor?.inStock && hasProductPrice(selectedColor.price))
+    : product.inStock !== false);
+  const frameForWizard = usesOffers ? { ...product, price } : product;
 
   useEffect(() => {
     if (!isLens || !product.lensOptions) return;
@@ -208,144 +245,63 @@ export function ProductPage({
     });
   }, [color, isLens, lensEyeMode, product]);
 
-  const handlePrimaryCta = () => {
-    if (isFrame) {
-      setLensModal(true);
-    } else {
-      if (isLens && !lensPurchaseComplete(product, prescription)) {
-        toast.error("Заполните доступные параметры для обоих глаз");
-        return;
-      }
-      add(product, {
-        color,
-        image: currentImage,
-        prescription: isLens ? prescription : undefined,
-        lensEyeMode: isLens ? lensEyeMode : undefined,
-        qty: lensQty,
-        city,
-      });
-      // Корзина сама выезжает справа и подтверждает добавление; тост поверх неё
-      // закрывал кнопку «Оформить заказ».
+  const addToCart = () => {
+    if (!canBuy) return;
+    if (isLens && !lensPurchaseComplete(product, prescription)) {
+      toast.error("Заполните доступные параметры для обоих глаз");
+      return;
     }
+    add(frameForWizard, {
+      color: usesOffers ? selectedColor?.name : color,
+      offerId: usesOffers ? selectedColor?.offerId : undefined,
+      image: currentImage,
+      prescription: isLens ? prescription : undefined,
+      lensEyeMode: isLens ? lensEyeMode : undefined,
+      qty: lensQty,
+      city,
+      ensureInCart: true,
+      recommendAccessories: true,
+    });
   };
-
-  /** Оправа в корзину без линз — тот же вариант, что и в основном блоке, и в липкой панели. */
-  const addFrameWithoutLenses = () => {
-    add(product, { color, openDrawer: false, image: currentImage, city });
-    toast.success(`«${product.name}» (без линз) добавлен в корзину`);
-  };
-
-  // Метка для плавающей кнопки мессенджера: на карточке товара её поднимает
-  // над липкой панелью «В корзину».
-  // У контактных линз цена и «В корзину» уже стоят под фото рядом с параметрами,
-  // поэтому липкая панель их дублировала и позволяла купить, не увидев параметры.
-  const showStickyBuyBar = !isLens && hasPrice;
-
-  useEffect(() => {
-    if (!showStickyBuyBar) return;
-    document.body.dataset.productPage = "1";
-    return () => {
-      delete document.body.dataset.productPage;
-    };
-  }, [showStickyBuyBar]);
 
   return (
     <div
       data-catalog-product-id={product.id}
-      className={cn(
-        "product-detail-page px-4 pt-8 lg:px-10 lg:pb-8",
-        showStickyBuyBar ? "pb-28" : "pb-10",
-      )}
+      className="product-detail-page px-4 pb-10 pt-5 lg:px-10 lg:pb-8 lg:pt-8"
     >
-      {/* Breadcrumbs */}
-      <nav className="text-xs text-muted-foreground mb-6 flex items-center gap-1">
-        <Link to="/" className="hover:text-foreground">
+      <nav aria-label="Хлебные крошки" className="mb-4 flex items-center gap-1 text-xs text-muted-foreground lg:mb-6">
+        <Link to="/" className="shrink-0 hover:text-foreground">
           Главная
         </Link>
-        <ChevronRight className="h-3 w-3" />
-        <a href={productCatalogPath} className="hover:text-foreground capitalize">
+        <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0" />
+        <a href={productCatalogPath} className="max-w-[42%] truncate hover:text-foreground lg:max-w-none">
           {catalogSectionTitle(productCatalogPath, categoryName(product.category))}
         </a>
-        <ChevronRight className="h-3 w-3" />
-        <span>{product.name}</span>
+        <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0" />
+        <span aria-current="page" title={product.name} className="min-w-0 truncate">{product.name}</span>
       </nav>
 
-      <div className="grid lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px] gap-10 lg:gap-14 items-start">
+      {(hasPrice || availableOffer) && (
+        <a href="#product-purchase" className="mb-4 inline-flex min-h-11 items-center rounded-full border border-brand px-4 text-sm font-medium text-brand lg:hidden">
+          {isLens && product.lensOptions ? "К параметрам и покупке" : "К покупке"}
+          <ChevronRight aria-hidden="true" className="ml-1 h-4 w-4" />
+        </a>
+      )}
+
+      <div className="grid lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px] gap-6 lg:gap-14 items-start">
         {/* LEFT: gallery + long content. На телефоне колонка «раскрыта» (contents), чтобы
             порядок был: фото → покупка (параметры и «В корзину») → характеристики → описание. */}
         <div className="min-w-0 max-lg:contents">
           <div className="min-w-0 max-lg:order-1">
-            {/* Gallery with vertical thumb rail */}
-            <div className="flex gap-3">
-              <div className="hidden sm:flex flex-col gap-2 shrink-0">
-                {galleryImages.map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveImg(i)}
-                    className={cn(
-                      "w-16 h-16 bg-surface rounded-sm overflow-hidden border-2 flex items-center justify-center",
-                      activeImg === i ? "border-brand" : "border-transparent hover:border-border",
-                    )}
-                  >
-                    <img
-                      src={img}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="max-w-full max-h-full object-contain mix-blend-multiply"
-                    />
-                  </button>
-                ))}
-                {showTryOn && (
-                  <button
-                    onClick={() => setVtoOpen(true)}
-                    className="w-16 h-16 rounded-sm overflow-hidden border-2 border-transparent flex items-center justify-center bg-surface hover:border-brand transition-colors"
-                    aria-label="Примерить онлайн"
-                  >
-                    <TryOnIcon className="h-6 w-6" />
-                  </button>
-                )}
-              </div>
-
-              <div className="group relative flex min-h-[340px] flex-1 sm:min-h-[420px] items-center justify-center overflow-hidden rounded-xl bg-surface lg:min-h-[560px]">
-                <img
-                  key={currentImage}
-                  src={currentImage}
-                  alt={product.name}
-                  referrerPolicy="no-referrer"
-                  className="product-gallery-image max-h-[80%] max-w-[80%] object-contain mix-blend-multiply"
-                />
-                {showTryOn && (
-                  <TryOnBadge
-                    variant="pill"
-                    label="Примерить"
-                    className="absolute top-4 right-4"
-                    onClick={() => setVtoOpen(true)}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Mobile thumb strip */}
-            <div className="sm:hidden mt-3 grid grid-cols-5 gap-2">
-              {galleryImages.map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveImg(i)}
-                  className={cn(
-                    "aspect-square bg-surface rounded-sm overflow-hidden border-2 flex items-center justify-center",
-                    activeImg === i ? "border-brand" : "border-transparent",
-                  )}
-                >
-                  <img
-                    src={img}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="max-w-full max-h-full object-contain mix-blend-multiply"
-                  />
-                </button>
-              ))}
-            </div>
-
+            <ProductDetailGallery
+              name={product.name}
+              images={galleryImages}
+              currentImage={currentImage}
+              onSelect={setActiveImage}
+              onImageError={hideFailedImage}
+              compact={isLens}
+              onTryOn={showTryOn ? () => setVtoOpen(true) : undefined}
+            />
           </div>
 
           <div className="min-w-0 max-lg:order-3 max-lg:[&>div]:mt-0">
@@ -359,9 +315,13 @@ export function ProductPage({
           </div>
         </div>
 
-        {/* RIGHT: sticky purchase card */}
-        <aside className="max-lg:order-2 lg:sticky lg:top-24 lg:self-start">
-          <div className="relative rounded-xl border border-border bg-card p-6 shadow-sm">
+        <aside
+          id="product-purchase"
+          aria-label="Покупка"
+          tabIndex={-1}
+          className="min-w-0 scroll-mt-[calc(var(--o100-admin-panel-offset,0px)+4.5rem)] max-lg:order-2"
+        >
+          <div className="relative rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
             <button
               onClick={() => toggleSaved(product.slug)}
               aria-label="Отложить"
@@ -376,43 +336,25 @@ export function ProductPage({
             <h1 className="font-serif text-2xl lg:text-3xl mt-1 pr-10">{product.name}</h1>
             <AdminProductAction id={product.id} name={product.name} />
 
-            <div className="mt-2 flex items-center gap-3 text-xs">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5",
-                  product.inStock === false ? "text-amber-700" : "text-green-700",
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-1.5 h-1.5 rounded-full",
-                    product.inStock === false ? "bg-amber-600" : "bg-green-600",
-                  )}
-                />
-                {product.inStock === false ? "Наличие уточняйте" : "В наличии"}
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className={cn("font-medium", inStock === true ? "text-green-700" : "text-foreground")}>
+                {inStock === true ? "В наличии" : inStock === false ? "Нет в наличии" : "Наличие уточняйте"}
               </span>
-              <span className="text-muted-foreground">Арт. {product.slug}</span>
+              {article && <span className="min-w-0 break-words text-muted-foreground">Арт. {article}</span>}
             </div>
 
-            <div className="mt-5 flex items-baseline gap-3">
-              <span className="font-serif text-3xl">{formatProductPrice(product.price, isLens ? lensQty : 1)}</span>
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-serif text-3xl">{formatProductPrice(price, lensQty)}</span>
               {isUnitPricedStellest && hasPrice && <span className="text-sm text-muted-foreground">за линзу</span>}
-              {product.oldPrice && (
-                <span className="text-sm text-muted-foreground line-through">
-                  {formatPrice(isLens ? product.oldPrice * lensQty : product.oldPrice)}
-                </span>
+              {oldPrice && (
+                <s className="text-sm text-muted-foreground">
+                  <span className="sr-only">Прежняя цена: </span>{formatPrice(oldPrice * lensQty)}
+                </s>
               )}
             </div>
-            <PriceSavings
-              oldPrice={product.oldPrice}
-              price={product.price}
-              discountPercent={product.discountPercent}
-              quantity={isLens ? lensQty : 1}
-              className="mt-2"
-            />
             {hasPrice && isLens && lensQty > 1 && (
               <div className="mt-1 text-xs text-muted-foreground">
-                {formatPrice(product.price)} × 2 упаковки
+                {formatPrice(price)} × 2 упаковки
               </div>
             )}
 
@@ -422,45 +364,51 @@ export function ProductPage({
               </div>
             )}
 
-            {product.badges && product.badges.length > 0 && (
+            {!!badges?.length && (
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {product.badges.map((b) => (
-                  <span
-                    key={b}
-                    className={cn(
-                      "text-[10px] uppercase tracking-wider px-2 py-1 rounded-sm",
-                      b === "Скидка" ? "bg-brand text-brand-foreground" : "bg-surface",
-                    )}
-                  >
-                      {b === "Скидка" && product.discountPercent
-                        ? `−${product.discountPercent}%`
-                        : b}
+                {badges.map((badge) => (
+                  <span key={badge} className="rounded-sm bg-surface px-2 py-1 text-[10px] uppercase tracking-wider">
+                    {badge}
                   </span>
                 ))}
               </div>
             )}
 
-            {product.colors && product.colors.length > 0 && (
+            {colorChoices.length > 1 && (!isLens || !product.lensOptions?.colors) && (
               <div className="mt-5">
                 <div className="text-xs text-muted-foreground mb-2">
-                  Цвет: <span className="text-foreground">{color}</span>
+                  {usesOffers && !selectedColor ? "Выберите вариант" : (
+                    <>Цвет: <span className="text-foreground">{usesOffers ? selectedColor?.name : color}</span></>
+                  )}
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  {product.colors.map((c) => (
-                    <button
-                      key={c.name}
-                      onClick={() => {
-                        setColor(c.name);
-                        if (c.image) setActiveImg(0);
-                      }}
-                      aria-label={c.name}
-                      className={cn(
-                        "w-9 h-9 rounded-full border-2 transition-all shrink-0",
-                        color === c.name ? "border-foreground" : "border-border",
-                      )}
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  ))}
+                  {colorChoices.map((c) => {
+                    const label = productColorLabel(c, colorChoices);
+                    const hex = productColorHex(c);
+                    return (
+                      <button
+                        key={c.offerId ?? c.name}
+                        type="button"
+                        onClick={() => {
+                          setColor(c.name);
+                          setOfferId(c.offerId);
+                          setActiveImage(undefined);
+                        }}
+                        aria-label={label}
+                        aria-pressed={usesOffers ? c.offerId === offerId : color === c.name}
+                        disabled={c.inStock === false || (usesOffers && (!c.inStock || !hasProductPrice(c.price)))}
+                        className={cn(
+                          "inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs transition-all disabled:opacity-50",
+                          (usesOffers ? c.offerId === offerId : color === c.name) ? "border-foreground" : "border-border",
+                        )}
+                      >
+                        {hex && c.inStock !== false && (
+                          <span aria-hidden="true" className="size-2.5 rounded-full border border-foreground/20" style={{ backgroundColor: hex }} />
+                        )}
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -482,30 +430,54 @@ export function ProductPage({
               />
             )}
 
-            <div className="mt-6 space-y-2.5">
-              {hasPrice ? <>
-              <button
-                onClick={handlePrimaryCta}
-                className="w-full border border-brand bg-brand text-brand-foreground py-3.5 rounded-full hover:opacity-90 font-medium transition-opacity"
-              >
-                {isFrame ? "Подобрать линзы и купить" : "В корзину"}
-              </button>
-              {isFrame && (
-                // Тот же размер и вес, что у кнопки с линзами: покупатель сразу видит оба варианта.
-                <button
-                  onClick={addFrameWithoutLenses}
-                  className="w-full border border-foreground text-foreground py-3.5 rounded-full font-medium transition-colors hover:bg-foreground hover:text-background"
+            {hasPackChoice && canBuy && lensEyeMode === "same" && (
+              <label className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                Количество упаковок
+                <select
+                  value={sameEyePackQty}
+                  onChange={(event) => setSameEyePackQty(event.target.value === "2" ? 2 : 1)}
+                  className="min-h-11 rounded-lg border border-border bg-card px-3"
                 >
-                  Купить оправу без линз
-                </button>
+                  <option value="1">1 упаковка</option>
+                  <option value="2">2 упаковки</option>
+                </select>
+              </label>
+            )}
+
+            <div className="mt-6 space-y-2.5">
+              {canBuy || (usesOffers && availableOffer) ? (
+                <>
+                  {isFrame && (
+                    <button
+                      type="button"
+                      onClick={() => setLensModal(true)}
+                      disabled={!canBuy}
+                      className="w-full rounded-full border border-brand bg-brand px-4 py-3.5 font-medium text-brand-foreground hover:opacity-90 disabled:opacity-50"
+                    >
+                      Подобрать линзы для оправы
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={addToCart}
+                    disabled={!canBuy}
+                    className={cn(
+                      "w-full rounded-full border px-4 py-3.5 font-medium disabled:opacity-50",
+                      isFrame
+                        ? "border-foreground text-foreground hover:bg-foreground hover:text-background"
+                        : "border-brand bg-brand text-brand-foreground hover:opacity-90",
+                    )}
+                  >
+                    {isFrame ? "Добавить в корзину оправу без линз" : "Добавить в корзину"}
+                  </button>
+                </>
+              ) : (
+                <a href="/contacts/" className="block w-full rounded-full border border-brand bg-brand px-4 py-3.5 text-center font-medium text-brand-foreground">
+                  {hasPrice ? "Уточнить наличие" : "Уточнить цену"}
+                </a>
               )}
-              </> : <a href="/contacts/" className="block w-full rounded-full border border-brand bg-brand py-3.5 text-center font-medium text-brand-foreground">
-                Уточнить цену
-              </a>}
             </div>
 
-            {/* Компактно: колонка покупки липкая, и на экране 900 px блок должен
-                помещаться под «В корзину», а не уезжать за нижний край. */}
             {isMisightPromo && (
               <div className="mt-2.5">
                 <a
@@ -522,20 +494,15 @@ export function ProductPage({
               </div>
             )}
 
-            <div className="mt-6 pt-5 border-t border-border grid grid-cols-3 gap-2 text-[11px] text-muted-foreground">
-              <div className="flex flex-col items-center text-center gap-1">
-                <Truck className="h-4 w-4" />
-                Доставка
-              </div>
-              <div className="flex flex-col items-center text-center gap-1">
-                <ShieldCheck className="h-4 w-4" />
-                Гарантия
-              </div>
-              <div className="flex flex-col items-center text-center gap-1">
-                {isLens ? <CircleAlert className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}
-                {isLens ? "Не подлежат возврату" : "Возврат 14 дн."}
-              </div>
-            </div>
+            <section className="mt-6 space-y-2 border-t border-border pt-4 text-sm leading-relaxed">
+              <h2 className="font-medium">Получение и обслуживание</h2>
+              <p>Город каталога: {city === "nvk" ? "Новокузнецк" : "Санкт-Петербург"}.</p>
+              <p>Способы и стоимость доставки или самовывоза уточняются при оформлении.</p>
+              <p>Данных о наличии в отдельных салонах в карточке нет. Условия гарантии и возврата уточняйте в магазине.</p>
+              <a href="/contacts/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                Контакты салонов
+              </a>
+            </section>
           </div>
         </aside>
       </div>
@@ -552,60 +519,15 @@ export function ProductPage({
         </section>
       )}
 
-      {showStickyBuyBar && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
-          <div className="mx-auto flex max-w-xl items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                {selectedColor ? `Цвет: ${selectedColor.name}` : displayBrand}
-              </div>
-              <div className="font-serif text-xl leading-tight">{formatPrice(product.price)}</div>
-              <PriceSavings
-                oldPrice={product.oldPrice}
-                price={product.price}
-                discountPercent={product.discountPercent}
-                // У оправы рядом две кнопки: строка скидки на узком экране переносилась и раздувала панель
-                // выше отступа плавающей кнопки чата; скидка видна в основном блоке.
-                className={cn("text-[11px]", isFrame && "hidden sm:block")}
-              />
-            </div>
-            {isFrame ? (
-              // Оба варианта покупки оправы всегда на виду, одного размера: без линз и с линзами.
-              <div className="flex shrink-0 gap-2">
-                <button
-                  onClick={addFrameWithoutLenses}
-                  className="rounded-full border border-foreground px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-foreground hover:text-background"
-                >
-                  <span className="sm:hidden">Без линз</span>
-                  <span className="hidden sm:inline">Купить без линз</span>
-                </button>
-                <button
-                  onClick={handlePrimaryCta}
-                  className="rounded-full bg-brand px-4 py-3 text-sm font-semibold text-brand-foreground hover:opacity-90"
-                >
-                  <span className="sm:hidden">С линзами</span>
-                  <span className="hidden sm:inline">Подобрать линзы</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={handlePrimaryCta}
-                className="shrink-0 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:opacity-90"
-              >
-                В корзину
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {isFrame && (
         <LensWizard
           open={lensModal}
           onClose={() => setLensModal(false)}
-          frame={product}
+          frame={frameForWizard}
           previewImage={currentImage}
+          city={city}
           selectedColor={selectedColor?.name}
+          selectedOfferId={usesOffers ? selectedColor?.offerId : undefined}
         />
       )}
       {showTryOn && (
@@ -716,7 +638,7 @@ function LensPurchaseOptions({
         </div>
       )}
 
-      {colorOptions.length > 0 && (
+      {colorOptions.length > 1 && (
         <div className="mt-4">
           <div className="mb-2 text-xs text-muted-foreground">
             Цвет: <span className="text-foreground">{color}</span>
