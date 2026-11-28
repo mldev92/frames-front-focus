@@ -412,6 +412,14 @@
   transform: translateY(0);
 }
 
+.home-page .reveal,
+.product-detail-page .reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  will-change: auto;
+}
+
 @keyframes product-image-in {
   from { opacity: 0; transform: scale(0.985); }
   to { opacity: 1; transform: scale(1); }

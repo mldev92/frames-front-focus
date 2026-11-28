@@ -44,7 +44,7 @@ export function CatalogBanner({ banner, className, style }: CatalogBannerProps) 
   const BannerTag = isInteractive ? "a" : "div";
 
   return (
-    <div className={cn("h-full min-h-0", className)} style={style}>
+    <div className={cn("h-full min-h-0 min-w-0", className)} style={style}>
       <BannerTag
         {...(isInteractive ? { href } : {})}
         className="catalog-banner group/banner relative isolate block h-full min-h-[260px] overflow-hidden rounded-md bg-ink text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -79,7 +79,7 @@ export function CatalogBanner({ banner, className, style }: CatalogBannerProps) 
             {banner.eyebrow}
           </span>
 
-          <span className="max-w-full font-serif text-[21px] leading-[1.04] tracking-[-0.015em] text-cream [text-shadow:0_1px_18px_oklch(0.16_0.012_250/0.35)] sm:text-[25px] lg:text-[28px]">
+          <span className="max-w-full font-serif text-[21px] leading-[1.04] tracking-[-0.015em] text-cream [overflow-wrap:anywhere] [text-shadow:0_1px_18px_oklch(0.16_0.012_250/0.35)] sm:text-[25px] lg:text-[28px]">
             {banner.title}
           </span>
 

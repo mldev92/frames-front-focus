@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import type { Product } from "@/data/types";
-import { formatPrice } from "@/lib/store/cart";
+import { formatPrice, useCart } from "@/lib/store/cart";
+import type { CityCode } from "@/lib/store/city";
 import { PriceSavings } from "@/components/PriceSavings";
 import { cn } from "@/lib/utils";
 import {
@@ -120,6 +121,9 @@ export function LensWizard({
   frame,
   previewImage,
   selectedColor,
+  selectedOfferId,
+  city,
+  inline = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -131,6 +135,9 @@ export function LensWizard({
   frame?: Product | null;
   previewImage?: string;
   selectedColor?: string;
+  selectedOfferId?: number;
+  city?: CityCode;
+  inline?: boolean;
 }) {
   const [step, setStep] = useState<StepId>(1);
   const [purpose, setPurpose] = useState<PurposeOption | null>(null);
@@ -259,19 +266,27 @@ export function LensWizard({
   }, [purpose, indexRecommendation]);
 
   useEffect(() => {
-    if (open) {
+    if (open && !inline) {
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = "";
       };
     }
-  }, [open]);
+  }, [open, inline]);
 
   useEffect(() => {
     // "auto", not "smooth": smooth-scrolling a 1600px reset on every step
     // change is animation nobody asked for.
-    if (open) scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
-  }, [open, step]);
+    if (open && !inline) scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [open, inline, step]);
+
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (open && inline && previousStep.current !== step) {
+      scrollRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    previousStep.current = step;
+  }, [open, inline, step]);
 
   useEffect(() => {
     if (step !== LAST_STEP) setRequestSaved(false);
@@ -392,17 +407,19 @@ export function LensWizard({
     }
   })();
 
+  const Content = inline ? "div" : "main";
   return (
     // Tailwind v4's preflight dropped `cursor: pointer` on <button>, so every
     // card in the wizard was showing an arrow — a large part of why the option
     // and price cards did not read as clickable. Scoped to the wizard.
-    <div className="fixed inset-0 z-[60] flex flex-col bg-background [&_button:not(:disabled)]:cursor-pointer">
+    <div className={cn("flex min-w-0 flex-col bg-background [&_button:not(:disabled)]:cursor-pointer",
+      inline ? "overflow-hidden rounded-2xl border border-border" : "fixed inset-0 z-[60]")}>
       {/* Top stepper */}
-      <header className="sticky top-0 z-10 border-b border-border bg-background">
+      <header className={cn("z-10 border-b border-border bg-background", !inline && "sticky top-0")}>
         <div className="flex items-center gap-6 px-4 py-3 lg:px-8">
-          <div className="font-serif text-lg tracking-tight">
+          {!inline && <div className="font-serif text-lg tracking-tight">
             ОПТИКА<span className="text-brand">100%</span>
-          </div>
+          </div>}
           <nav className="hidden flex-1 items-center gap-1 overflow-x-auto md:flex">
             {STEPS.map((s) => {
               const done = step > s.id;
@@ -439,13 +456,13 @@ export function LensWizard({
               Шаг {step}/{LAST_STEP}
             </span>
           </div>
-          <button
+          {!inline && <button
             onClick={closeWizard}
             aria-label="Закрыть"
             className="rounded-full p-2 hover:bg-surface"
           >
             <X className="h-5 w-5" />
-          </button>
+          </button>}
         </div>
         <div className="flex items-center gap-2 px-4 pb-3 md:hidden">
           {step > 1 && (
@@ -465,17 +482,17 @@ export function LensWizard({
 
       {/* Body */}
       <div className="relative min-h-0 flex-1">
-        <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
+        <div ref={scrollRef} className={inline ? "scroll-mt-32" : "h-full overflow-y-auto overscroll-contain"}>
         <div className="mx-auto grid w-full max-w-[1400px] gap-8 px-4 pb-14 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:px-8 lg:py-10">
           {/* LEFT: frame preview */}
           <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-            <button
+            {!inline && <button
               onClick={closeWizard}
               className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
               {frame ? "Назад к оправе" : "Назад в каталог"}
-            </button>
+            </button>}
             <div className="rounded-2xl bg-surface p-6">
               {frame ? (
                 <>
@@ -513,7 +530,7 @@ export function LensWizard({
           </aside>
 
           {/* RIGHT: step content */}
-          <main className="min-w-0">
+          <Content className="min-w-0">
             {/* Expectation-setter, shown where expectations are formed (step 1)
                 and where they are acted on (step 7) — not on all seven steps in
                 the alert costume that made it read as an alarm. */}
@@ -714,6 +731,9 @@ export function LensWizard({
                 onRequestSaved={() => setRequestSaved(true)}
                 frame={frame}
                 selectedColor={selectedColor}
+                selectedOfferId={selectedOfferId}
+                city={city}
+                onBundleSaved={onClose}
                 purpose={purpose}
                 rxMode={rxMode}
                 od={od}
@@ -732,14 +752,14 @@ export function LensWizard({
                 indexRecommendation={indexRecommendation}
               />
             )}
-          </main>
+          </Content>
         </div>
         </div>
-        <ScrollHorizon scrollRef={scrollRef} />
+        {!inline && <ScrollHorizon scrollRef={scrollRef} />}
       </div>
 
       {/* Sticky footer */}
-      <footer className="sticky bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
+      <footer className={cn("z-10 border-t border-border bg-background", !inline && "sticky bottom-0 pb-[env(safe-area-inset-bottom)]")}>
         {blockedReason && (
           <div
             id="wizard-block-hint"
@@ -1875,6 +1895,9 @@ function StepResults({
   onRequestSaved,
   frame,
   selectedColor,
+  selectedOfferId,
+  city,
+  onBundleSaved,
   purpose,
   rxMode,
   od,
@@ -1897,6 +1920,9 @@ function StepResults({
   onRequestSaved: () => void;
   frame?: Product | null;
   selectedColor?: string;
+  selectedOfferId?: number;
+  city?: CityCode;
+  onBundleSaved: () => void;
   purpose: PurposeOption | null;
   rxMode: RxMode;
   od: Eye;
@@ -1917,6 +1943,7 @@ function StepResults({
   // The picked price card lives here, not in LensPriceCards, because it has to
   // reach requestDraft — the customer choosing «Премиум» is part of the request.
   const [chosenOffer, setChosenOffer] = useState<ChosenOffer | null>(null);
+  const saveFrameLensBundle = useCart((state) => state.saveFrameLensBundle);
   const formatSphericalEquivalent = (value: number) =>
     `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
 
@@ -1945,6 +1972,7 @@ function StepResults({
     frame: frame
       ? {
           id: frame.id,
+          offerId: selectedOfferId,
           slug: frame.slug,
           name: frame.name,
           brand: frame.brand,
@@ -1965,6 +1993,7 @@ function StepResults({
       coating: coatingTier?.title ?? "",
       brand: brand?.title ?? "",
       chosenOffer: chosenOffer ? formatChosenOffer(chosenOffer) : undefined,
+      chosenOfferId: chosenOffer?.keys.find((key) => key.startsWith("offer:"))?.slice("offer:".length),
     },
     prescription:
       rxMode === "has" && indexRecommendation
@@ -2023,6 +2052,23 @@ function StepResults({
     ["Выбранный вариант", chosenOffer ? formatChosenOffer(chosenOffer) : null],
   ];
 
+  const saveBundle = () => {
+    if (!requestDraft.frame?.id || !chosenOffer || !city) return;
+    const { frame, selection, prescription } = requestDraft;
+    const offerKey = chosenOffer.keys.find((key) => key.startsWith("offer:")) ?? chosenOffer.keys[0];
+    const id = JSON.stringify([
+      city, frame.id, frame.offerId, frame.color, offerKey, chosenOffer.supplier, chosenOffer.line,
+      selection.purpose, selection.rxMode, selection.finish, selection.thickness, selection.design, selection.coating,
+      prescription,
+    ]);
+    saveFrameLensBundle({
+      id,
+      draft: { ...requestDraft, frame },
+      lensUnitPrice: chosenOffer.priceRub,
+    });
+    onBundleSaved();
+  };
+
   return (
     <div>
       <StepHeader
@@ -2064,6 +2110,16 @@ function StepResults({
         thickness={thickness}
         brand={brand}
       />
+
+      {requestDraft.frame?.id && chosenOffer && city && (
+        <button
+          type="button"
+          onClick={saveBundle}
+          className="mt-5 min-h-11 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:opacity-90"
+        >
+          Добавить оправу и линзы в корзину
+        </button>
+      )}
 
       <p className="mt-8 border-t border-border pt-4 text-[13px] leading-relaxed text-muted-foreground">
         {indexRecommendation

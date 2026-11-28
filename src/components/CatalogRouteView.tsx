@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CatalogListing, type CatalogStateChange } from "@/components/CatalogListing";
+import { CatalogBreadcrumbs, CatalogCategoryNav } from "@/components/CatalogNavigation";
 import { CatalogSeoContent } from "@/components/CatalogSeoContent";
 import {
   ProgressiveCatalogGuide,
@@ -11,17 +12,14 @@ import {
   ContactLensCatalogFooter,
   ContactLensCatalogGuide,
   ContactLensCatalogIntro,
-  ContactLensCatalogNavigation,
+  ContactLensSubcategoryNav,
 } from "@/components/ContactLensCatalogSeo";
 import { LensLinesCatalog } from "@/components/LensLinesCatalog";
 import { LensSearch } from "@/components/LensSearch";
-import {
-  FrameLandingIntro,
-  FrameLandingFooter,
-  FrameLandingBreadcrumbs,
-} from "@/components/FrameCatalogLanding";
+import { FrameLandingIntro, FrameLandingFooter } from "@/components/FrameCatalogLanding";
 import { frameLanding, frameLandingTitle } from "@/lib/frame-landing";
-import { categoryForCatalogPath, catalogSectionTitle } from "@/data/categories";
+import { catalogHref, categoryForCatalogPath, catalogSectionTitle } from "@/data/categories";
+import { frameBreadcrumbs } from "@/data/frame-catalog-seo";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import {
   applyCatalogState,
@@ -46,6 +44,18 @@ interface CatalogRouteViewProps {
   onRetry: () => void;
   onStateChange: (next: CatalogStateChange) => void;
 }
+
+const catalogMessages = {
+  index_not_ready: {
+    title: "Каталог обновляется",
+    text: "Идёт обновление каталога — это занимает около минуты. Попробуйте обновить страницу.",
+  },
+  error: {
+    title: "Не удалось загрузить каталог",
+    text: "Проверьте соединение и попробуйте ещё раз.",
+  },
+  lens_lines: { title: "Раздел недоступен", text: "Попробуйте обновить страницу." },
+};
 
 function CatalogMessage({
   title,
@@ -84,6 +94,13 @@ export function CatalogRouteView({
   const setCity = useCityStore((state) => state.setCity);
   const pending = useRouterState({ select: (state) => state.status === "pending" });
   const [mounted, setMounted] = useState(false);
+  const normalizedSectionPath = sectionPath.replace(/^\/+|\/+$/g, "");
+  const landing = city === "spb" ? frameLanding(normalizedSectionPath) : undefined;
+  const listingFilters = useMemo(() => {
+    const filters = searchToFilters(search);
+    if (landing === "brand") delete filters.brand;
+    return filters;
+  }, [landing, search]);
 
   useEffect(() => setMounted(true), []);
   useEffect(() => setCity(city), [city, setCity]);
@@ -96,12 +113,25 @@ export function CatalogRouteView({
   }
 
   const config = catalogConfig[category];
-  const normalizedSectionPath = sectionPath.replace(/^\/+|\/+$/g, "");
   const isContactLensRoot = city === "spb" && normalizedSectionPath === "kontaktnye_linzy_";
   const isColoredContactLens =
     city === "spb" && normalizedSectionPath === "kontaktnye_linzy_/tsvetnye";
   const isLensRoot = normalizedSectionPath === "linzy_dlya_ochkov";
   const isProgressive = city === "spb" && normalizedSectionPath === PROGRESSIVE_SECTION;
+  const sectionTitle = catalogSectionTitle(sectionPath, config.title);
+  const categoryHref = catalogHref(category, city);
+  const crumbs = landing
+    ? frameBreadcrumbs(sectionPath).slice(1)
+    : normalizedSectionPath.includes("/")
+      ? [{ label: config.title, href: categoryHref }, { label: sectionTitle }]
+      : [{ label: sectionTitle }];
+  const navigation = (
+    <>
+      <CatalogBreadcrumbs city={city} items={crumbs} />
+      <CatalogCategoryNav city={city} category={category} />
+      {isContactLensRoot && <ContactLensSubcategoryNav />}
+    </>
+  );
 
   if (isLensRoot || isProgressive) {
     const appliedFilters = searchToFilters(search);
@@ -113,11 +143,10 @@ export function CatalogRouteView({
     return (
       <>
         <div className="w-full py-10" style={{ paddingLeft: "24px", paddingRight: "24px" }}>
+          {navigation}
           {isProgressive && <CatalogAdminActions sectionPath={normalizedSectionPath} city={city} />}
           <div className="mb-8">
-            <h1 className="font-serif text-4xl lg:text-5xl">
-              {catalogSectionTitle(sectionPath, config.title)}
-            </h1>
+            <h1 className="font-serif text-4xl lg:text-5xl">{sectionTitle}</h1>
             {isProgressive ? (
               <ProgressiveCatalogIntro />
             ) : (
@@ -177,38 +206,16 @@ export function CatalogRouteView({
     );
   }
 
-  if (result.state === "index_not_ready") {
+  if (result.state !== "ok") {
     return (
-      <CatalogMessage
-        title="Каталог обновляется"
-        text="Идёт обновление каталога — это занимает около минуты. Попробуйте обновить страницу."
-        onRetry={onRetry}
-      />
-    );
-  }
-  if (result.state === "error") {
-    return (
-      <CatalogMessage
-        title="Не удалось загрузить каталог"
-        text="Проверьте соединение и попробуйте ещё раз."
-        onRetry={onRetry}
-      />
-    );
-  }
-  if (result.state === "lens_lines") {
-    return (
-      <CatalogMessage
-        title="Раздел недоступен"
-        text="Попробуйте обновить страницу."
-        onRetry={onRetry}
-      />
+      <div className="w-full px-6 py-10">
+        {navigation}
+        <CatalogMessage {...catalogMessages[result.state]} onRetry={onRetry} />
+      </div>
     );
   }
 
   const supportsFacetFiltering = Object.keys(result.data.facets ?? {}).length > 0;
-  const landing = city === "spb" ? frameLanding(normalizedSectionPath) : undefined;
-  const appliedFilters = supportsFacetFiltering ? searchToFilters(search) : {};
-  if (landing === "brand") delete appliedFilters.brand;
   const landingData = result.landingData ?? result.data;
 
   return (
@@ -219,7 +226,7 @@ export function CatalogRouteView({
             ? frameLandingTitle(normalizedSectionPath)
             : isContactLensRoot
               ? "Контактные линзы в Санкт-Петербурге"
-              : catalogSectionTitle(sectionPath, config.title)
+              : sectionTitle
         }
         subtitle={
           isContactLensRoot || isColoredContactLens || landing ? undefined : config.subtitle
@@ -239,13 +246,7 @@ export function CatalogRouteView({
             />
           ) : undefined
         }
-        headerBeforeTitle={
-          landing ? (
-            <FrameLandingBreadcrumbs path={sectionPath} />
-          ) : isContactLensRoot ? (
-            <ContactLensCatalogNavigation />
-          ) : undefined
-        }
+        headerBeforeTitle={navigation}
         catalogId={
           isContactLensRoot || isColoredContactLens || landing ? "catalog-products" : undefined
         }
@@ -253,7 +254,7 @@ export function CatalogRouteView({
         facets={(config.facets ?? []).filter((facet) => landing !== "brand" || facet !== "brand")}
         facetFilteringEnabled={supportsFacetFiltering}
         categoryKey={category}
-        initialFilters={appliedFilters}
+        initialFilters={listingFilters}
         expandedFacet={search.expand}
         appliedSort={search.sort ?? "default"}
         appliedPriceMin={search.priceMin}

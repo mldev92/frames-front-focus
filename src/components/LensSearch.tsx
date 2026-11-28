@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Info, LoaderCircle, Search } from "lucide-react";
+import { ArrowRight, Info, LoaderCircle, Search } from "lucide-react";
 import {
   fetchLensSearch,
   type LensRecommendCard,
@@ -93,37 +93,40 @@ export function LensSearch({ initialQuery = "" }: { initialQuery?: string }) {
   const open = q.length >= MIN_QUERY;
 
   return (
-    <section className="mt-8 rounded-2xl bg-surface p-5 lg:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="font-serif text-xl">Поиск по базе линз</h2>
-        <span className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-          {result ? `более ${Math.floor(result.catalogueSize / 100) * 100} позиций` : "вся база подборщика"}
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Наберите название с упаковки или из рецепта — например, «Stellest», «Crizal Sapphire» или «цейс драйв».
-      </p>
-
-      <div className="relative mt-4">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Название линзы…"
-          aria-label="Поиск линз по названию"
-          className="w-full rounded-full border border-border bg-background py-3 pl-11 pr-4 text-sm focus:border-brand focus:outline-none"
-        />
-        {loading && (
-          <LoaderCircle className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-        )}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="text-muted-foreground">Не помните название?</span>
-        <Link to="/podbor-linz" className="font-medium text-brand hover:underline">
-          Подобрать линзы по параметрам →
-        </Link>
+    <div className="mt-8">
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="flex min-w-0 flex-col rounded-2xl bg-surface p-5 lg:p-6">
+          <h2 className="font-serif text-xl">Поиск по названию</h2>
+          <p className="mt-1 flex-1 text-sm text-muted-foreground">
+            Введите название с упаковки или из рецепта, например «Stellest» или «Crizal Sapphire».
+          </p>
+          <div className="relative mt-4">
+            <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Название линзы…"
+              aria-label="Поиск линз по названию"
+              className="w-full rounded-full border border-border bg-background py-3 pl-11 pr-10 text-sm focus:border-brand focus:outline-none"
+            />
+            {loading && (
+              <LoaderCircle aria-hidden className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+            )}
+          </div>
+        </section>
+        <section className="flex min-w-0 flex-col items-start rounded-2xl bg-surface p-5 lg:p-6">
+          <h2 className="font-serif text-xl">Подбор по параметрам</h2>
+          <p className="mt-1 flex-1 text-sm text-muted-foreground">
+            Не помните название? Укажите назначение очков и параметры линз, чтобы найти подходящие варианты.
+          </p>
+          <Link
+            to="/podbor-linz"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:px-5"
+          >
+            Подобрать линзы по параметрам <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
+          </Link>
+        </section>
       </div>
 
       {open && error && (
@@ -171,7 +174,7 @@ export function LensSearch({ initialQuery = "" }: { initialQuery?: string }) {
         onOpenChange={(open) => !open && setDetailOffer(null)}
       />
       <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} />
-    </section>
+    </div>
   );
 }
 

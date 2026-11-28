@@ -6,15 +6,17 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("homepage lens block shows only catalogue prices, no invented −10%", async () => {
   const home = await read("../src/routes/index.tsx");
+  const card = await read("../src/components/ProductCard.tsx");
   assert.doesNotMatch(home, /−10% на контактные линзы/);
   assert.doesNotMatch(home, /discountPercent: 10/);
   // цена карточки — цена товара, а не «цена минус процент акции»
-  assert.match(home, /formatPrice\(product\.price\)/);
+  assert.match(home, /<ProductCard product=\{product\} city=\{city\} compactLensPreview showPurchase/);
+  assert.match(card, /formatProductPrice\(product\.price\)/);
   assert.doesNotMatch(home, /strike \* \(1 - /);
 });
 
 test("news card: both cities use VK and Instagram with the Meta note, no Telegram or MAX", async () => {
-  const home = await read("../src/routes/index.tsx");
+  const home = await read("../src/components/layout/Footer.tsx");
   const contact = await read("../src/data/contact.ts");
   assert.doesNotMatch(home, /Читать в MAX/);
   assert.doesNotMatch(home, /Читать в Telegram/);

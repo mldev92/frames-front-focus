@@ -94,14 +94,20 @@ async function hydrateProductGalleries(
 function normalizeProduct(product: Product): Product {
   return {
     ...product,
-    images: product.images.map((image) => storefrontUploadUrl(image, BASE)),
-    colors: product.colors?.map((color) => ({
-      ...color,
-      // Bitrix directory entries use 70x70 UF_FILE icons as swatches, not product photos.
-      image: color.image?.includes("/upload/uf/")
-        ? undefined
-        : color.image ? storefrontUploadUrl(color.image, BASE) : undefined,
-    })),
+    images: Array.isArray(product.images)
+      ? product.images.filter((image) => typeof image === "string" && image.trim())
+        .map((image) => storefrontUploadUrl(image, BASE))
+      : [],
+    colors: Array.isArray(product.colors)
+      ? product.colors.filter((color) => color && typeof color.name === "string" && color.name.trim())
+        .map((color) => ({
+          ...color,
+          // Иконки справочника Bitrix не подходят для фотографии товара.
+          image: typeof color.image === "string" && !color.image.includes("/upload/uf/")
+            ? storefrontUploadUrl(color.image, BASE)
+            : undefined,
+        }))
+      : undefined,
   };
 }
 
@@ -161,13 +167,31 @@ export interface HomepageLensPromo {
 /** Ответ другого города (например, старый бэкенд без `city`) не показываем. */
 function productsMatchCity(products: Product[], city: "spb" | "nvk"): boolean {
   const prefix = city === "nvk" ? "/catalog_n/" : "/catalog_s/";
-  return products.every((product) => !product.canonicalPath || product.canonicalPath.startsWith(prefix));
+  return products.every((product) =>
+    !product.canonicalPath || (typeof product.canonicalPath === "string" && product.canonicalPath.startsWith(prefix)),
+  );
 }
 
 interface HomepageResponse {
   popularModels: Product[];
   contactLensProducts: Product[];
   lensPromo: HomepageLensPromo | null;
+}
+
+interface HomepageData extends HomepageResponse {
+  popularModelsUnavailable?: boolean;
+}
+
+function homepageProducts(products: unknown, category: Category, city: "spb" | "nvk"): Product[] {
+  if (!Array.isArray(products)) return [];
+  const unique = new Map<string, Product>();
+  for (const product of products as Array<Product | null>) {
+    if (!product || typeof product.slug !== "string" || !product.slug.trim()
+      || typeof product.name !== "string" || !product.name.trim() || product.category !== category
+      || !productsMatchCity([product], city) || unique.has(product.slug)) continue;
+    unique.set(product.slug, normalizeProduct(product));
+  }
+  return [...unique.values()];
 }
 
 export interface ProductQuery {
@@ -216,59 +240,33 @@ export async function getProducts(categoryOrSegment: string, q: ProductQuery = {
 export async function getHomepageData(
   city: "spb" | "nvk" = "spb",
   region: "spb" | "nvk" | "all" = city,
-): Promise<HomepageResponse> {
-  if (city === "nvk") {
-    // Списки Новокузнецка задаются в админке отдельно; без них или при сбое берём первые товары каталога.
-    if (BASE) {
-      try {
-        const data = await fetchJson<HomepageResponse>("homepage.php?city=nvk");
-        const popularModels = data.popularModels.map(normalizeProduct);
-        const contactLensProducts = data.contactLensProducts.map(normalizeProduct);
-        if (productsMatchCity([...popularModels, ...contactLensProducts], "nvk")) {
-          return { popularModels, contactLensProducts, lensPromo: null };
-        }
-      } catch (error) {
-        console.error("[bitrix] getHomepageData nvk:", error);
-      }
+): Promise<HomepageData> {
+  const endpoint = city === "nvk" ? "homepage.php?city=nvk"
+    : region === "all" ? "homepage.php?region=all" : "homepage.php";
+  let data: Partial<HomepageResponse> | undefined;
+  if (BASE) {
+    try {
+      data = await fetchJson<HomepageResponse>(endpoint);
+    } catch (error) {
+      console.error("[bitrix] getHomepageData:", error);
     }
-    const [popularModels, contactLensProducts] = await Promise.all([
-      getProducts("opravy", { limit: 8, city }),
-      getProducts("kontaktnye_linzy", { limit: 4, city }),
-    ]);
-    return { popularModels, contactLensProducts, lensPromo: null };
   }
-  if (!BASE && ALLOW_FIXTURES) {
-    const [popularModels, contactLensProducts] = await Promise.all([
-      getProducts("opravy", { limit: 8 }),
-      getProducts("kontaktnye_linzy_", { limit: 4 }),
-    ]);
-    return {
-      popularModels: popularModels.slice(0, 8),
-      contactLensProducts: contactLensProducts.slice(0, 4),
-      lensPromo: null,
-    };
-  }
-  if (!BASE) throw new Error("VITE_BITRIX_API is required");
 
-  try {
-    const data = await fetchJson<HomepageResponse>(region === "all" ? "homepage.php?region=all" : "homepage.php");
-    return {
-      popularModels: data.popularModels.map(normalizeProduct),
-      contactLensProducts: data.contactLensProducts.map(normalizeProduct),
-      lensPromo: data.lensPromo,
-    };
-  } catch (error) {
-    console.error("[bitrix] getHomepageData:", error);
-    const [popularModels, contactLensProducts] = await Promise.all([
-      getProducts("opravy", { limit: 8 }),
-      getProducts("kontaktnye_linzy_", { limit: 4 }),
-    ]);
-    return {
-      popularModels: popularModels.slice(0, 8),
-      contactLensProducts: contactLensProducts.slice(0, 4),
-      lensPromo: null,
-    };
-  }
+  const popularModels = homepageProducts(data?.popularModels, "opravy", city);
+  const contactLensProducts = homepageProducts(data?.contactLensProducts, "kontaktnye-linzy", city);
+  const validList = (input: unknown, products: Product[]) =>
+    Array.isArray(input) && (input.length === 0 || products.length > 0);
+  const [frames, lenses] = await Promise.allSettled([
+    validList(data?.popularModels, popularModels) ? popularModels : getProducts("opravy", { limit: 8, city }),
+    validList(data?.contactLensProducts, contactLensProducts) ? contactLensProducts
+      : getProducts(city === "nvk" ? "kontaktnye_linzy" : "kontaktnye_linzy_", { limit: 4, city }),
+  ]);
+  return {
+    popularModels: frames.status === "fulfilled" ? frames.value.slice(0, 8) : [],
+    contactLensProducts: lenses.status === "fulfilled" ? lenses.value.slice(0, 4) : [],
+    lensPromo: city === "nvk" ? null : data?.lensPromo ?? null,
+    popularModelsUnavailable: frames.status === "rejected",
+  };
 }
 
 /**
@@ -385,6 +383,17 @@ export async function getRelated(
   return list.filter((p) => p.slug !== excludeSlug).slice(0, limit);
 }
 
+export async function getAssociatedAccessories(
+  source: { slug: string; city: "spb" | "nvk"; section: string },
+  signal: AbortSignal,
+): Promise<Product[]> {
+  if (!BASE) return [];
+  const params = new URLSearchParams({ ...source, accessories: "1" });
+  const data = await fetchJson<{ accessories?: Product[] }>(`product.php?${params}`, signal);
+  const products = (data.accessories ?? []).map(normalizeProduct);
+  return productsMatchCity(products, source.city) ? products : [];
+}
+
 // ---------------------------------------------------------------------------
 // v2 server-driven catalog (A2) — one paged, faceted request per catalog view.
 // Backed by the full-catalog index on prod (?v2=1&facets=1): honest totals
@@ -432,14 +441,21 @@ export class IndexNotReadyError extends Error {
   constructor() { super("catalog index not ready"); this.name = "IndexNotReadyError"; }
 }
 
+export async function getCatalogSectionPaths(city: "spb" | "nvk", signal?: AbortSignal): Promise<Set<string>> {
+  const data = await fetchJson<{ city: string; sections: Array<{ path: string }> }>(
+    `catalog_sections.php?city=${city}`, signal,
+  );
+  if (data.city !== city || !data.sections?.length) throw new Error(`Invalid catalog sections for ${city}`);
+  return new Set(data.sections.map(({ path }) => path));
+}
+
 // Нулевой остаток не отличает существующий раздел от неизвестного URL.
 export async function isKnownCatalogSection(sectionPath: string, city: "spb" | "nvk"): Promise<boolean> {
-  const data = await fetchJson<{ city: string; sections: Array<{ path: string }> }>(`catalog_sections.php?city=${city}`);
-  if (data.city !== city || !data.sections?.length) throw new Error(`Invalid catalog sections for ${city}`);
+  const paths = await getCatalogSectionPaths(city);
   const section = sectionPath.replace(/^\/+|\/+$/g, "");
   const prefix = city === "nvk" ? "catalog_n" : "catalog_s";
-  return data.sections.some(({ path }) => path === `/${prefix}/${section}/`
-    || (!section.includes("/") && path.endsWith(`/${section}/`)));
+  return paths.has(`/${prefix}/${section}/`)
+    || (!section.includes("/") && [...paths].some((path) => path.endsWith(`/${section}/`)));
 }
 
 /**

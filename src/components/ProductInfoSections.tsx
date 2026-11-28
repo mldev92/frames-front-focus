@@ -1,6 +1,5 @@
 import { ArrowRight, Check } from "lucide-react";
 import type { Product } from "@/data/types";
-import { formatPrice } from "@/lib/store/cart";
 import { getProductDisplayBrand } from "@/lib/product";
 import { PrescriptionInput } from "@/components/PrescriptionInput";
 import type { Prescription } from "@/lib/store/cart";
@@ -13,15 +12,6 @@ import {
 } from "@/components/ui/accordion";
 import { serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
-
-const BASE_INCLUDED_FEATURES = [
-  "Однодневная сборка в салоне",
-  "Бесплатная подгонка по лицу",
-  "Возврат и обмен в течение 14 дней",
-  "Гарантия лучшей цены",
-];
-
-const OPTIONAL_CASE_AND_CLOTH_FEATURE = "Жёсткий футляр и салфетка из микрофибры";
 
 const MEASUREMENTS = [
   {
@@ -65,15 +55,7 @@ export function ProductInfoSections({
 }: ProductInfoSectionsProps) {
   const city = useCityStore((state) => state.city);
   const brand = getProductDisplayBrand(product);
-  const showFrameValueCard = product.category === "opravy";
-  const includesCaseAndCloth = product.includesCaseCloth === true;
-  const includedFeatures = includesCaseAndCloth
-    ? [
-        ...BASE_INCLUDED_FEATURES.slice(0, 2),
-        OPTIONAL_CASE_AND_CLOTH_FEATURE,
-        ...BASE_INCLUDED_FEATURES.slice(2),
-      ]
-    : BASE_INCLUDED_FEATURES;
+  const includesCaseAndCloth = product.category === "opravy" && product.includesCaseCloth === true;
   const isContactLens = product.category === "kontaktnye-linzy";
   const isLensProduct = isContactLens || product.category === "linzy-dlya-ochkov";
   const usesDetailedContent = isLensProduct || product.category === "aksessuary";
@@ -98,26 +80,15 @@ export function ProductInfoSections({
 
   return (
     <div className="mt-14 flex flex-col gap-14">
-      {showFrameValueCard && (
+      {includesCaseAndCloth && (
         <Reveal>
           <section className="rounded-2xl border border-border/70 bg-cream px-5 py-7 sm:px-8">
-            <SectionHeading
-              title={`Что входит за ${formatPrice(product.price)}`}
-              note="Всё уже включено в цену оправы"
-            />
-            <div className="grid sm:grid-cols-2 sm:gap-x-10">
-              {includedFeatures.map((feature, index) => (
-                <Reveal
-                  key={feature}
-                  delay={index * 60}
-                  className="flex items-center gap-3 border-b border-border/70 py-3 text-sm last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0"
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-                    <Check className="product-included-check h-3.5 w-3.5" />
-                  </span>
-                  <span>{feature}</span>
-                </Reveal>
-              ))}
+            <SectionHeading title="Комплектация" />
+            <div className="flex items-center gap-3 text-sm">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <Check aria-hidden="true" className="product-included-check h-3.5 w-3.5" />
+              </span>
+              <span>Жёсткий футляр и салфетка из микрофибры</span>
             </div>
           </section>
         </Reveal>
@@ -209,8 +180,8 @@ export function ProductInfoSections({
             <AccordionContent className="max-w-2xl pb-6 text-muted-foreground">
               <p>
                 {isContactLens
-                  ? "Не уверены в параметрах? Запишитесь на подбор контактных линз в любом из наших салонов. Оптики помогут определить подходящие параметры и режим ношения."
-                  : "Не уверены в размере? Запишитесь на бесплатный подбор в любом из наших салонов. Оптики помогут с выбором формы и посадкой."}
+                  ? "Не уверены в параметрах? На подборе контактных линз специалисты помогут определить подходящие параметры и режим ношения."
+                  : "Не уверены в размере? На подборе очков специалисты помогут с выбором формы и посадкой оправы."}
               </p>
               <a
                 href={isContactLens ? serviceHref("diagnostika", city) : "/podbor-ochkov/"}
@@ -219,28 +190,6 @@ export function ProductInfoSections({
                 {isContactLens ? "Подробнее о подборе линз" : "Подробнее о подборе"}
                 <ArrowRight className="h-4 w-4" />
               </a>
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="delivery">
-            <AccordionTrigger className="py-5 text-base hover:text-brand hover:no-underline">
-              Доставка и возврат
-            </AccordionTrigger>
-            <AccordionContent className="pb-6 text-muted-foreground">
-              <ul className="space-y-2">
-                <li>
-                  {city === "nvk"
-                    ? "Доставка по Новокузнецку — сроки рассчитываются при оформлении"
-                    : "Доставка по Санкт-Петербургу от 1 дня"}
-                </li>
-                <li>Самовывоз из салонов бесплатно</li>
-                <li>Оплата картой, наличными или через СБП</li>
-                <li>
-                  {isContactLens
-                    ? "Контактные линзы не подлежат возврату и обмену."
-                    : "Возврат и обмен в течение 14 дней"}
-                </li>
-              </ul>
             </AccordionContent>
           </AccordionItem>
 

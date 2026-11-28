@@ -37,7 +37,15 @@ export function regionalLocationHref(
     const currentCity = location.pathname.startsWith("/catalog_n/") ? "nvk" : "spb";
     if (currentCity === city) return `${location.pathname}${location.search}${location.hash}`;
     const category = categoryForCatalogPath(location.pathname);
-    if (category) return catalogHref(category, city);
+    if (category) {
+      const target = catalogHref(category, city);
+      if (category === "opravy" && location.pathname.replace(/\/?$/, "/") === catalogHref(category, currentCity)) {
+        // Процент скидки применим к каталогу оправ обоих городов.
+        const discount = new URLSearchParams(location.search).get("discount");
+        if (discount) return `${target}?${new URLSearchParams({ discount })}`;
+      }
+      return target;
+    }
   }
   const pathname = regionalSiteHref(location.pathname, city);
   return `${pathname}${location.search}${location.hash}`;

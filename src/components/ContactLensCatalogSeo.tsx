@@ -35,28 +35,19 @@ export function ContactLensCatalogIntro({
   );
 }
 
-export function ContactLensCatalogNavigation() {
+export function ContactLensSubcategoryNav() {
   return (
-    <div className="mb-7 space-y-4">
-      <nav aria-label="Хлебные крошки">
-        <ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-          <li><a href="/" className="transition-colors hover:text-foreground">Главная</a></li>
-          <li className="flex items-center gap-1"><ChevronRight aria-hidden className="h-3.5 w-3.5 text-border" /><span>Каталог</span></li>
-          <li className="flex items-center gap-1"><ChevronRight aria-hidden className="h-3.5 w-3.5 text-border" /><span aria-current="page" className="text-foreground">Контактные линзы</span></li>
-        </ol>
-      </nav>
-      <nav aria-label="Категории контактных линз" className="-mx-1 overflow-x-auto px-1 pb-1">
-        <ul className="flex min-w-max gap-2">
-          {contactLensSubcategories.map((item) => (
-            <li key={item.href}>
-              <a href={item.href} className="inline-flex rounded-full border border-border bg-card px-4 py-2 text-sm transition-colors hover:border-brand/50 hover:text-brand">
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
+    <nav aria-label="Категории контактных линз" className="-mx-1 mb-7 overflow-x-auto px-1 pb-1">
+      <ul className="flex min-w-max gap-2">
+        {contactLensSubcategories.map((item) => (
+          <li key={item.href}>
+            <a href={item.href} className="inline-flex rounded-full border border-border bg-card px-4 py-2 text-sm transition-colors hover:border-brand/50 hover:text-brand">
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
