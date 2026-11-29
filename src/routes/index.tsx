@@ -971,12 +971,18 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
 }
 
 function MainV2PromoBlock() {
+  const city = useCityStore((state) => state.city);
+  const regionalPromotions = promotions.filter((promo) =>
+    (!promo.location || promo.location === city) && !isLegacyEyewearOffer(promo.title));
+
   return (
     <>
       <h2 id="home-promotions-title" className="mb-4 font-serif text-2xl lg:text-3xl">
         Специальные предложения
       </h2>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+      <div className={regionalPromotions.length
+        ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]"
+        : "max-w-xl"}>
         <article id={EYEWEAR_PROMO.id} className="scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-cream">
           <img src="/main_banner_v2.webp" alt="" loading="lazy" className="aspect-[2/1] w-full object-cover object-right" />
           <div className="p-4 sm:p-5">
@@ -991,8 +997,8 @@ function MainV2PromoBlock() {
             </a>
           </div>
         </article>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {promotions.filter((promo) => !isLegacyEyewearOffer(promo.title)).map((promo) => (
+        {regionalPromotions.length > 0 && <div className="grid gap-3 sm:grid-cols-2">
+          {regionalPromotions.map((promo) => (
             <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
               <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
               <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
@@ -1003,7 +1009,7 @@ function MainV2PromoBlock() {
               </span>
             </a>
           ))}
-        </div>
+        </div>}
       </div>
     </>
   );

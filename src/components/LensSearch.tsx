@@ -96,7 +96,7 @@ export function LensSearch({ initialQuery = "" }: { initialQuery?: string }) {
     <div className="mt-8">
       <div className="grid gap-4 md:grid-cols-2">
         <section className="flex min-w-0 flex-col rounded-2xl bg-surface p-5 lg:p-6">
-          <h2 className="font-serif text-xl">Поиск по названию</h2>
+          <h2 className="font-serif text-xl">Поиск по базе линз</h2>
           <p className="mt-1 flex-1 text-sm text-muted-foreground">
             Введите название с упаковки или из рецепта, например «Stellest» или «Crizal Sapphire».
           </p>
@@ -116,9 +116,9 @@ export function LensSearch({ initialQuery = "" }: { initialQuery?: string }) {
           </div>
         </section>
         <section className="flex min-w-0 flex-col items-start rounded-2xl bg-surface p-5 lg:p-6">
-          <h2 className="font-serif text-xl">Подбор по параметрам</h2>
+          <h2 className="font-serif text-xl">Не помните название?</h2>
           <p className="mt-1 flex-1 text-sm text-muted-foreground">
-            Не помните название? Укажите назначение очков и параметры линз, чтобы найти подходящие варианты.
+            Укажите назначение очков и параметры линз, чтобы найти подходящие варианты.
           </p>
           <Link
             to="/podbor-linz"

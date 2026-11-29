@@ -216,7 +216,7 @@ export function CatalogRouteView({
   }
 
   const supportsFacetFiltering = Object.keys(result.data.facets ?? {}).length > 0;
-  const landingData = result.landingData ?? result.data;
+  const landingData = result.landingData;
 
   return (
     <>

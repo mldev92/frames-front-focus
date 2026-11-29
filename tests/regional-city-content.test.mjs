@@ -56,15 +56,16 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   assert.match(header, /cityCode !== "nvk" \|\| item\.mega\?\.kind !== "glasses"/);
   assert.match(header, /cityCode !== "nvk" && \(/);
   assert.match(header, /href=\{regionalHref\("\/#promotions"\)\}/);
-  // Акции одинаковые во всех регионах: та же лента в шапке, «Все Акции» ведёт к тому же блоку.
+  // «Все Акции» ведёт к общему блоку, предложения отбираются по региону.
   const routing = await read("../src/lib/city-routing.ts");
   const homepageRoute = await read("../src/routes/index.tsx");
   assert.doesNotMatch(header, /NVK_PROMOS/);
-  assert.match(header, /const cityPromos = content\.header_promos\.links\s*\.filter\(\(\[title\]\) => !isLegacyEyewearOffer\(title\)\)/);
+  assert.match(header, /\.filter\(\(\[title, href\]\) => !isLegacyEyewearOffer\(title\) && \(cityCode === "spb" \|\| !isSpbHeaderOffer\(title, href\)\)\)/);
   assert.match(header, /\[MISIGHT_PROMO\.headerTitle, MISIGHT_PROMO\.productHref\]/);
   assert.match(header, /href=\{currentPromo\[1\]\}/);
   assert.doesNotMatch(routing, /"\/#promotions"/);
   const promoBlock = homepageRoute.slice(homepageRoute.indexOf("function MainV2PromoBlock"));
+  assert.match(promoBlock, /!promo\.location \|\| promo\.location === city/);
   assert.doesNotMatch(promoBlock.slice(0, promoBlock.indexOf("return (")), /return null/);
   assert.match(megaMenu, /city === "spb" \? contactGuide : novokuznetskSalons/);
   assert.match(megaMenu, /label: "Салоны в Новокузнецке", href: "\/contacts\/"/);

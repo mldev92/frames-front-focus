@@ -1,3 +1,5 @@
+import type { CityCode } from "@/lib/store/city";
+
 export type PromoVisual = "brand" | "cream" | "dark" | "neutral";
 
 export interface Promotion {
@@ -12,7 +14,7 @@ export interface Promotion {
   href: string;
   ctaLabel?: string;
   expiresAt?: Date;
-  location?: string;
+  location?: CityCode;
 }
 
 export interface PromoBannerData {
@@ -65,6 +67,16 @@ export function isLegacyEyewearOffer(title: string): boolean {
 
 export function isMisightOffer(title: string, href: string): boolean {
   return /mi[\s-]*sight/i.test(`${title} ${href}`);
+}
+
+export function isSpbHeaderOffer(title: string, href: string): boolean {
+  if (isMisightOffer(title, href) || /санкт[\s‑–-]+петербург|(?:^|[^\p{L}])спб(?!\p{L})/iu.test(title)) return true;
+  try {
+    const { pathname } = new URL(href, "https://optika100.com");
+    return pathname.startsWith("/catalog_s/") || pathname.replace(/\/$/, "") === "/stellest-katalog-s-linzami";
+  } catch {
+    return false;
+  }
 }
 
 export function matchesMisightHomepagePromo(

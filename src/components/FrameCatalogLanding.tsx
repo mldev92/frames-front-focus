@@ -16,22 +16,24 @@ import {
 type Props = {
   path: string;
   kind: NonNullable<ReturnType<typeof frameLanding>>;
-  data: CatalogPage;
+  data?: CatalogPage;
 };
 const womenHref = `/catalog_s/${WOMENS_FRAMES_PATH}/`;
 const linkClass = "text-brand underline-offset-4 hover:underline";
 
 export function FrameLandingIntro({ path, kind, data }: Props) {
-  const price = framePriceRange(data);
+  const price = data && framePriceRange(data);
   const brand = frameBrandForPath(path);
   const category = frameCategoryForPath(path);
   return (
     <div className="mb-10 max-w-3xl space-y-5">
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs uppercase tracking-widest text-muted-foreground">
-        <span>{data.total.toLocaleString("ru-RU")} позиций в каталоге</span>
-        {kind === "women" && <span>{frameFacetEntries(data, "brand").length} брендов</span>}
-        {price && <span>{price}</span>}
-      </div>
+      {data && (
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs uppercase tracking-widest text-muted-foreground">
+          <span>{data.total.toLocaleString("ru-RU")} позиций в каталоге</span>
+          {kind === "women" && <span>{frameFacetEntries(data, "brand").length} брендов</span>}
+          {price && <span>{price}</span>}
+        </div>
+      )}
       <p className="text-base leading-7 text-foreground/80">
         {kind === "women"
           ? "Сравните формы, материалы и размеры. Примерьте оправу на Кирочной, 17 в Санкт-Петербурге и подберите линзы по рецепту."
@@ -109,7 +111,7 @@ function BrandDirectory({ path, data }: { path: string; data: CatalogPage }) {
 
 export function FrameLandingFooter({ path, kind, data }: Props) {
   const contact = useStorefrontContact("spb");
-  const price = framePriceRange(data);
+  const price = data && framePriceRange(data);
   const brand = frameBrandForPath(path);
   const category = frameCategoryForPath(path);
   const catalogHref = `/catalog_s/${path}/`;
@@ -161,7 +163,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
   if (brand) faq.unshift({ q: brand.question, a: brand.answer });
   return (
     <div className="mx-auto max-w-7xl space-y-12 px-6 py-12 lg:px-8">
-      {kind !== "brand" && <BrandDirectory path={path} data={data} />}
+      {kind !== "brand" && data && <BrandDirectory path={path} data={data} />}
       <section className="max-w-4xl space-y-5 text-[15px] leading-7 [&_a:hover]:underline">
         <h2 className="font-serif text-3xl">
           {kind === "women"
@@ -178,7 +180,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
             <p key={paragraph}>{paragraph}</p>
           ))
         )}
-        {brand && (
+        {brand && data && (
           <div className="grid gap-6 sm:grid-cols-2">
             {[
               { facet: brand.facet, title: brand.facetTitle },
@@ -216,7 +218,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
           всей конструкции. При чувствительности к металлам уточните состав сплава, покрытие и
           материал деталей, соприкасающихся с кожей.
         </p>
-        {kind !== "brand" && (
+        {kind !== "brand" && data && (
           <div className="grid gap-6 sm:grid-cols-2">
             {(["shape", "material"] as const).map((facet) => (
               <div key={facet}>
