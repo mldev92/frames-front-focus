@@ -19,6 +19,9 @@ import stellestCss from "@/content/stellest-katalog-s-linzami.css?raw";
 import stellestHtml from "@/content/stellest-katalog-s-linzami.html?raw";
 
 const [stellestIntro, stellestDetails] = stellestHtml.split("<!-- STELLEST_CATALOG -->");
+// Стабильные объекты сохраняют узлы с обработчиками, наблюдателями и порталом при повторном рендере.
+const stellestIntroHtml = { __html: stellestIntro };
+const stellestDetailsHtml = { __html: stellestDetails };
 const myopiaContactSkus = new Set(contactMyopiaModels.map((model) => model.catalogSlug));
 const prevenciaOffers = [
   { line: "AS Stellest Airwear", slug: "as_stellest_crizal_prevencia" },
@@ -244,7 +247,7 @@ function StellestCatalogPage() {
     <>
       <style>{stellestCss}</style>
       <div ref={rootRef} className="stellest-page">
-        <div className="contents" dangerouslySetInnerHTML={{ __html: stellestIntro }} />
+        <div className="contents" dangerouslySetInnerHTML={stellestIntroHtml} />
         <section className="section section-cream" id="stellest-offers">
           <div className="container">
             <div className="section-head">
@@ -259,7 +262,7 @@ function StellestCatalogPage() {
             />
           </div>
         </section>
-        <div className="contents" dangerouslySetInnerHTML={{ __html: stellestDetails }} />
+        <div className="contents" dangerouslySetInnerHTML={stellestDetailsHtml} />
       </div>
       {liveLensTarget && myopiaContactLenses.length > 0 && createPortal(
         <StellestContactLenses products={myopiaContactLenses} />,
