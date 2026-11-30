@@ -20,6 +20,15 @@ import stellestHtml from "@/content/stellest-katalog-s-linzami.html?raw";
 
 const [stellestIntro, stellestDetails] = stellestHtml.split("<!-- STELLEST_CATALOG -->");
 const myopiaContactSkus = new Set(contactMyopiaModels.map((model) => model.catalogSlug));
+const stellestOfferOrder = [
+  "AS Stellest Airwear Crizal Rock",
+  "AS Stellest Airwear Crizal Prevencia",
+  "AS Stellest Airwear Plano Crizal Prevencia",
+  "AS Stellest 2.0 Airwear Crizal Rock",
+  "AS Stellest 2.0 Airwear Crizal Prevencia",
+  "AS Stellest Airwear Tint Crizal Sun Xprotect",
+  "AS Stellest 2.0 Airwear Tint Crizal Sun Xprotect",
+];
 const prevenciaOffers = [
   { line: "AS Stellest Airwear", slug: "as_stellest_crizal_prevencia" },
   { line: "AS Stellest 2.0 Airwear", slug: "as_stellest_2_0_crizal_prevencia" },
@@ -32,18 +41,20 @@ function prevenciaOption(offer: LensRecommendCard) {
     : undefined;
 }
 
-function prevenciaRank(offer: LensRecommendCard): number {
-  const option = prevenciaOption(offer);
-  return option ? prevenciaOffers.indexOf(option) : prevenciaOffers.length;
+function sortStellestOffers(offers: LensRecommendCard[]) {
+  const rank = (offer: LensRecommendCard) => {
+    const index = stellestOfferOrder.indexOf(`${offer.line} ${offer.coating}`);
+    return index === -1 ? stellestOfferOrder.length : index;
+  };
+
+  return [...offers].sort((a, b) => rank(a) - rank(b)
+    || (a.priceRub ?? Infinity) - (b.priceRub ?? Infinity)
+    || a.line.localeCompare(b.line, "ru"));
 }
 
 async function loadStellestOffers(city: CityCode, signal?: AbortSignal) {
   const { matches } = await fetchLensSearch("Stellest", { city, limit: 100 }, signal);
-  return matches
-    .filter((offer) => offer.line.toLowerCase().includes("stellest"))
-    .sort((a, b) => prevenciaRank(a) - prevenciaRank(b)
-      || (a.priceRub ?? Infinity) - (b.priceRub ?? Infinity)
-      || a.line.localeCompare(b.line, "ru"));
+  return matches.filter((offer) => offer.line.toLowerCase().includes("stellest"));
 }
 
 const stellestTitle = "Линзы Essilor Stellest для детей в СПб — цены и подбор · ОПТИКА 100%";
@@ -311,8 +322,8 @@ function StellestLensCatalog({
   const { data: offers, isError } = useQuery({
     queryKey: ["stellest-spectacle-lenses", city],
     queryFn: ({ signal }) => loadStellestOffers(city, signal),
-    initialData: () => initialOffers && [...initialOffers]
-      .sort((a, b) => prevenciaRank(a) - prevenciaRank(b)),
+    initialData: initialOffers,
+    select: sortStellestOffers,
   });
 
   if (isError && !offers) return <p className="text-center">Каталог временно недоступен. Уточните варианты в салоне.</p>;
