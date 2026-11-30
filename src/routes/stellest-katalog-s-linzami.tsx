@@ -49,6 +49,27 @@ async function loadStellestOffers(city: CityCode, signal?: AbortSignal) {
       || a.line.localeCompare(b.line, "ru"));
 }
 
+const stellestOfferOrder = [
+  "AS Stellest Airwear Crizal Rock",
+  "AS Stellest Airwear Crizal Prevencia",
+  "AS Stellest Airwear Plano Crizal Prevencia",
+  "AS Stellest 2.0 Airwear Crizal Rock",
+  "AS Stellest 2.0 Airwear Crizal Prevencia",
+  "AS Stellest Airwear Tint Crizal Sun Xprotect",
+  "AS Stellest 2.0 Airwear Tint Crizal Sun Xprotect",
+];
+
+function sortStellestOffers(offers: LensRecommendCard[]) {
+  const rank = (offer: LensRecommendCard) => {
+    const index = stellestOfferOrder.indexOf(`${offer.line} ${offer.coating}`);
+    return index === -1 ? stellestOfferOrder.length : index;
+  };
+
+  return [...offers].sort((a, b) => rank(a) - rank(b)
+    || (a.priceRub ?? Infinity) - (b.priceRub ?? Infinity)
+    || a.line.localeCompare(b.line, "ru"));
+}
+
 const stellestTitle = "Линзы Essilor Stellest для детей в СПб — цены и подбор · ОПТИКА 100%";
 const stellestDescription =
   "Подбор очковых линз Essilor Stellest в Санкт-Петербурге, на Кирочной, 17. Модели, покрытия, цены, технология H.A.L.T. и запись на диагностику.";
@@ -322,8 +343,8 @@ function StellestLensCatalog({
   const { data: offers, isError } = useQuery({
     queryKey: ["stellest-spectacle-lenses", city],
     queryFn: ({ signal }) => loadStellestOffers(city, signal),
-    initialData: () => initialOffers && [...initialOffers]
-      .sort((a, b) => prevenciaRank(a) - prevenciaRank(b)),
+    initialData: initialOffers,
+    select: sortStellestOffers,
   });
 
   if (isError && !offers) return <p className="text-center">Каталог временно недоступен. Уточните варианты в салоне.</p>;
