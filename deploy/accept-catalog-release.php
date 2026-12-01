@@ -45,6 +45,21 @@ try {
         [$targetStatus] = $request(parse_url($location, PHP_URL_PATH));
         if ($targetStatus !== 200) throw new RuntimeException('Exact redirect target failed: '.$location);
     }
+    if (($manifest['codeOnly']['seoRouting'] ?? false) === true) {
+        $probes = [
+            '/o-nas' => '/o-nas/',
+            '/uslugi/diagnostika' => '/uslugi/diagnostika/',
+            '/payment' => '/payment/',
+            '/catalog_n/multifokalnye/' => '/catalog_n/kontaktnye_linzy/multifokalnye/',
+        ];
+        foreach ($probes as $source => $target) {
+            $query = '?cutover_probe=1';
+            [$status, , $redirect] = $request($source.$query);
+            if ($status !== 301 || $redirect !== 'https://optika100.com'.$target.$query) {
+                throw new RuntimeException('SEO redirect failed: '.$source);
+            }
+        }
+    }
     // Контроль источника после HTTP-проверок исключает публикацию устаревшего снимка.
     if ($toolbarOnly) {
         $asset = $manifest['adminToolbar']['asset'] ?? '';

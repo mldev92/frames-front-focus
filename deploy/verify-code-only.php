@@ -78,6 +78,18 @@ $pages = $binding['standalonePaths'] ?? [];
 if (!is_array($pages) || !array_is_list($pages)) throw new RuntimeException('Invalid standalone page list');
 $parentRoutes = $routes($parent['files']);
 $newRoutes = $parentRoutes;
+$multifocalSource = '/catalog_n/multifokalnye/';
+$multifocalTarget = '/catalog_n/kontaktnye_linzy/multifokalnye/';
+$seoRouting = ($binding['seoRouting'] ?? false) === true;
+if ($seoRouting) {
+    $sourceFile = ltrim($multifocalSource, '/').'index.html';
+    $targetFile = ltrim($multifocalTarget, '/').'index.html';
+    if (!in_array($sourceFile, $parentRoutes, true) || !in_array($targetFile, $parentRoutes, true)
+        || in_array($multifocalSource, $parent['retiredPaths'], true)) {
+        throw new RuntimeException('Published multifocal routes changed');
+    }
+    $newRoutes = array_values(array_diff($newRoutes, [$sourceFile]));
+}
 foreach ($pages as $path) {
     if (!is_string($path) || !preg_match('~^/(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/)+$~D', $path)
         || preg_match('~^/(api|assets|auth|basket|bitrix|catalog|checkout|local|o100|order|payment|personal|robots|sale|search|sitemap|upload|verification)(?:-|/)~', $path)
@@ -94,17 +106,29 @@ foreach ($pages as $path) {
     $newRoutes[] = $file;
 }
 sort($newRoutes, SORT_STRING);
-if ($routes($manifest['files']) !== $newRoutes || $manifest['routeCount'] !== $parent['routeCount'] + count($pages)
-    || $manifest['acceptancePaths'] !== array_merge($parent['acceptancePaths'], $pages)) {
-    throw new RuntimeException('Changed published routes outside standalone page additions');
+$acceptancePaths = $seoRouting
+    ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
+    : $parent['acceptancePaths'];
+if ($routes($manifest['files']) !== $newRoutes
+    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) - (int) $seoRouting
+    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages)) {
+    throw new RuntimeException('Changed published routes outside the reviewed update');
 }
 $sitemapHash = $parent['files']['sitemap.xml'];
 $sitemapPaths = array_merge($pages, $additionalCatalogPaths);
-if ($sitemapPaths) {
+if ($sitemapPaths || $seoRouting) {
     $entries = '';
     $sitemap = file_get_contents($current.'/sitemap.xml');
+    if (hash('sha256', $sitemap) !== $sitemapHash) throw new RuntimeException('Invalid published sitemap');
+    if ($seoRouting) {
+        $entry = '  <url><loc>https://optika100.com'.$multifocalSource."</loc></url>\n";
+        $sitemap = str_replace($entry, '', $sitemap, $count);
+        if ($count !== 1 || !str_contains($sitemap, '<loc>https://optika100.com'.$multifocalTarget.'</loc>')) {
+            throw new RuntimeException('Unexpected multifocal sitemap entries');
+        }
+    }
     $end = strpos($sitemap, '</urlset>');
-    if (hash('sha256', $sitemap) !== $sitemapHash || $end === false || !preg_match('~^</urlset>\s*$~D', substr($sitemap, $end))) {
+    if ($end === false || !preg_match('~^</urlset>\s*$~D', substr($sitemap, $end))) {
         throw new RuntimeException('Invalid published sitemap');
     }
     foreach ($sitemapPaths as $path) {

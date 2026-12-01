@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
+import { NovokuznetskCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { ProductCard } from "@/components/ProductCard";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
@@ -457,6 +458,7 @@ function MainV2Page() {
             </Reveal>
           </div>
 
+          <NovokuznetskCatalogNav className="mt-6" />
         </div>
       </section>
 
