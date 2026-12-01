@@ -3,6 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CatalogListing, type CatalogStateChange } from "@/components/CatalogListing";
 import { CatalogBreadcrumbs, CatalogCategoryNav } from "@/components/CatalogNavigation";
 import { CatalogSeoContent } from "@/components/CatalogSeoContent";
+import { NovokuznetskCatalogLink } from "@/components/NovokuznetskCatalogNav";
 import {
   ProgressiveCatalogGuide,
   ProgressiveCatalogIntro,
@@ -129,6 +130,7 @@ export function CatalogRouteView({
     <>
       <CatalogBreadcrumbs city={city} items={crumbs} />
       <CatalogCategoryNav city={city} category={category} />
+      {city === "spb" && <NovokuznetskCatalogLink section={normalizedSectionPath} />}
       {isContactLensRoot && <ContactLensSubcategoryNav />}
     </>
   );

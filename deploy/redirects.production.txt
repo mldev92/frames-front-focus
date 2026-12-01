@@ -1,4 +1,5 @@
 RedirectMatch 301 ^/catalog_n/?$ https://optika100.com/catalog_n/opravy/
+RedirectMatch 301 ^/catalog_n/multifokalnye/?$ https://optika100.com/catalog_n/kontaktnye_linzy/multifokalnye/
 RedirectMatch 301 ^/catalog_s/?$ https://optika100.com/catalog_s/opravy/
 RedirectMatch 301 ^/about/contacts/?$ https://optika100.com/contacts/
 RedirectMatch 301 ^/about/delivery/?$ https://optika100.com/payment/
