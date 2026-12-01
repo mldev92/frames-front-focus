@@ -52,5 +52,6 @@ test("filtered frame landings use the shell before static HTML resolution", asyn
     "/catalog_s/opravy/unknown-brand/?page=2",
     "/api/store/products.php?brand=GUESS",
   ]) assert.ok(!usesShell(url), url);
-  assert.ok(rule.index < config.indexOf("RewriteCond %{DOCUMENT_ROOT}/o100_frontend_current/$1/index.html -f"));
+  const staticPageRule = config.indexOf("RewriteRule ^(.+?)/?$ /o100_frontend_current/$1/index.html [END]");
+  assert.ok(staticPageRule > rule.index);
 });
