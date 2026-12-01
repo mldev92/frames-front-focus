@@ -86,11 +86,18 @@ const TRUST_REASONS = [
 ];
 
 const HOME_SERVICES = [
-  { slug: "priem-vracha", title: "Запись к врачу", image: "/services1_online_appointment_doctor.webp" },
-  { slug: "diagnostika", title: "Диагностика зрения", image: "/services2_vision_diagnostics.webp" },
-  { slug: "podbor-ochkov", title: "Подбор очков", image: "/services3_selection_of_glasses_new.webp" },
-  { slug: "remont", title: "Ремонт очков", image: "/services4_glasses_repair.webp" },
+  { slug: "priem-vracha", title: "Запись к врачу", image: "/stellest/steps-hero.webp", position: "56% 42%" },
+  { slug: "diagnostika", title: "Диагностика зрения", image: "/podbor-linzy.webp", position: "66% 45%" },
+  { slug: "podbor-ochkov", title: "Подбор очков", image: "/podbor-oprava.webp", position: "51% 41%" },
+  { slug: "remont", title: "Ремонт очков", image: "/remont_hero.webp", position: "50% 52%" },
 ] as const;
+
+const SERVICE_CARD_STYLE =
+  "group min-w-0 cursor-pointer overflow-hidden rounded-[18px] border border-border text-left hover:border-brand/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors motion-safe:duration-[280ms] motion-safe:ease-editorial";
+const SERVICE_IMAGE_STYLE =
+  "absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-editorial motion-safe:group-hover:scale-[1.04]";
+const SERVICE_ARROW_STYLE =
+  "size-4 shrink-0 text-brand motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-editorial motion-safe:group-hover:translate-x-0.5";
 
 // Без настроенной акции блок — просто подборка линз: никаких выдуманных скидок,
 // на карточке только цены каталога (старая цена — если она есть в каталоге).
@@ -331,28 +338,33 @@ function MainV2Page() {
 
       <section id="services" aria-labelledby="home-services-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 lg:px-8 lg:py-12">
         <h2 id="home-services-title" className="mb-4 font-serif text-2xl lg:text-3xl">Услуги</h2>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <div className="relative flex min-w-0 flex-col">
+        <div className="grid gap-4 lg:min-h-[clamp(288px,24vw,324px)] lg:grid-cols-[minmax(0,39fr)_minmax(0,61fr)] lg:gap-[18px]">
+          <div className="flex min-w-0 flex-col">
             <AdminEditAction className="mb-2" href={siteContentEditor("myopia_banner")}
               label="Редактировать карточку контроля миопии" action="Редактировать" />
-            <a href={myopiaBanner.link} className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-cream hover:border-brand">
-              <img src={myopiaBanner.image} alt="" loading="lazy"
-                className="aspect-[16/9] w-full object-cover object-[right_38%] lg:aspect-[2/1]" />
-              <div className="flex flex-1 items-center justify-between gap-2 p-4">
-                <span className="font-serif text-xl leading-tight">{myopiaBanner.headline} {myopiaBanner.subline}</span>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+            <a href={myopiaBanner.link} className={`${SERVICE_CARD_STYLE} flex flex-1 flex-col bg-cream`}>
+              <div className="relative aspect-[5/3] overflow-hidden sm:aspect-auto sm:min-h-[clamp(192px,30vw,256px)] lg:min-h-0 lg:flex-1">
+                <img src={myopiaBanner.image} alt="" loading="lazy"
+                  className={`${SERVICE_IMAGE_STYLE} object-[66%_36%] sm:object-[66%_24%] lg:object-[66%_36%]`} />
               </div>
+              <span className="flex min-h-[74px] items-center justify-between gap-3 px-4 py-3 sm:min-h-[82px] sm:px-5">
+                <span className="font-serif text-xl leading-tight sm:text-2xl">{myopiaBanner.headline} {myopiaBanner.subline}</span>
+                <ArrowRight aria-hidden="true" className={SERVICE_ARROW_STYLE} />
+              </span>
             </a>
           </div>
-          <div className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-4">
-            {HOME_SERVICES.map(({ slug, title, image }) => {
-              const cardClass = "group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-left text-sm font-medium hover:border-brand";
+          <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:gap-[18px]">
+            {HOME_SERVICES.map(({ slug, title, image, position }) => {
+              const cardClass = `${SERVICE_CARD_STYLE} grid min-h-[104px] grid-cols-[minmax(0,43fr)_minmax(0,57fr)] bg-card text-sm font-medium sm:min-h-[112px] sm:text-base`;
               const content = (
                 <>
-                  <img src={image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                  <span className="flex flex-1 items-center gap-2 p-3">
-                    <span className="flex-1">{title}</span>
-                    <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                  <span className="relative overflow-hidden">
+                    <img src={image} alt="" loading="lazy" className={SERVICE_IMAGE_STYLE}
+                      style={{ objectPosition: position }} />
+                  </span>
+                  <span className="relative flex min-w-0 items-center py-4 pl-4 pr-9 leading-snug">
+                    <span>{title}</span>
+                    <ArrowRight aria-hidden="true" className={`${SERVICE_ARROW_STYLE} absolute bottom-3 right-3`} />
                   </span>
                 </>
               );
