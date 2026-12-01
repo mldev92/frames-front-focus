@@ -109,7 +109,8 @@ sort($newRoutes, SORT_STRING);
 $acceptancePaths = $seoRouting
     ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
     : $parent['acceptancePaths'];
-if ($routes($manifest['files']) !== $newRoutes || $manifest['routeCount'] !== count($newRoutes)
+if ($routes($manifest['files']) !== $newRoutes
+    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) - (int) $seoRouting
     || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages)) {
     throw new RuntimeException('Changed published routes outside the reviewed update');
 }
