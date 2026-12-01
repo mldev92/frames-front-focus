@@ -29,19 +29,37 @@
 
 .o100-hero-banner:nth-of-type(2) {
   object-position: right 20%;
+  opacity: 0;
 }
 
-.o100-hero-banner[data-active="false"] {
-  visibility: hidden;
+@keyframes o100-hero-photo-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes o100-hero-photo-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .o100-hero-media {
+    --hero-photo-hold: 3.2s;
+    --hero-photo-fade: 0.45s;
+  }
+
+  .o100-hero-media[data-second-ready="true"] .o100-hero-banner:first-of-type {
+    animation: o100-hero-photo-out var(--hero-photo-fade) ease-in var(--hero-photo-hold) forwards;
+  }
+
+  .o100-hero-media[data-second-ready="true"] .o100-hero-banner:nth-of-type(2) {
+    animation: o100-hero-photo-in var(--hero-photo-fade) ease-out
+      calc(var(--hero-photo-hold) + var(--hero-photo-fade)) forwards;
+  }
 }
 
 .o100-hero-copy {
   padding: 12px clamp(16px, 4vw, 56px) 26px;
-}
-
-.o100-hero-photo-switch {
-  inset-inline-start: clamp(16px, 4vw, 40px);
-  inset-block-end: 10px;
 }
 
 .o100-hero-title {
@@ -92,11 +110,6 @@
     padding-block: 32px;
     padding-inline-start: clamp(24px, calc((100vw - 1152px) / 2), 240px);
     padding-inline-end: clamp(24px, 2.5vw, 48px);
-  }
-
-  .o100-hero-photo-switch {
-    inset-inline-start: clamp(38px, 13%, 120px);
-    inset-block-end: 22px;
   }
 
   .o100-hero-title {
