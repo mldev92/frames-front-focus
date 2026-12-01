@@ -32,29 +32,28 @@
   opacity: 0;
 }
 
-@keyframes o100-hero-photo-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes o100-hero-photo-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes o100-hero-photo-cycle {
+  0%, 50%, 100% { opacity: 0; }
+  6%, 44% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .o100-hero-media {
-    --hero-photo-hold: 3.2s;
-    --hero-photo-fade: 0.45s;
+    --hero-photo-cycle: 8s;
+    /* Первые 6% цикла занимает появление фотографии. */
+    --hero-photo-fade: calc(var(--hero-photo-cycle) * 0.06);
+  }
+
+  .o100-hero-media[data-second-ready="true"] .o100-hero-banner {
+    animation: o100-hero-photo-cycle var(--hero-photo-cycle) ease-in-out infinite;
   }
 
   .o100-hero-media[data-second-ready="true"] .o100-hero-banner:first-of-type {
-    animation: o100-hero-photo-out var(--hero-photo-fade) ease-in var(--hero-photo-hold) forwards;
+    animation-delay: calc(-1 * var(--hero-photo-fade));
   }
 
   .o100-hero-media[data-second-ready="true"] .o100-hero-banner:nth-of-type(2) {
-    animation: o100-hero-photo-in var(--hero-photo-fade) ease-out
-      calc(var(--hero-photo-hold) + var(--hero-photo-fade)) forwards;
+    animation-delay: calc(var(--hero-photo-cycle) / 2 - var(--hero-photo-fade));
   }
 }
 
