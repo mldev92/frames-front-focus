@@ -90,7 +90,12 @@ function ArticlePage() {
       {article.contentHtml ? (
         <div
           className="article-content mx-auto max-w-3xl px-4 py-12 text-lg leading-relaxed lg:px-8 [&_h2]:mb-4 [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-3xl [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:font-serif [&_h3]:text-2xl [&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full [&_li]:mb-2 [&_ol]:my-5 [&_p]:my-5 [&_ul]:my-5"
-          dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+          dangerouslySetInnerHTML={{
+            __html: article.contentHtml.replace(
+              'href="/blog/linzy-dlya-ochko/kak-vybrat-progressivnye-linzy/"',
+              'href="/blog/linzy-dlya-ochkov/kak-vybrat-progressivnye-linzy/"',
+            ),
+          }}
         />
       ) : article.isMigrated ? (
         <div className="mx-auto max-w-3xl px-4 lg:px-8 py-12 space-y-5 text-lg leading-relaxed">

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
+import { NovokuznetskCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { AdminProductAction } from "@/components/AdminProductAction";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
@@ -781,6 +782,8 @@ function MainV2Page() {
           </div>
 
           {/* Mobile "see all" link */}
+          <NovokuznetskCatalogNav className="mt-6" />
+
           <div className="mt-6 sm:hidden">
             <a
               href={catalogHref("opravy", city)}

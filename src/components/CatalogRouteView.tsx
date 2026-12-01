@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CatalogListing, type CatalogStateChange } from "@/components/CatalogListing";
 import { CatalogSeoContent } from "@/components/CatalogSeoContent";
+import { NovokuznetskCatalogLink } from "@/components/NovokuznetskCatalogNav";
 import {
   ProgressiveCatalogGuide,
   ProgressiveCatalogIntro,
@@ -102,6 +103,7 @@ export function CatalogRouteView({
     city === "spb" && normalizedSectionPath === "kontaktnye_linzy_/tsvetnye";
   const isLensRoot = normalizedSectionPath === "linzy_dlya_ochkov";
   const isProgressive = city === "spb" && normalizedSectionPath === PROGRESSIVE_SECTION;
+  const regionLink = city === "spb" && <NovokuznetskCatalogLink section={normalizedSectionPath} />;
 
   if (isLensRoot || isProgressive) {
     const appliedFilters = searchToFilters(search);
@@ -114,6 +116,7 @@ export function CatalogRouteView({
       <>
         <div className="w-full py-10" style={{ paddingLeft: "24px", paddingRight: "24px" }}>
           {isProgressive && <CatalogAdminActions sectionPath={normalizedSectionPath} city={city} />}
+          {regionLink}
           <div className="mb-8">
             <h1 className="font-serif text-4xl lg:text-5xl">
               {catalogSectionTitle(sectionPath, config.title)}
@@ -240,11 +243,14 @@ export function CatalogRouteView({
           ) : undefined
         }
         headerBeforeTitle={
-          landing ? (
-            <FrameLandingBreadcrumbs path={sectionPath} />
-          ) : isContactLensRoot ? (
-            <ContactLensCatalogNavigation />
-          ) : undefined
+          <>
+            {landing ? (
+              <FrameLandingBreadcrumbs path={sectionPath} />
+            ) : isContactLensRoot ? (
+              <ContactLensCatalogNavigation />
+            ) : null}
+            {regionLink}
+          </>
         }
         catalogId={
           isContactLensRoot || isColoredContactLens || landing ? "catalog-products" : undefined

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Mail, MessageCircle, Send } from "lucide-react";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
+import { NovokuznetskCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { SiteLogo } from "./SiteLogo";
 import { useCityStore } from "@/lib/store/city";
@@ -79,6 +80,8 @@ export function Footer() {
             </AdminEditableArea>
           ))}
         </div>
+
+        <NovokuznetskCatalogNav className="mb-6" />
 
         <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-muted-foreground">
           <div>
