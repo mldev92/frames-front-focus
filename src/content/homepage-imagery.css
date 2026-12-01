@@ -34,14 +34,14 @@
 
 @keyframes o100-hero-photo-cycle {
   0%, 50%, 100% { opacity: 0; }
-  6%, 44% { opacity: 1; }
+  10%, 40% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .o100-hero-media {
     --hero-photo-cycle: 8s;
-    /* Первые 6% цикла занимает появление фотографии. */
-    --hero-photo-fade: calc(var(--hero-photo-cycle) * 0.06);
+    /* Первые 10% цикла занимает появление фотографии. */
+    --hero-photo-fade: calc(var(--hero-photo-cycle) * 0.1);
   }
 
   .o100-hero-media[data-second-ready="true"] .o100-hero-banner {
