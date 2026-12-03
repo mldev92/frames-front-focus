@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import {
   ArrowRight,
@@ -14,7 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import { catalogHref } from "@/data/categories";
-import { headerBrandLogos, matchEyewearHeaderBrands } from "@/data/header-brands";
+import { featuredEyewearBrandLabels, headerBrandLogos, matchEyewearHeaderBrands } from "@/data/header-brands";
 import { contactLensSubcategories } from "@/data/contact-lens-catalog-seo";
 import { EXPANDABLE_FACET_PARAMS } from "@/lib/catalog-route";
 import { regionalSiteHref } from "@/lib/city-routing";
@@ -36,7 +36,7 @@ type CardLink = {
   href: string;
   icon?: ReactNode;
   label: string;
-  meta?: string;
+  description?: string;
   tag?: string;
   group?: "shape" | "style" | "type";
 };
@@ -85,6 +85,7 @@ type GlassesMegaMenu = {
   manufacturers: CardLink[];
   designs: CardLink[];
   purposes: CardLink[];
+  lightTransmission: CardLink[];
 };
 
 type AccessoriesGroup = {
@@ -148,6 +149,8 @@ const sectionActionClass =
   "inline-flex shrink-0 items-center gap-1 rounded-full border border-[#e4dbcf] bg-white px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:border-brand hover:text-brand";
 const chipClass =
   "inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-[12.5px] text-foreground transition-colors hover:border-brand hover:text-brand";
+const primaryMenuActionClass =
+  "rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand-700";
 
 const assetIcon = ({
   alt,
@@ -191,14 +194,6 @@ const frameConstructionAssetIcon = (src: string, alt: string) =>
     className: "h-3.5 w-auto",
     src,
   });
-
-const clipOnConstructionIcon = (
-  <span className="inline-flex h-4 w-10 shrink-0 items-center justify-center">
-    <span className="rounded-full border border-[#d8d1c8] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-      Clip
-    </span>
-  </span>
-);
 
 const audienceIconBase =
   "h-[18px] w-[18px] shrink-0 text-muted-foreground transition-colors group-hover:text-brand";
@@ -301,23 +296,24 @@ const FRAME_SHAPES: {
   value: string;
   frameImage: string;
   frameScale?: number;
-  sunImage?: string;
+  sunImage: string;
+  description?: string;
 }[] = [
-  { label: "Прямоугольные", value: "Прямоугольные", frameImage: "/rectangle.webp", frameScale: 1.15 },
-  { label: "Квадратные", value: "Квадратные", frameImage: "/square.webp", sunImage: "/main3example.webp" },
-  { label: "Вейфарер", value: "Трапеция", frameImage: "/wayfarer.webp", frameScale: 0.87, sunImage: "/main4example.webp" },
-  { label: "Овальные", value: "Овальные", frameImage: "/Anselm - Oval2.webp", frameScale: 1.15 },
-  { label: "Панто", value: "Панто", frameImage: "/panto.webp", frameScale: 1.15 },
-  { label: "Круглые", value: "Круглые", frameImage: "/round.webp", frameScale: 1.15 },
-  { label: "Авиаторы", value: "Авиатор", frameImage: "/aviator.webp", sunImage: "/main2example.webp" },
-  { label: "Клабмастер", value: "Клабмастер", frameImage: "/clubman_shape.webp", frameScale: 1.275 },
-  { label: "Бабочка", value: "Бабочка", frameImage: "/buterfly_shape22.webp", frameScale: 1.3 },
-  { label: "Кошачий глаз", value: "Кошачий глаз", frameImage: "/cat_eye.webp", frameScale: 1.04 },
-  { label: "Геометрия", value: "Геометрические", frameImage: "/Geometric22.webp", frameScale: 1.5 },
-  { label: "Маска", value: "Маска", frameImage: "/mask_shape.webp", frameScale: 1.3, sunImage: "/mask_shape.webp" },
-  { label: "Спортивные", value: "Спорт", frameImage: "/sport_shape.webp", frameScale: 0.99 },
-  { label: "Лектор для чтения", value: "Лектор", frameImage: "/lector_shape2.webp" },
-  { label: "Клип-он", value: "Clip", frameImage: "/clip.webp", frameScale: 1.2, sunImage: "/clip.webp" },
+  { label: "Прямоугольные", value: "Прямоугольные", frameImage: "/rectangle.webp", frameScale: 1.15, sunImage: "rectangle" },
+  { label: "Квадратные", value: "Квадратные", frameImage: "/square.webp", sunImage: "square" },
+  { label: "Вейфарер", value: "Трапеция", frameImage: "/wayfarer.webp", frameScale: 0.87, sunImage: "wayfarer", description: "Трапециевидный силуэт" },
+  { label: "Овальные", value: "Овальные", frameImage: "/Anselm - Oval2.webp", frameScale: 1.15, sunImage: "oval" },
+  { label: "Панто", value: "Панто", frameImage: "/panto.webp", frameScale: 1.15, sunImage: "panto", description: "Округлая форма с характерной верхней линией" },
+  { label: "Круглые", value: "Круглые", frameImage: "/round.webp", frameScale: 1.15, sunImage: "round" },
+  { label: "Авиаторы", value: "Авиатор", frameImage: "/aviator.webp", sunImage: "aviator", description: "Каплевидная форма" },
+  { label: "Клабмастер", value: "Клабмастер", frameImage: "/clubman_shape.webp", frameScale: 1.275, sunImage: "clubmaster", description: "Выраженная верхняя часть оправы" },
+  { label: "Бабочка", value: "Бабочка", frameImage: "/buterfly_shape22.webp", frameScale: 1.3, sunImage: "butterfly", description: "Широкая крыловидная форма" },
+  { label: "Кошачий глаз", value: "Кошачий глаз", frameImage: "/cat_eye.webp", frameScale: 1.04, sunImage: "cat-eye", description: "Приподнятые внешние уголки" },
+  { label: "Геометрия", value: "Геометрические", frameImage: "/Geometric22.webp", frameScale: 1.5, sunImage: "geometric" },
+  { label: "Маска", value: "Маска", frameImage: "/mask_shape.webp", frameScale: 1.3, sunImage: "mask" },
+  { label: "Спортивные", value: "Спорт", frameImage: "/sport_shape.webp", frameScale: 0.99, sunImage: "sport", description: "Для занятий спортом" },
+  { label: "Лектор для чтения", value: "Лектор", frameImage: "/lector_shape2.webp", sunImage: "reader", description: "Узкие линзы, чтобы смотреть поверх очков" },
+  { label: "Клип-он", value: "Clip", frameImage: "/clip.webp", frameScale: 1.2, sunImage: "clip-on", description: "Оправа со съёмной накладкой" },
 ];
 
 function buildFrameMega(
@@ -331,7 +327,7 @@ function buildFrameMega(
     allLabel,
     title,
     category,
-    shapes: FRAME_SHAPES.map(({ label, value, frameImage, frameScale, sunImage }) => ({
+    shapes: FRAME_SHAPES.map(({ label, value, frameImage, frameScale, sunImage, description }) => ({
       label,
       href: frameHref(category, { shape: value }),
       group: ["Прямоугольные", "Квадратные", "Овальные", "Круглые", "Геометрические"].includes(value)
@@ -339,7 +335,8 @@ function buildFrameMega(
         : ["Спорт", "Лектор", "Clip", "Маска"].includes(value) ? "type" : "style",
       icon: category === "opravy"
         ? frameShapeAssetIcon(frameImage, frameScale)
-        : sunImage && frameShapeAssetIcon(sunImage),
+        : frameShapeAssetIcon(`/header-sunglasses/${sunImage}.webp`),
+      description: category === "opravy" ? description : undefined,
     })),
     demographics: [
       {
@@ -389,11 +386,6 @@ function buildFrameMega(
         href: frameHref(category, { construction: "Полуободковые" }),
         icon: frameConstructionAssetIcon("/poluobodkovaea.webp", "Полуободковые"),
       },
-      {
-        label: "Clip-on",
-        href: frameHref(category, { construction: "Clip-on" }),
-        icon: clipOnConstructionIcon,
-      },
     ],
     brandStrip: [],
     brandStripHref: menuHref(category, { expand: "brand" }),
@@ -423,9 +415,9 @@ const CONTACT_MENU: ContactMegaMenu = {
   bcValues: contactFacetLinks("bc", ["8.4", "8.6", "8.7", "9.0"]),
   brands: [
     { label: "Acuvue", href: menuHref("kontaktnye-linzy", { brand: "Johnson & Johnson" }) },
-    { label: "CooperVision", href: menuHref("kontaktnye-linzy", { brand: "Cooper Vision" }) },
     { label: "Bausch+Lomb", href: menuHref("kontaktnye-linzy", { brand: "Bausch & Lomb" }) },
     { label: "Alcon", href: menuHref("kontaktnye-linzy", { brand: "Alcon" }) },
+    { label: "CooperVision", href: menuHref("kontaktnye-linzy", { brand: "Cooper Vision" }) },
   ],
 };
 
@@ -440,13 +432,16 @@ const GLASSES_MENU: GlassesMegaMenu = {
   ]),
   manufacturers: glassesFacetLinks("brand", ["ZEISS", "ESSILOR", "HOYA"]),
   designs: glassesFacetLinks("design", [
-    "FreeForm", "Асферический", "Бифокальный", "Индивидуальный", "Сферический",
+    "FreeForm", "Асферический", "Бифокальный", "Индивидуальный", "Прогрессивный", "Сферический",
   ]),
   purposes: [
     { label: "Для работы за ПК", href: menuHref("linzy-dlya-ochkov", { purpose: "Для компьютера и гаджетов" }) },
-    ...glassesFacetLinks("purpose", ["Для вождения"]),
+    ...glassesFacetLinks("purpose", ["Для вождения", "Для чтения"]),
     { label: "Контроль миопии у детей", href: menuHref("linzy-dlya-ochkov", { purpose: "Контроль миопии у детей" }) },
   ],
+  lightTransmission: glassesFacetLinks("lightTransmission", [
+    "Прозрачная", "Фотохромная", "Тонированная", "Поляризованная",
+  ]),
 };
 
 const ACCESSORIES_ROOT = "/catalog_s/soputstvuyushchie_tovary";
@@ -502,53 +497,82 @@ export function isMegaNavItem(
   return Boolean(item.mega);
 }
 
+export function HeaderFrameShapeGroups({
+  items,
+  city,
+  onNavigate,
+  desktop = false,
+}: {
+  items: readonly CardLink[];
+  city: CityCode;
+  onNavigate?: () => void;
+  desktop?: boolean;
+}) {
+  const id = useId();
+  const groups = [
+    ["shape", "Форма"],
+    ["style", "Дизайнерский стиль"],
+    ["type", "Тип оправы"],
+  ] as const;
+
+  return (
+    <div className="space-y-3">
+      {groups.map(([group, label]) => {
+        const links = items.filter((item) => item.group === group);
+        if (!links.length) return null;
+
+        return (
+          <section key={group} aria-label={label}>
+            <h3 className={cn(sectionNameClass, "mb-1.5")}>{label}</h3>
+            <div className={cn("grid gap-1.5", desktop ? "grid-cols-3" : "grid-cols-2")}>
+              {links.map((item, index) => {
+                const descriptionId = item.description ? `${id}-${group}-${index}` : undefined;
+                return (
+                  <a
+                    key={item.href}
+                    href={regionalMenuHref(item.href, city)}
+                    aria-label={item.description ? item.label : undefined}
+                    aria-describedby={descriptionId}
+                    onClick={onNavigate}
+                    className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#ece7df] bg-white px-1 py-1 text-center text-xs font-medium hover:border-brand hover:text-brand"
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                    {item.description && (
+                      <span id={descriptionId} className="text-[11px] leading-tight font-normal text-muted-foreground">
+                        {item.description}
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 function FramesMegaPanel({ menu }: { menu: FramesMegaMenu }) {
   const city = useCityStore((state) => state.city);
   const audienceLinkClass =
-    "flex items-center gap-2 rounded-[12px] border border-[#ece7df] px-2.5 py-2 text-sm hover:border-brand hover:text-brand";
+    "inline-flex items-center gap-1.5 rounded-lg border border-[#ece7df] px-2 py-1.5 text-sm hover:border-brand hover:text-brand";
 
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="font-serif text-[26px] leading-tight text-brand">{menu.title}</h2>
-        <a
-          href={regionalMenuHref(menu.allHref, city)}
-          className="inline-flex items-center gap-2 rounded-full border border-foreground px-4 py-2 text-sm hover:bg-foreground hover:text-background"
-        >
-          {menu.allLabel}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-      </div>
-
-      <div className="mt-4 grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-5">
-        <div className="space-y-3">
-          {([
-            ["shape", "Форма"], ["style", "Дизайнерский стиль"], ["type", "Тип оправы"],
-          ] as const).map(([group, label]) => {
-            const items = menu.shapes.filter((item) => item.group === group);
-            return items.length > 0 && (
-              <section key={group} aria-label={label}>
-                <h3 className={cn(sectionNameClass, "mb-1.5")}>{label}</h3>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {items.map((item) => (
-                    <a
-                      key={item.href}
-                      href={regionalMenuHref(item.href, city)}
-                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#ece7df] px-1 py-1 text-center text-xs font-medium hover:border-brand hover:text-brand"
-                    >
-                      {item.icon}
-                      {item.label}
-                    </a>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+      <CatalogMenuTitle
+        title={menu.title}
+        subtitle={menu.category === "opravy" ? "Выберите по форме, размеру и материалу" : "Форма, поляризация и летние коллекции"}
+        href={regionalMenuHref(menu.allHref, city)}
+        label={menu.allLabel}
+      />
+      <div className="mt-4 grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.85fr)_minmax(0,1fr)] items-start gap-6">
+        <HeaderFrameShapeGroups items={menu.shapes} city={city} desktop />
         <div>
           <section aria-label="Пол">
-            <h3 className={cn(sectionNameClass, "mb-2")}>Пол</h3>
-            <div className="grid grid-cols-2 gap-1.5">
+            <h3 className={cn(sectionNameClass, "mb-2")}>Пол / возраст</h3>
+            <div className="flex flex-wrap gap-1.5">
               {menu.demographics.map((item) => (
                 <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
                   <span aria-hidden="true">{item.icon}</span>
@@ -559,18 +583,14 @@ function FramesMegaPanel({ menu }: { menu: FramesMegaMenu }) {
 
             {(menu.kidsGroup.href || menu.kidsGroup.items.length > 0) && (
               <div className="mt-3 border-t border-dashed border-border pt-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                    <span aria-hidden="true">{AudienceIcons.kidsTitle}</span>
-                    Детские
-                  </span>
-                  {menu.kidsGroup.href && (
-                    <a href={regionalMenuHref(menu.kidsGroup.href, city)} className={sectionActionClass}>
-                      Все детские
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                <h4 className={cn(sectionNameClass, "mb-2 flex items-center gap-1.5")}>
+                  <span aria-hidden="true">{AudienceIcons.kidsTitle}</span>
+                  {menu.kidsGroup.href ? (
+                    <a href={regionalMenuHref(menu.kidsGroup.href, city)} className="underline decoration-border underline-offset-4 hover:text-brand">
+                      Детские
                     </a>
-                  )}
-                </div>
+                  ) : "Детские"}
+                </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {menu.kidsGroup.items.map((item) => (
                     <a key={item.label} href={regionalMenuHref(item.href, city)} className={audienceLinkClass}>
@@ -599,59 +619,112 @@ function FramesMegaPanel({ menu }: { menu: FramesMegaMenu }) {
             </div>
           </section>
         </div>
-        <EyewearBrands key={city} items={menu.brandStrip} href={menu.brandStripHref} city={city} />
+        <EyewearBrands key={`${city}:${menu.category}`} items={menu.brandStrip} />
       </div>
+      {menu.brandStripHref && (
+        <div className="mt-4 flex justify-end border-t border-[#ece7df] pt-3">
+          <a href={regionalMenuHref(menu.brandStripHref, city)} className={sectionActionClass}>
+            Все бренды <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </div>
+      )}
     </div>
   );
 }
 
 function BrandMark({ label }: { label: string }) {
   const logo = headerBrandLogos[label];
-  return logo ? <img src={logo} alt={label} className="h-6 max-w-[80px] object-contain" /> : <span>{label}</span>;
+  return logo ? <img src={logo} alt={label} className="h-7 w-auto max-w-[96px] object-contain" /> : <span>{label}</span>;
 }
 
-function EyewearBrands({ items, href, city }: { items: CountChip[]; href?: string; city: CityCode }) {
+function EyewearBrands({ items }: { items: CountChip[] }) {
+  const city = useCityStore((state) => state.city);
   const [page, setPage] = useState(0);
-  const pageSize = 8;
-  const lastPage = Math.max(0, Math.ceil(items.length / pageSize) - 1);
+  const pageSize = 14;
+  const itemsByLabel = new Map(items.map((item) => [item.label, item]));
+  const featuredItems = Array.from(featuredEyewearBrandLabels).flatMap((label) => {
+    const item = itemsByLabel.get(label);
+    return item ? [item] : [];
+  });
+  const additionalItems = items.filter(({ label }) => !featuredEyewearBrandLabels.has(label));
+  const laterItems = [...featuredItems.slice(pageSize), ...additionalItems];
+  const pages = [
+    featuredItems.slice(0, pageSize),
+    ...Array.from({ length: Math.ceil(laterItems.length / pageSize) }, (_, index) =>
+      laterItems.slice(index * pageSize, (index + 1) * pageSize),
+    ),
+  ].filter((brands) => brands.length > 0);
+  const lastPage = pages.length - 1;
   const currentPage = Math.min(page, lastPage);
-  if (!href) return null;
+  if (!pages.length) return null;
+
+  const pageButtonClass =
+    "grid size-9 place-items-center rounded-full border border-[#ece7df] hover:border-brand hover:text-brand aria-disabled:opacity-35";
 
   return (
-    <section aria-label="Бренды" className="min-w-0 rounded-xl border border-[#ece7df] p-2.5">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className={sectionNameClass}>Бренды</h3>
+    <section aria-label="Бренды" className="min-w-0">
+      <h3 className={cn(sectionNameClass, "mb-2 text-center")}>Бренды</h3>
+      <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2">
         {lastPage > 0 && (
-          <div className="flex gap-1">
-            <button aria-label="Предыдущие бренды" type="button" className="grid size-8 place-items-center rounded-full border border-border aria-disabled:opacity-40"
-              aria-disabled={currentPage === 0} onClick={() => currentPage > 0 && setPage(currentPage - 1)}><ChevronLeft aria-hidden size={16} /></button>
-            <button aria-label="Следующие бренды" type="button" className="grid size-8 place-items-center rounded-full border border-border aria-disabled:opacity-40"
-              aria-disabled={currentPage === lastPage} onClick={() => currentPage < lastPage && setPage(currentPage + 1)}><ChevronRight aria-hidden size={16} /></button>
-          </div>
+          <button
+            aria-label="Предыдущие бренды"
+            aria-disabled={currentPage === 0}
+            type="button"
+            className={cn(pageButtonClass, "col-start-1 row-start-1")}
+            onClick={() => currentPage > 0 && setPage(currentPage - 1)}
+          >
+            <ChevronLeft aria-hidden="true" size={20} />
+          </button>
+        )}
+        <div className="col-start-2 row-start-1 grid grid-cols-2 gap-1" aria-live="polite">
+          {pages[currentPage].map((item) => (
+            <a
+              key={item.href}
+              href={regionalMenuHref(item.href, city)}
+              className="grid min-h-10 min-w-0 place-items-center rounded-lg border border-transparent p-1 text-center text-xs font-semibold last:odd:col-span-2 last:odd:justify-self-center hover:border-brand hover:text-brand"
+            >
+              <BrandMark label={item.label} />
+            </a>
+          ))}
+        </div>
+        {lastPage > 0 && (
+          <button
+            aria-label="Следующие бренды"
+            aria-disabled={currentPage === lastPage}
+            type="button"
+            className={cn(pageButtonClass, "col-start-3 row-start-1")}
+            onClick={() => currentPage < lastPage && setPage(currentPage + 1)}
+          >
+            <ChevronRight aria-hidden="true" size={20} />
+          </button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-1" aria-live="polite">
-        {items.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((item) => (
-          <a key={item.href} href={regionalMenuHref(item.href, city)}
-            className="grid min-h-10 min-w-0 place-items-center rounded-md border border-transparent px-1 text-center text-xs font-semibold hover:border-brand hover:text-brand">
-            <BrandMark label={item.label} />
-          </a>
-        ))}
-      </div>
-      <a href={regionalMenuHref(href, city)} className={cn(sectionActionClass, "mt-2")}>
-        Фильтр по брендам <ArrowRight className="h-3 w-3" aria-hidden="true" />
-      </a>
     </section>
   );
 }
 
-function CatalogMenuTitle({ title, href, label }: { title: string; href: string; label: string }) {
+function CatalogMenuTitle({
+  title,
+  subtitle,
+  href,
+  label,
+}: {
+  title: string;
+  subtitle: string;
+  href: string;
+  label: string;
+}) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-[#ece7df] pb-3">
-      <h2 className="font-serif text-[26px] leading-tight text-brand">{title}</h2>
+      <div className="flex flex-wrap items-baseline gap-x-2 font-serif text-[26px] leading-tight">
+        <h2 className="text-brand">
+          {title}<span aria-hidden="true">.</span>
+        </h2>
+        <p>{subtitle}</p>
+      </div>
       <a
         href={href}
-        className="inline-flex items-center gap-2 rounded-full border border-foreground px-4 py-2 text-sm hover:bg-foreground hover:text-background"
+        className="inline-flex shrink-0 items-center gap-2 rounded-full border border-foreground px-4 py-2 text-sm hover:bg-foreground hover:text-background"
       >
         {label}
         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -662,30 +735,44 @@ function CatalogMenuTitle({ title, href, label }: { title: string; href: string;
 
 function CatalogMenuGroup({
   title,
+  headingHref,
   items,
   city,
   compact = false,
 }: {
   title: string;
+  headingHref?: string;
   items: readonly CardLink[];
   city: CityCode;
   compact?: boolean;
 }) {
-  if (items.length === 0) return null;
+  if (items.length === 0 && !headingHref) return null;
 
   return (
     <section aria-label={title}>
-      <h3 className={cn(sectionNameClass, "mb-2")}>{title}</h3>
-      <ul className={compact ? "flex flex-wrap gap-1" : "space-y-1"}>
-        {items.map(({ href, icon, label }) => (
-          <li key={href}>
-            <a href={regionalMenuHref(href, city)} className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-brand-50 hover:text-brand">
-              {icon && <span aria-hidden="true" className="text-muted-foreground">{icon}</span>}
-              {label}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div className="mb-2 flex min-h-7 items-center justify-between gap-2 border-b border-[#ece7df] pb-1.5">
+        <h3 className={sectionNameClass}>{title}</h3>
+        {headingHref && (
+          <a href={headingHref} className={sectionActionClass} aria-label={`${title} — все`}>
+            Все <ArrowRight className="size-3" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      {items.length > 0 && (
+        <ul className={compact ? "flex flex-wrap gap-1.5" : "space-y-1.5"}>
+          {items.map(({ href, icon, label }) => (
+            <li key={href}>
+              <a
+                href={regionalMenuHref(href, city)}
+                className={compact ? chipClass : "flex min-h-9 items-center gap-2 rounded-xl border border-[#ece7df] px-3 py-1.5 text-sm hover:border-brand hover:text-brand"}
+              >
+                {icon && <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#f5f0e8] text-brand">{icon}</span>}
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -703,9 +790,10 @@ const glassesHelp: CardLink[] = [
 
 function CatalogMenuHelp({ links, city }: { links: CardLink[]; city: CityCode }) {
   return (
-    <nav aria-label="Помощь" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#ece7df] pt-3">
-      {links.map(({ href, label }) => (
-        <a key={href} href={regionalMenuHref(href, city)} className="text-sm text-muted-foreground hover:text-brand">
+    <nav aria-label="Помощь" className="mt-4 flex flex-wrap gap-2 border-t border-[#ece7df] pt-3">
+      {links.map(({ href, icon, label }) => (
+        <a key={href} href={regionalMenuHref(href, city)} className="flex flex-1 basis-auto items-center gap-2 rounded-xl border border-[#ece7df] bg-[#faf8f4] px-3 py-2 text-sm hover:border-brand hover:text-brand">
+          {icon && <span aria-hidden="true">{icon}</span>}
           {label}
         </a>
       ))}
@@ -714,15 +802,17 @@ function CatalogMenuHelp({ links, city }: { links: CardLink[]; city: CityCode })
 }
 
 const menuActionClass =
-  "inline-flex items-center gap-2 rounded-full border border-brand px-3 py-2 text-sm font-medium text-brand hover:bg-brand-50";
+  "inline-flex items-center gap-2 rounded-full border border-brand px-3 py-2 text-sm font-medium text-brand hover:bg-brand-50 hover:text-brand-600";
 
 function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; onBookAppointment: () => void }) {
   const city = useCityStore((state) => state.city);
+  const hasOpticalFilters = [menu.sphereValues, menu.cylinder, menu.addition, menu.bcValues].some((items) => items.length > 0);
 
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
       <CatalogMenuTitle
         title="Контактные линзы"
+        subtitle="По режиму ношения, дизайну и силе"
         href={regionalMenuHref(menu.allHref, city)}
         label="Все контактные линзы"
       />
@@ -730,7 +820,7 @@ function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; 
         <button
           type="button"
           onClick={onBookAppointment}
-          className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground hover:opacity-90"
+          className={primaryMenuActionClass}
         >
           Подбор линз с офтальмологом
         </button>
@@ -743,21 +833,25 @@ function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; 
           <nav aria-label="Бренды контактных линз" className="flex flex-wrap items-center gap-2">
             <span className={sectionNameClass}>Бренды</span>
             {menu.brands.map(({ href, label }) => (
-              <a key={href} href={regionalMenuHref(href, city)} className={chipClass}><BrandMark label={label} /></a>
+              <a key={href} href={regionalMenuHref(href, city)} className={cn(chipClass, "justify-center rounded-lg px-2.5")}>
+                <BrandMark label={label} />
+              </a>
             ))}
           </nav>
         )}
       </div>
-      <div className="mt-4 grid grid-cols-[1fr_1fr_1fr_2.4fr] gap-5">
-        <CatalogMenuGroup title="Категории" items={menu.sections} city={city} />
+      <div className={cn("mt-4 grid gap-5", hasOpticalFilters ? "grid-cols-[1fr_1fr_1fr_1.35fr]" : "grid-cols-3")}>
         <CatalogMenuGroup title="Режим замены" items={menu.contactModes} city={city} />
+        <CatalogMenuGroup title="Категории" items={menu.sections} city={city} />
         <CatalogMenuGroup title="Дизайн" items={menu.designs} city={city} />
-        <div className="space-y-3">
-          <CatalogMenuGroup title="Сфера" items={menu.sphereValues} city={city} compact />
-          <CatalogMenuGroup title="Цилиндр" items={menu.cylinder} city={city} compact />
-          <CatalogMenuGroup title="Аддидация" items={menu.addition} city={city} compact />
-          <CatalogMenuGroup title="Базовая кривизна" items={menu.bcValues} city={city} compact />
-        </div>
+        {hasOpticalFilters && (
+          <div className="space-y-3">
+            <CatalogMenuGroup title="Сфера" items={menu.sphereValues} city={city} compact />
+            <CatalogMenuGroup title="Цилиндр" items={menu.cylinder} city={city} compact />
+            <CatalogMenuGroup title="Аддидация" items={menu.addition} city={city} compact />
+            <CatalogMenuGroup title="Базовая кривизна" items={menu.bcValues} city={city} compact />
+          </div>
+        )}
       </div>
       <CatalogMenuHelp
         city={city}
@@ -771,30 +865,34 @@ function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; 
   );
 }
 
-function GlassesMegaPanel({ menu }: { menu: GlassesMegaMenu }) {
+function GlassesMegaPanel({ menu, onBookAppointment }: { menu: GlassesMegaMenu; onBookAppointment: () => void }) {
   const city = useCityStore((state) => state.city);
 
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
-      <CatalogMenuTitle title="Линзы для очков" href={regionalMenuHref(menu.allHref, city)} label="Все очковые линзы" />
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#ece7df] py-3">
-        <a href="/podbor-linz/" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground hover:opacity-90">
-          Поможем подобрать очковые линзы
-        </a>
-        <a href="/stellest-katalog-s-linzami/" className={menuActionClass}>Детские линзы Essilor Stellest</a>
+      <CatalogMenuTitle title="Линзы для очков" subtitle="Тип, производитель, технологии" href={regionalMenuHref(menu.allHref, city)} label="Все очковые линзы" />
+      <div className="flex flex-wrap items-center gap-4 border-b border-[#ece7df] py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="/podbor-linz/" className={primaryMenuActionClass}>Подобрать очковые линзы</a>
+          <button type="button" className={menuActionClass} onClick={onBookAppointment}>Записаться к врачу</button>
+          <a href="/stellest-katalog-s-linzami/" className={menuActionClass}>Детские линзы Essilor Stellest</a>
+        </div>
         {menu.manufacturers.length > 0 && (
           <nav aria-label="Производители очковых линз" className="flex flex-wrap items-center gap-2">
             <span className={sectionNameClass}>Производители</span>
             {menu.manufacturers.map(({ href, label }) => (
-              <a key={href} href={regionalMenuHref(href, city)} className={chipClass}><BrandMark label={label} /></a>
+              <a key={href} href={regionalMenuHref(href, city)} className={cn(chipClass, "justify-center rounded-lg px-2.5")}>
+                <BrandMark label={label} />
+              </a>
             ))}
           </nav>
         )}
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-5">
+      <div className="mt-4 grid grid-cols-3 items-start gap-5">
         <CatalogMenuGroup title="Тип линзы" items={menu.lensTypes} city={city} />
         <CatalogMenuGroup title="Дизайн линзы" items={menu.designs} city={city} />
         <CatalogMenuGroup title="Назначение" items={menu.purposes} city={city} />
+        <CatalogMenuGroup title="Светопропускание" items={menu.lightTransmission} city={city} compact />
       </div>
       <CatalogMenuHelp links={glassesHelp} city={city} />
     </div>
@@ -823,17 +921,15 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
       const href = [nested, `${allHref}${leaf}/`].find((candidate) => paths.has(candidate));
       return href ? [{ ...item, href }] : [];
     });
-    if (paths.has(groupHref)) {
-      items.unshift({ href: groupHref, label: `Все ${group.title.toLocaleLowerCase("ru-RU")}`, icon: undefined });
-    }
-    return { ...group, items };
+    return { ...group, items, headingHref: paths.has(groupHref) ? groupHref : undefined };
   }) : [];
   const featured = ["Растворы", "Салфетки", "Цепочки/шнурки", "Окклюдеры"].flatMap((label) =>
     groups.flatMap((group) => group.items.filter((item) => item.label === label)),
   );
+  const careHref = groups[0]?.headingHref;
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
-      <CatalogMenuTitle title="Аксессуары" href={allHref} label="Все аксессуары" />
+      <CatalogMenuTitle title="Аксессуары" subtitle="Уход, хранение и ремонт" href={allHref} label="Все аксессуары" />
       {!paths && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           {paths === null ? "Разделы временно недоступны" : "Загружаем разделы…"}
@@ -845,15 +941,20 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
           {featured.map(({ href, label }) => <a key={href} href={href} className={chipClass}>{label}</a>)}
         </nav>
       )}
-      <div className="mt-4 grid grid-cols-3 gap-5">
-        {groups.map((group) => <CatalogMenuGroup key={group.allHref} title={group.title}
-          items={group.items.filter((item) => !featured.some((entry) => entry.href === item.href))} city={city} />)}
-        <CatalogMenuGroup
-          title="Помощь"
-          items={menu.utilities.flatMap(({ href, ...item }) => href ? [{ ...item, href }] : [])}
-          city={city}
-        />
-      </div>
+      {groups.length > 0 && (
+        <div className="mt-4 grid max-w-3xl grid-cols-2 gap-5">
+          {groups.map((group) => (
+            <CatalogMenuGroup key={group.allHref} title={group.title} headingHref={group.headingHref} items={group.items} city={city} />
+          ))}
+        </div>
+      )}
+      <CatalogMenuHelp
+        city={city}
+        links={[
+          ...(careHref ? [{ href: careHref, label: "Все средства ухода", icon: <Droplets className="size-4" /> }] : []),
+          ...menu.utilities.flatMap(({ href, ...item }) => href ? [{ ...item, href }] : []),
+        ]}
+      />
     </div>
   );
 }
@@ -876,9 +977,7 @@ function filterMegaMenu(
           : undefined,
         items: availableHeaderMenuItems(menu.kidsGroup.items, genderSummary),
       },
-      construction: availableHeaderMenuItems(menu.construction, summary).filter((item) =>
-        item.label !== "Clip-on" || !isHeaderMenuHrefAvailable(frameHref(menu.category, { shape: "Clip" }), summary),
-      ),
+      construction: availableHeaderMenuItems(menu.construction, summary),
       brandStrip: matchEyewearHeaderBrands(brandSummary?.facets.brand).map(({ label, value }) => ({
         label, href: frameHref(menu.category, { brand: value }),
       })),
@@ -909,6 +1008,7 @@ function filterMegaMenu(
     manufacturers: availableHeaderMenuItems(menu.manufacturers, summary?.facets.brand ? summary : undefined),
     designs: availableHeaderMenuItems(menu.designs, summary?.facets.design ? summary : undefined),
     purposes: availableHeaderMenuItems(menu.purposes, summary?.facets.purpose ? summary : undefined),
+    lightTransmission: availableHeaderMenuItems(menu.lightTransmission, summary),
   };
 }
 
@@ -932,7 +1032,7 @@ export function HeaderMegaPanel({
     ) : filteredMenu.kind === "accessories" ? (
       <AccessoriesMegaPanel menu={filteredMenu} />
     ) : (
-      <GlassesMegaPanel menu={filteredMenu} />
+      <GlassesMegaPanel menu={filteredMenu} onBookAppointment={onBookAppointment} />
     );
 
   return (

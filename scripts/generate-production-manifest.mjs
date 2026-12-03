@@ -74,6 +74,7 @@ const articleContent = JSON.parse(
   await readFile(new URL("../src/data/articles-content.json", import.meta.url), "utf8"),
 );
 const articleRoutes = [
+  "/blog/kontaktnye-linzy/",
   "/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/",
   ...Object.keys(articleContent).map((slug) => `/blog/linzy-dlya-ochkov/${slug}/`),
 ];

@@ -116,6 +116,21 @@ export function ContactLensCatalogGuide({ total }: { total: number }) {
   );
 }
 
+export function ContactLensCare() {
+  return (
+    <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <h3 className="text-lg font-semibold">Однодневные</h3>
+        <p className="mt-2">Новую пару надевают утром и выбрасывают вечером. Раствор и контейнер не нужны; такой режим удобен при редком ношении, поездках и повышенных требованиях к гигиене.</p>
+      </div>
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <h3 className="text-lg font-semibold">Двухнедельные и месячные</h3>
+        <p className="mt-2">После снятия линзы очищают и промывают рекомендованным раствором, затем хранят в свежем растворе. Нельзя доливать новый раствор к использованному; контейнер меняют по инструкции, не реже рекомендованного срока.</p>
+      </div>
+    </div>
+  );
+}
+
 export function ContactLensCatalogFooter() {
   const contact = useStorefrontContact("spb");
   return (
@@ -132,16 +147,7 @@ export function ContactLensCatalogFooter() {
 
         <section>
           <h2>Однодневные и линзы плановой замены</h2>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <h3>Однодневные</h3>
-              <p className="mt-2">Новую пару надевают утром и выбрасывают вечером. Раствор и контейнер не нужны; такой режим удобен при редком ношении, поездках и повышенных требованиях к гигиене.</p>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <h3>Двухнедельные и месячные</h3>
-              <p className="mt-2">После снятия линзы очищают и промывают рекомендованным раствором, затем хранят в свежем растворе. Нельзя доливать новый раствор к использованному; контейнер меняют по инструкции, не реже рекомендованного срока.</p>
-            </div>
-          </div>
+          <ContactLensCare />
         </section>
 
         <aside className="rounded-2xl border border-red-200 bg-red-50/60 p-6 text-red-950">
