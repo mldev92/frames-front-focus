@@ -634,7 +634,9 @@ function FramesMegaPanel({ menu }: { menu: FramesMegaMenu }) {
 
 function BrandMark({ label }: { label: string }) {
   const logo = headerBrandLogos[label];
-  return logo ? <img src={logo} alt={label} className="h-7 w-auto max-w-[96px] object-contain" /> : <span>{label}</span>;
+  return logo
+    ? <img src={logo} alt={label} className="h-7 w-auto min-w-0 max-w-[min(100%,96px)] object-contain" />
+    : <span>{label}</span>;
 }
 
 function EyewearBrands({ items }: { items: CountChip[] }) {
@@ -676,12 +678,12 @@ function EyewearBrands({ items }: { items: CountChip[] }) {
             <ChevronLeft aria-hidden="true" size={20} />
           </button>
         )}
-        <div className="col-start-2 row-start-1 grid grid-cols-2 gap-1" aria-live="polite">
+        <div className="col-start-2 row-start-1 grid grid-cols-2 gap-x-2 gap-y-1" aria-live="polite">
           {pages[currentPage].map((item) => (
             <a
               key={item.href}
               href={regionalMenuHref(item.href, city)}
-              className="grid min-h-10 min-w-0 place-items-center rounded-lg border border-transparent p-1 text-center text-xs font-semibold last:odd:col-span-2 last:odd:justify-self-center hover:border-brand hover:text-brand"
+              className="flex min-h-10 w-full min-w-0 items-center justify-center rounded-lg border border-transparent p-1 text-center text-xs font-semibold last:odd:col-span-2 last:odd:max-w-[106px] last:odd:justify-self-center hover:border-brand hover:text-brand"
             >
               <BrandMark label={item.label} />
             </a>
