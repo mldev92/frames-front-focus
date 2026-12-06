@@ -484,6 +484,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
 
             {isMisightPromo && (
               <div className="mt-2.5">
+                <p className="mb-2 text-sm text-foreground">{MISIGHT_PROMO.terms}</p>
                 <a
                   href={MISIGHT_PROMO.ctaHref}
                   target="_blank"
@@ -492,7 +493,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 >
                   {MISIGHT_PROMO.ctaLabel}
                 </a>
-                <p className="mt-2 px-1 text-[11px] leading-snug text-muted-foreground">
+                <p className="mt-2 text-sm leading-snug text-foreground">
                   {MISIGHT_PROMO.note}
                 </p>
               </div>
@@ -502,10 +503,18 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
               <h2 className="font-medium">Получение и обслуживание</h2>
               <p>Город каталога: {city === "nvk" ? "Новокузнецк" : "Санкт-Петербург"}.</p>
               <p>Способы и стоимость доставки или самовывоза уточняются при оформлении.</p>
-              <p>Данных о наличии в отдельных салонах в карточке нет. Условия гарантии и возврата уточняйте в магазине.</p>
-              <a href="/contacts/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
-                Контакты салонов
-              </a>
+              <p>Наличие в конкретном салоне можно уточнить у консультанта.</p>
+              <div className="flex flex-wrap gap-x-5">
+                <a href="/payment/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                  Оплата и получение
+                </a>
+                <a href="/contacts/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                  Контакты салонов
+                </a>
+                <a href="/warranty/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                  Гарантия и возврат
+                </a>
+              </div>
             </section>
           </div>
         </aside>

@@ -8,6 +8,7 @@ import { LensRequestForm } from "@/components/LensWizard/LensRequestForm";
 import { useState } from "react";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { LensCartLine } from "@/components/LensCartLine";
+import { EYEWEAR_PROMO } from "@/data/promotions";
 
 export const Route = createFileRoute("/basket")({
   head: () => ({
@@ -25,6 +26,7 @@ function CartPage() {
   const [activeBundleId, setActiveBundleId] = useState<string>();
   const [submittedBundleRequest, setSubmittedBundleRequest] = useState<string>();
   const { subtotal, count } = cartTotals(lines, lensSelections);
+  const hasEyewear = frameLensBundles.length > 0 || lines.some((line) => line.category === "opravy");
 
   if (count + frameLensBundles.length === 0 && !lensSubmitted && !submittedBundleRequest) {
     return (
@@ -46,6 +48,13 @@ function CartPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 lg:px-8 py-10">
       <h1 className="font-serif text-4xl mb-8">Корзина · {count + frameLensBundles.length}</h1>
+      {hasEyewear && (
+        <p className="mb-6 text-sm text-foreground">
+          <a href={`/#${EYEWEAR_PROMO.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-brand">
+            Условия скидки на следующий заказ очков
+          </a>
+        </p>
+      )}
       {lines.length > 0 && <div className="grid lg:grid-cols-[1fr_360px] gap-12">
         <div className="divide-y divide-border border-y border-border">
           {lines.map((l) => (

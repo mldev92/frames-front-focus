@@ -8,11 +8,11 @@ export const contactLensCatalogDescription =
   "Контактные линзы Acuvue, Air Optix, Biofinity и Dailies в Санкт-Петербурге. Актуальные цены и наличие, подбор параметров, доставка и самовывоз на Кирочной, 17.";
 
 export const contactLensSubcategories = [
-  { label: "Прозрачные", href: "/catalog_s/kontaktnye_linzy_/prozrachnye/" },
-  { label: "Цветные", href: "/catalog_s/kontaktnye_linzy_/tsvetnye/" },
-  { label: "Торические", href: "/catalog_s/kontaktnye_linzy_/toricheskie/" },
-  { label: "Мультифокальные", href: "/catalog_s/kontaktnye_linzy_/multifokalnye/" },
-  { label: "Для контроля миопии", href: "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/" },
+  { label: "Прозрачные", filterLabel: "Сферические", group: "clear", href: "/catalog_s/kontaktnye_linzy_/prozrachnye/" },
+  { label: "Цветные", filterLabel: "Цветные", group: "color", href: "/catalog_s/kontaktnye_linzy_/tsvetnye/" },
+  { label: "Торические", filterLabel: "Торические", group: "clear", href: "/catalog_s/kontaktnye_linzy_/toricheskie/" },
+  { label: "Мультифокальные", filterLabel: "Мультифокальные", group: "clear", href: "/catalog_s/kontaktnye_linzy_/multifokalnye/" },
+  { label: "Для контроля миопии", filterLabel: "Для контроля миопии", group: "clear", href: "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/" },
 ] as const;
 
 export const contactLensCatalogFaq = [

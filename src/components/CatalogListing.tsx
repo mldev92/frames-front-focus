@@ -331,7 +331,7 @@ const FRAME_SHAPE_DEFS: ShapeDef[] = [
     matches: ["Квадратные", "Квадрат"] },
   {
     key: "Трапеция",
-    label: "Wayfarer",
+    label: "Вейфарер",
     icon: "trapezoid",
     img: "/wayfarer.webp",
     imgScale: 0.87,
@@ -361,7 +361,7 @@ const FRAME_SHAPE_DEFS: ShapeDef[] = [
     matches: ["Авиатор", "Авиаторы", "Aviator"] },
   {
     key: "Clip",
-    label: "Clip",
+    label: "Клип-он",
     icon: "clip",
     img: "/clip.webp",
     imgScale: 1.2,
@@ -1021,8 +1021,11 @@ export function CatalogListing({
     [...values].map((value) => ({
       key: facet + ":" + value,
       label: facet === "discount"
-        ? value + "%"
-        : facet === "availability" ? availabilityLabels[value] ?? value : value,
+        ? value === "any" ? "Линзы со скидкой" : value + "%"
+        : facet === "availability" ? availabilityLabels[value] ?? value
+        : facet === "shape" && isFramesCategory
+          ? FRAME_SHAPE_DEFS.find((shape) => shape.key === value)?.label ?? value
+          : value,
       remove: () => toggle(facet, value),
     })),
   );
@@ -1107,7 +1110,7 @@ export function CatalogListing({
     initialCount = 10,
     iconFor?: (value: string) => ReactNode,
   ) => {
-    const entries = visibleEntries(facet).sort(([a], [b]) => {
+    const entries = visibleEntries(facet).filter(([value]) => facet !== "discount" || value !== "any").sort(([a], [b]) => {
       const an = Number(a.replace(",", "."));
       const bn = Number(b.replace(",", "."));
       if (Number.isFinite(an) && Number.isFinite(bn)) return an - bn;
@@ -1182,7 +1185,25 @@ export function CatalogListing({
       </CollapsibleList>
     </FilterSection>
   );
-  const discountFilter = renderServerFacetBlock("discount", isContacts ? "Линзы со скидкой" : "Акции", (value) => value + "%");
+  const discountedLensCount = facetCounts.discount?.any ?? 0;
+  const anyDiscountSelected = active.discount?.has("any") ?? false;
+  const discountFilter = isContacts && (discountedLensCount > 0 || anyDiscountSelected) ? (
+    <FilterSection title="Акции">
+      <FacetOption
+        label="Линзы со скидкой"
+        checked={anyDiscountSelected}
+        count={discountedLensCount}
+        onToggle={() => {
+          if (!facetFilteringEnabled && !anyDiscountSelected) return;
+          const next = { ...active };
+          if (anyDiscountSelected) delete next.discount;
+          else next.discount = new Set(["any"]);
+          setActive(next);
+          emitFilters(next);
+        }}
+      />
+    </FilterSection>
+  ) : renderServerFacetBlock("discount", isContacts ? "Линзы со скидкой" : "Акции", (value) => value + "%");
   const genderOptions = isFramesCategory
     ? visibleFrameAdultGenders.map(({ key, label }) => ({ key, label, count: frameGenderCounts[key] ?? 0 }))
     : visibleEntries("gender").map(([key, count]) => ({ key, label: key, count }));
@@ -1329,38 +1350,51 @@ export function CatalogListing({
 
       {categoryKey === "kontaktnye-linzy" && (
         <FilterSection key="contact-lens-sections" title="Разделы линз">
-          <div className="space-y-2">
+          <div className="space-y-4">
             {[
               {
-                label: "Все контактные линзы",
-                href: catalogHref("kontaktnye-linzy", city),
+                id: "all",
+                title: null,
+                links: [{ label: "Все контактные линзы", href: catalogHref("kontaktnye-linzy", city) }],
               },
-              ...contactLensSubcategories.map((item) => ({
-                label: item.label,
-                href: regionalCatalogHref(item.href, city),
+              ...([
+                ["clear", "Прозрачные линзы"],
+                ["color", "Цветные линзы"],
+              ] as const).map(([id, title]) => ({
+                id,
+                title,
+                links: contactLensSubcategories.filter((item) => item.group === id).map((item) => ({
+                  label: item.filterLabel,
+                  href: regionalCatalogHref(item.href, city),
+                })),
               })),
-            ].map((item) => {
-              const isCurrent = normalizeCatalogPath(item.href) === currentCatalogPath;
-              return (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isCurrent ? "page" : undefined}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all",
-                    isCurrent
-                      ? "border-ink bg-ink text-primary-foreground"
-                      : "border-border bg-card hover:border-foreground/40 hover:bg-surface",
-                  )}
-                  style={{ transitionDuration: "var(--duration-snap)" }}
-                >
-                  <span>{item.label}</span>
-                  <span className={isCurrent ? "text-primary-foreground/80" : "text-muted-foreground"}>
-                    →
-                  </span>
-                </a>
-              );
-            })}
+            ].map(({ id, title, links }) => (
+              <div key={id} className="space-y-2" role={title ? "group" : undefined} aria-label={title ?? undefined}>
+                {title && <p className="text-xs font-semibold text-muted-foreground">{title}</p>}
+                {links.map((item) => {
+                  const isCurrent = normalizeCatalogPath(item.href) === currentCatalogPath;
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all",
+                        isCurrent
+                          ? "border-ink bg-ink text-primary-foreground"
+                          : "border-border bg-card hover:border-foreground/40 hover:bg-surface",
+                      )}
+                      style={{ transitionDuration: "var(--duration-snap)" }}
+                    >
+                      <span>{item.label}</span>
+                      <span aria-hidden="true" className={isCurrent ? "text-primary-foreground/80" : "text-muted-foreground"}>
+                        →
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </FilterSection>
       )}
@@ -1626,10 +1660,13 @@ export function CatalogListing({
           return 0;
         };
 
-        return lensBlocks.map(({ facet, title, defs, initialCount }) => {
+        const contactPrescription = new Set(["sphere", "cylinder", "axis", "addition", "bc"]);
+        const ordinaryFilters: ReactNode[] = [];
+        const prescriptionFilters: ReactNode[] = [];
+        for (const { facet, title, defs, initialCount } of lensBlocks) {
           const visibleDefs = defs.filter((def) => countFor(facet, def) > 0 || active[facet]?.has(def.key));
-          if (!visibleDefs.length) return null;
-          return (
+          if (!visibleDefs.length) continue;
+          const filter = (
           <FilterSection key={facet} title={title}>
             <CollapsibleList
               initialCount={initialCount ?? 6}
@@ -1648,7 +1685,21 @@ export function CatalogListing({
             </CollapsibleList>
           </FilterSection>
           );
-        });
+          (isContacts && contactPrescription.has(facet) ? prescriptionFilters : ordinaryFilters).push(filter);
+        }
+        return (
+          <>
+            {ordinaryFilters}
+            {prescriptionFilters.length > 0 && (
+              <FilterSection
+                title="Параметры рецепта"
+                defaultOpen={[...contactPrescription].some((facet) => shouldExpandFacet(facet))}
+              >
+                {prescriptionFilters}
+              </FilterSection>
+            )}
+          </>
+        );
       })()}
 
     </div>

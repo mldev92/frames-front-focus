@@ -3,6 +3,7 @@ import { Calendar, Mail, MessageCircle, Phone, Send } from "lucide-react";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { SiteLogo } from "./SiteLogo";
+import { CookieConsentPreview } from "./CookieConsentPreview";
 import { useCityStore } from "@/lib/store/city";
 import { META_EXTREMIST_NOTE, NEWS_CHANNELS, NK_SALONS, PRIMARY_SALON } from "@/data/contact";
 import { serviceHref } from "@/data/services";
@@ -213,6 +214,7 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
             <a href={contact.email.href} className="hover:text-foreground">
               {contact.email.label}
             </a>
+            {import.meta.env.DEV && <CookieConsentPreview />}
           </div>
           <div className="flex gap-4">
             <AdminEditAction href={siteContentEditor(`contact_${city}`)} label="Редактировать контакты региона" action="Редактировать контакты" />

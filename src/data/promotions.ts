@@ -32,8 +32,9 @@ export const EYEWEAR_PROMO = {
   qualifyingOrder:
     "Оформите заказ на готовые очки. Мы установим наши линзы в оправу, купленную у нас, или в вашу собственную.",
   validity: "Скидка действует в течение 6 месяцев после первого заказа.",
-  recipients: "Скидкой можете воспользоваться вы или любой другой человек, в том числе близкие и друзья.",
-  redemption: "Назовите в салоне номер телефона клиента, оформившего первый заказ.",
+  recipients: "Скидкой могут воспользоваться ваши близкие и друзья.",
+  redemption:
+    "Скидка доступна вам и любому другому человеку. В салоне назовите номер телефона клиента, оформившего первый заказ.",
   availability: "Предложение действует бессрочно.",
 } as const;
 
@@ -50,6 +51,7 @@ export const MISIGHT_PROMO = {
   headerTitle: `Санкт-Петербург · MiSight 1 Day 90: ${misightBenefits}`,
   ctaLabel: "Участвовать в акции",
   ctaHref: "https://bts90.coopervision-pro.ru/?id=4ddc2edc-afa3-40d3-aeb5-f3f736a33524",
+  terms: `При покупке двух упаковок по 90 линз — ${misightBenefits}.`,
   note:
     "Сделайте скриншот личного QR-кода на сайте производителя и отправьте его нашему менеджеру в мессенджере. " +
     "Мы активируем персональный купон на скидку к заказу.",
@@ -147,7 +149,7 @@ export const promotions: Promotion[] = [
     badge: "Санкт-Петербург",
     visual: "cream",
     title: "MiSight 1 Day 90: подарок и скидка",
-    description: `При покупке двух упаковок по 90 линз — ${misightBenefits}.\nАкция действует в Санкт-Петербурге.`,
+    description: `${MISIGHT_PROMO.terms}\nАкция действует в Санкт-Петербурге.`,
     href: MISIGHT_PROMO.productHref,
     ctaLabel: MISIGHT_PROMO.ctaLabel,
     location: "spb",

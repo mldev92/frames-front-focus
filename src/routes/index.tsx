@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -205,11 +206,9 @@ function MainV2Page() {
     queryKey: ["homepage", city, region],
     queryFn: () => getHomepageData(city, region),
     initialData: region === DEFAULT_REGION ? initialHomepageData : undefined,
-    // Списки Санкт-Петербурга по умолчанию совпадают со списками «Вся Россия»: не мигаем пустым блоком, пока грузятся свои.
-    placeholderData: region === "spb" ? () => initialHomepageData : undefined,
   });
   const { popularModels = [], contactLensProducts = [], lensPromo = null } = homepage.data ?? {};
-  const popularLoading = homepage.isPending || (homepage.isPlaceholderData && popularModels.length === 0);
+  const popularLoading = homepage.isPending;
   const popularError = homepage.isError || homepage.data?.popularModelsUnavailable;
 
   return (
@@ -992,32 +991,67 @@ function MainV2PromoBlock() {
   const city = useCityStore((state) => state.city);
   const regionalPromotions = promotions.filter((promo) =>
     (!promo.location || promo.location === city) && !isLegacyEyewearOffer(promo.title));
+  const hasRegionalPromotions = regionalPromotions.length > 0;
 
   return (
     <>
-      <h2 id="home-promotions-title" className="mb-4 font-serif text-2xl lg:text-3xl">
+      <h2 id="home-promotions-title" className="mb-5 font-serif text-2xl sm:mb-6 lg:mb-7 lg:text-3xl">
         Специальные предложения
       </h2>
-      <div className={regionalPromotions.length
-        ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]"
-        : "max-w-xl"}>
-        <article id={EYEWEAR_PROMO.id} className="scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-cream">
-          <img src="/main_banner_v2.webp" alt="" loading="lazy" className="aspect-[2/1] w-full object-cover object-right" />
-          <div className="p-4 sm:p-5">
-            <h3 className="font-serif text-xl">{EYEWEAR_PROMO.title}</h3>
-            <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted-foreground">
-              <p>{EYEWEAR_PROMO.qualifyingOrder}</p>
-              <p>{EYEWEAR_PROMO.validity} {EYEWEAR_PROMO.recipients} {EYEWEAR_PROMO.redemption}</p>
+      <div className={`grid gap-4 lg:gap-5 ${hasRegionalPromotions ? "lg:grid-cols-2" : ""}`}>
+        <article
+          id={EYEWEAR_PROMO.id}
+          className={`grid scroll-mt-24 overflow-hidden rounded-[20px] border border-border bg-cream ${hasRegionalPromotions ? "lg:grid-rows-[1fr_auto]" : "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"}`}
+        >
+          <div
+            className={`relative h-[clamp(11rem,52vw,13rem)] overflow-hidden sm:h-[clamp(15rem,37vw,22rem)] lg:h-auto ${hasRegionalPromotions ? "lg:min-h-[clamp(13rem,20vw,16rem)]" : ""}`}
+          >
+            <img
+              src="/main_banner_v2.webp"
+              alt=""
+              loading="lazy"
+              width={1600}
+              height={679}
+              className={`absolute inset-0 size-full origin-[88%_15%] scale-[1.28] object-cover object-[90%_30%] sm:scale-[1.48] ${hasRegionalPromotions ? "" : "lg:scale-none lg:object-[81%_50%] xl:object-[91%_50%]"}`}
+            />
+          </div>
+          <div className="p-6 sm:p-8 xl:p-12">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-brand-600 dark:text-brand-300">СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</p>
+            <p className="mt-2 font-serif text-[clamp(3.25rem,6vw,4.5rem)] font-medium leading-none tracking-tight text-brand">
+              −20%
+            </p>
+            <h3 className="mt-3 font-serif text-[clamp(1.6rem,2.8vw,2.25rem)] leading-[1.12]">
+              Скидка на повторный заказ очков
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-foreground sm:max-lg:text-base xl:text-base">
+              {EYEWEAR_PROMO.qualifyingOrder}
+            </p>
+            <ul className="mt-5 space-y-2.5 border-t border-border pt-4 text-sm font-medium leading-snug text-foreground sm:max-lg:text-base xl:text-base">
+              <li className="flex items-start gap-2.5">
+                <CalendarDays aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-brand" />
+                <span>{EYEWEAR_PROMO.validity}</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Users aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-brand" />
+                <span>{EYEWEAR_PROMO.recipients}</span>
+              </li>
+            </ul>
+            <div className="mt-4 space-y-1 text-sm leading-relaxed text-muted-foreground">
+              <p>{EYEWEAR_PROMO.redemption}</p>
               <p>{EYEWEAR_PROMO.availability}</p>
             </div>
-            <a href="/contacts/" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground">
-              Контакты салонов <ArrowRight aria-hidden="true" className="size-4" />
+            <a
+              href="/contacts/"
+              className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand px-5 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none sm:w-fit sm:px-6"
+            >
+              Найти ближайший салон <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
             </a>
           </div>
         </article>
-        {regionalPromotions.length > 0 && <div className="grid gap-3 sm:grid-cols-2">
+        {hasRegionalPromotions && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
           {regionalPromotions.map((promo) => (
             <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+              {promo.badge && <span className="mb-1 text-xs font-medium text-muted-foreground">{promo.badge}</span>}
               <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
               <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
                 {promo.description}
