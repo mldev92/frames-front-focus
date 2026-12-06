@@ -449,7 +449,13 @@ export function Header() {
             }}
           >
             <SheetTrigger asChild>
-              <button type="button" className="-ml-2 grid min-h-11 min-w-11 place-items-center xl:hidden" aria-label="Меню">
+              <button
+                type="button"
+                className="-ml-2 grid min-h-11 min-w-11 place-items-center xl:hidden"
+                aria-label="Меню"
+                aria-expanded={mobileOpen}
+                aria-controls={mobileOpen ? "mobile-storefront-menu" : undefined}
+              >
                 <Menu aria-hidden="true" className="h-5 w-5" />
               </button>
             </SheetTrigger>
@@ -618,6 +624,7 @@ export function Header() {
       <SheetPortal>
         <SheetOverlay className="bg-foreground/40" />
         <SheetPanel
+          id="mobile-storefront-menu"
           className="fixed inset-y-0 left-0 z-50 w-[85%] max-w-sm overflow-y-auto overscroll-contain bg-background p-6"
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
@@ -626,13 +633,33 @@ export function Header() {
           }}
         >
           <SheetTitle className="sr-only">Главное меню</SheetTitle>
-          <div className="mb-8 flex items-center justify-between">
+          <div className="mb-5 flex items-center justify-between">
             <SiteLogo onClick={() => setMobileOpen(false)} imageClassName="h-9" />
             <SheetClose asChild>
               <button ref={mobileCloseRef} type="button" className="-mr-2 grid min-h-11 min-w-11 place-items-center" aria-label="Закрыть">
                 <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </SheetClose>
+          </div>
+
+          <div className="mb-4 space-y-3 border-b border-border pb-4">
+            <label className="block text-sm font-semibold">
+              Регион
+              <select
+                value={regionCode}
+                onChange={(event) => selectCity(event.target.value as RegionCode)}
+                className="mt-1 block w-full rounded-lg border border-border bg-background p-2 font-normal"
+              >
+                {CITIES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </label>
+            <a
+              href={regionalHref("/#promotions")}
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-brand-foreground"
+            >
+              Все акции
+            </a>
           </div>
 
           <nav aria-label="Категории и услуги" className={cn("flex flex-col gap-1", editing && "rounded outline outline-1 outline-offset-4 outline-muted-foreground")}>
