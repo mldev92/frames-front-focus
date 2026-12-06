@@ -33,6 +33,7 @@ import { catalogSectionMetadata } from "@/data/catalog-seo";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, stellestProductScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
+import { progressiveSchemas } from "@/lib/progressive-lenses";
 import {
   applyCatalogState,
   catalogSearchSchema,
@@ -62,7 +63,10 @@ export const Route = createFileRoute("/catalog_s/$category/$slug")({
         title: "Каталог", metaTitle: "Каталог · ОПТИКА 100%", metaDescription: "Каталог ОПТИКА 100%.",
       });
       return {
-        scripts: loaderData.result.state === "ok" ? frameCatalogSchemas(loaderData.sectionPath, loaderData.result.data) : [],
+        scripts: [
+          ...(loaderData.result.state === "ok" ? frameCatalogSchemas(loaderData.sectionPath, loaderData.result.data) : []),
+          ...progressiveSchemas(loaderData.sectionPath),
+        ],
         meta: [
           { title: sectionSeo.metaTitle },
           { name: "description", content: sectionSeo.metaDescription },

@@ -7,6 +7,7 @@ import { useCityStore } from "@/lib/store/city";
 import { META_EXTREMIST_NOTE, NEWS_CHANNELS, NK_SALONS, PRIMARY_SALON } from "@/data/contact";
 import { serviceHref } from "@/data/services";
 import { regionalSiteHref } from "@/lib/city-routing";
+import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
 import { siteContentEditor, storefrontContact, useStorefrontContent } from "@/lib/storefront-content";
 
 const footerMenuKeys = ["catalog", "services", "company", "help"] as const;
@@ -19,21 +20,28 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
   const contact = storefrontContact(city, content);
   const cityColumns = footerMenuKeys.map((key) => {
     const column = content[key];
-    return {
-      ...column,
-      key,
-      links: column.links.filter(
-        ([, href]) =>
-          city === "spb" ||
-          ![
-            "/catalog_s/linzy_dlya_ochkov/",
-            "/linzy-spb/",
-            "/biometriya-glaza/",
-            "/linzy-dlya-kontrolya-miopii/",
-            "/optika-spb/",
-          ].includes(href),
-      ),
-    };
+    const links = column.links.filter(
+      ([, href]) =>
+        city === "spb" ||
+        ![
+          "/catalog_s/linzy_dlya_ochkov/",
+          PROGRESSIVE_CATALOG,
+          "/linzy-spb/",
+          "/biometriya-glaza/",
+          "/linzy-dlya-kontrolya-miopii/",
+          "/optika-spb/",
+        ].includes(href),
+    );
+
+    if (key === "catalog" && city === "spb" && !links.some(([, href]) => href === PROGRESSIVE_CATALOG)) {
+      const lensLinkIndex = links.findIndex(([, href]) => href === "/catalog_s/linzy_dlya_ochkov/");
+      links.splice(lensLinkIndex === -1 ? links.length : lensLinkIndex + 1, 0, [
+        "Прогрессивные линзы",
+        PROGRESSIVE_CATALOG,
+      ]);
+    }
+
+    return { ...column, key, links };
   });
 
   return (

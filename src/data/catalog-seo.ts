@@ -13,7 +13,7 @@ const sectionSeo: Record<string, CatalogSeoEntry> = {
   "linzy_dlya_ochkov/progressivnye": {
     metaTitle: "Прогрессивные линзы для очков — купить в Санкт-Петербурге · ОПТИКА 100%",
     metaDescription:
-      "Прогрессивные линзы Essilor, Varilux и Hoyalux. Сравните модели, цены и покрытия в каталоге ОПТИКА 100% и узнайте, как подобрать линзы для дали, компьютера и чтения.",
+      "Прогрессивные линзы Essilor, Varilux и Hoya от 11 000 ₽ за пару в Санкт-Петербурге. Подбор рецепта бесплатный, изготовление очков бесплатно при заказе от 5 000 ₽.",
     content: "progressive",
   },
   "opravy/zhenskie": {

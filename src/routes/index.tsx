@@ -25,6 +25,7 @@ import { Users, Award } from "lucide-react";
 import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
+import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
 import { siteContentEditor, useStorefrontContent } from "@/lib/storefront-content";
 import { DEFAULT_REGION, useCityStore, type RegionCode } from "@/lib/store/city";
 import { useAdminEditMode } from "@/lib/admin-edit-mode";
@@ -427,6 +428,11 @@ function MainV2Page() {
               <a href={catalogHref("kontaktnye-linzy", city)} className="inline-flex min-h-11 items-center hover:underline">
                 Контактные линзы
               </a>
+              {city === "spb" && (
+                <a href={PROGRESSIVE_CATALOG} className="inline-flex min-h-11 items-center hover:underline">
+                  Прогрессивные линзы
+                </a>
+              )}
             </nav>
           </Reveal>
 
