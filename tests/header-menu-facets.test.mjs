@@ -212,3 +212,13 @@ test("список брендов сохраняет значения фасет
   ]);
   assert.deepEqual(matchEyewearHeaderBrands(undefined), []);
 });
+
+test("accessories menu lists each link once and links to promotions", async () => {
+  const menu = await readFile(
+    new URL("../src/components/layout/HeaderMegaMenu.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(!menu.includes("Популярные аксессуары"));
+  assert.ok(!menu.includes("Все средства ухода"));
+  assert.ok(menu.includes('{ label: "Акции", href: "/#promotions"'));
+});

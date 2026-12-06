@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import {
   ArrowRight,
+  BadgePercent,
   ChevronLeft,
   ChevronRight,
   BookOpen,
@@ -475,6 +476,7 @@ const ACCESSORIES_MENU: AccessoriesMegaMenu = {
     },
   ],
   utilities: [
+    { label: "Акции", href: "/#promotions", icon: <BadgePercent className="h-4 w-4" /> },
     { label: "Ремонт очков", href: "/remont-ochkov/", icon: <Glasses className="h-4 w-4" /> },
     { label: "Доставка и самовывоз", href: "/payment/", icon: <Truck className="h-4 w-4" /> },
     { label: "Гид по уходу за линзами", href: "/blog/kontaktnye-linzy/", icon: <BookOpen className="h-4 w-4" /> },
@@ -925,10 +927,6 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
     });
     return { ...group, items, headingHref: paths.has(groupHref) ? groupHref : undefined };
   }) : [];
-  const featured = ["Растворы", "Салфетки", "Цепочки/шнурки", "Окклюдеры"].flatMap((label) =>
-    groups.flatMap((group) => group.items.filter((item) => item.label === label)),
-  );
-  const careHref = groups[0]?.headingHref;
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
       <CatalogMenuTitle title="Аксессуары" subtitle="Уход, хранение и ремонт" href={allHref} label="Все аксессуары" />
@@ -936,12 +934,6 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           {paths === null ? "Разделы временно недоступны" : "Загружаем разделы…"}
         </p>
-      )}
-      {featured.length > 0 && (
-        <nav aria-label="Популярные аксессуары" className="flex flex-wrap items-center gap-2 border-b border-[#ece7df] py-3">
-          <span className={sectionNameClass}>Популярное</span>
-          {featured.map(({ href, label }) => <a key={href} href={href} className={chipClass}>{label}</a>)}
-        </nav>
       )}
       {groups.length > 0 && (
         <div className="mt-4 grid max-w-3xl grid-cols-2 gap-5">
@@ -952,10 +944,7 @@ function AccessoriesMegaPanel({ menu }: { menu: AccessoriesMegaMenu }) {
       )}
       <CatalogMenuHelp
         city={city}
-        links={[
-          ...(careHref ? [{ href: careHref, label: "Все средства ухода", icon: <Droplets className="size-4" /> }] : []),
-          ...menu.utilities.flatMap(({ href, ...item }) => href ? [{ ...item, href }] : []),
-        ]}
+        links={menu.utilities.flatMap(({ href, ...item }) => href ? [{ ...item, href }] : [])}
       />
     </div>
   );
