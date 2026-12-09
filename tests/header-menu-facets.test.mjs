@@ -177,7 +177,7 @@ test("desktop header keeps the approved compact navigation labels", async () => 
   assert.ok(!menu.includes('{ label: "Солнцезащитные", href: catalogHref("solntsezashchitnye")'));
   assert.ok(!menu.includes('{ label: "Оптика СПб"'));
   assert.ok(header.includes("whitespace-nowrap"));
-  assert.ok(header.includes('max-w-[1600px]'));
+  assert.ok(header.includes('className="storefront-container"'));
   assert.ok(header.includes('className="flex shrink-0 items-stretch"'));
   assert.ok(header.includes('px-1 text-sm'));
   assert.ok(header.includes('2xl:px-3 2xl:text-[15px]'));
@@ -193,6 +193,8 @@ test("меню контактных линз оставляет один вхо�
   assert.equal(menu.match(/items=\{menu\.sections\}/g)?.length, 1);
   assert.doesNotMatch(menu, /Торические по дизайну|design: "Торические"/);
   assert.doesNotMatch(menu, /Выбор оси °/);
+  // Аудит № 49: в меню нет входов по показателям зрения.
+  assert.doesNotMatch(menu, /contactFacetLinks\("(sphere|cylinder|axis|addition|bc)"/);
 });
 
 test("список брендов сохраняет значения фасетов по городу и категории", async () => {
@@ -211,4 +213,14 @@ test("список брендов сохраняет значения фасет
     { label: "MAX&CO", value: "MAX & CO" },
   ]);
   assert.deepEqual(matchEyewearHeaderBrands(undefined), []);
+});
+
+test("accessories menu lists each link once and links to promotions", async () => {
+  const menu = await readFile(
+    new URL("../src/components/layout/HeaderMegaMenu.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(!menu.includes("Популярные аксессуары"));
+  assert.ok(!menu.includes("Все средства ухода"));
+  assert.ok(menu.includes('{ label: "Акции", href: "/#promotions"'));
 });

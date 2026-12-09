@@ -40,7 +40,6 @@ const staticRoutes = [
   "/basket/",
   "/checkout/",
   "/contacts/",
-  "/katalog/",
   "/o-nas/",
   "/payment/",
   "/personal/",

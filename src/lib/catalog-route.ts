@@ -21,6 +21,13 @@ const numOrStr = z
   .preprocess((value) => (typeof value === "number" ? String(value) : value), z.string())
   .optional();
 
+function normalizeDiscount(value: string | number): string | number {
+  if (typeof value === "string" && /^\d+$/.test(value.trim()) && Number.isSafeInteger(Number(value))) {
+    return Number(value);
+  }
+  return value;
+}
+
 export const FACET_PARAMS = [
   "gender",
   "color",
@@ -128,7 +135,7 @@ export const catalogSearchSchema = z.object({
   axis: numOrStr,
   addition: numOrStr,
   bc: numOrStr,
-  discount: numOrStr,
+  discount: z.union([z.string(), z.number()]).transform(normalizeDiscount).optional(),
   templeLength: numOrStr,
   bridgeWidth: numOrStr,
   rimWidth: numOrStr,
@@ -151,7 +158,8 @@ export function normalizeCatalogSearch(search: CatalogSearchWithLegacyPrice): Ca
 export function searchToFilters(search: CatalogSearch): Partial<Record<FacetKey, string[]>> {
   const filters: Partial<Record<FacetKey, string[]>> = {};
   for (const key of FACET_PARAMS) {
-    const value = search[key];
+    const rawValue = search[key];
+    const value = typeof rawValue === "number" ? String(rawValue) : rawValue;
     if (typeof value !== "string" || value.trim() === "") continue;
     let parts = value
       .split(",")
@@ -195,6 +203,7 @@ export async function loadCatalogPage(
     city,
     filters: searchToFilters(search),
   };
+  const strictPrerender = import.meta.env.SSR && import.meta.env.VITE_PRERENDER_BUILD === "true";
   try {
     const landing = city === "spb" ? frameLanding(section) : undefined;
     const apiSection = landing ? frameApiSection(section) : section;
@@ -206,12 +215,16 @@ export async function loadCatalogPage(
       Object.values(query.filters ?? {}).some((values) => values?.length) ||
       query.priceMin !== undefined ||
       query.priceMax !== undefined;
-    const landingData = hasFilters
-      ? await getCatalogPage(apiSection, frameLandingQuery(section, { limit: 1, city }), signal)
-      : data;
-    return { state: "ok", data, landingData };
+    if (!hasFilters) return { state: "ok", data, landingData: data };
+    try {
+      const landingData = await getCatalogPage(apiSection, frameLandingQuery(section, { limit: 1, city }), signal);
+      return { state: "ok", data, landingData };
+    } catch (error) {
+      if (strictPrerender || signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+      return { state: "ok", data };
+    }
   } catch (error) {
-    if (import.meta.env.SSR && import.meta.env.VITE_PRERENDER_BUILD === "true") throw error;
+    if (strictPrerender) throw error;
     if (error instanceof IndexNotReadyError) return { state: "index_not_ready" };
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     return { state: "error", message: error instanceof Error ? error.message : String(error) };
@@ -317,7 +330,9 @@ export function applyCatalogState(current: CatalogSearch, next: CatalogStateChan
   if (next.filters !== undefined) {
     for (const key of FACET_PARAMS) delete output[key];
     for (const [key, values] of Object.entries(next.filters)) {
-      if (values?.length) output[key] = values.join(",");
+      if (!values?.length) continue;
+      const value = values.join(",");
+      output[key] = key === "discount" ? normalizeDiscount(value) : value;
     }
   }
   if (next.sort !== undefined) {

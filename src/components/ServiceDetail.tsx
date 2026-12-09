@@ -17,7 +17,7 @@ export function ServiceDetail({ service }: { service: Service }) {
   return (
     <div>
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-12 grid lg:grid-cols-2 gap-10 items-center">
+        <div className="storefront-container py-12 grid lg:grid-cols-2 gap-10 items-center">
           <div>
             <nav className="text-xs text-muted-foreground mb-4 flex items-center gap-1">
               <Link to="/" className="hover:text-foreground">Главная</Link>
@@ -133,7 +133,7 @@ export function ServiceDetail({ service }: { service: Service }) {
       {service.slug === "priem-vracha" && <DoctorPriceTable city={city} />}
 
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+        <div className="storefront-container py-16">
           <h2 className="font-serif text-2xl mb-8">Другие услуги</h2>
           <div className="grid md:grid-cols-3 gap-6">
             {others.map((o) => (

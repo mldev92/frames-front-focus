@@ -47,7 +47,7 @@ function FavoritesPage() {
   const missing = items.filter((_, index) => results[index]?.isSuccess && !results[index]?.data);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 lg:px-8 py-12">
+    <div className="storefront-container py-12">
       <h1 className="font-serif text-4xl lg:text-5xl">Избранное</h1>
 
       {mounted && saved.length === 0 && (

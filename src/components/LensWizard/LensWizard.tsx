@@ -1,20 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
+  Circle,
+  ClipboardList,
+  FileText,
+  Focus,
+  Glasses,
   HelpCircle,
   Info,
+  Layers,
+  LayoutGrid,
+  Monitor,
+  ScanLine,
+  ShieldCheck,
+  Sun,
+  SunMoon,
   X,
 } from "lucide-react";
 import type { Product } from "@/data/types";
 import { formatPrice, useCart } from "@/lib/store/cart";
 import type { CityCode } from "@/lib/store/city";
 import { PriceSavings } from "@/components/PriceSavings";
+import { headerBrandLogos } from "@/data/header-brands";
 import { cn } from "@/lib/utils";
 import {
   BRANDS,
@@ -86,6 +98,18 @@ type RxMode = "has" | "none" | null;
 
 const PRELIMINARY_NOTICE =
   "Подбор предварительный. Точную модель, совместимость и стоимость линз подтвердит менеджер перед оформлением заказа.";
+const WIZARD_CONTAINER = "storefront-container";
+const OPTION_GRID = "grid gap-3 md:grid-cols-2";
+const LENS_TYPE_ICONS = { clear: Glasses, photochromic: SunMoon, sun: Sun };
+const DESIGN_ICONS = {
+  spherical: Circle,
+  aspheric: Focus,
+  progressive: Layers,
+  office: Monitor,
+  accommodative: ScanLine,
+  bifocal: Layers,
+  myopia_control: Focus,
+};
 
 /** Russian plural for «вариант». */
 function pluralOptions(n: number) {
@@ -114,6 +138,9 @@ const RECOMMENDATION_REASON: Record<string, string> = {
  * полю `index`: у 1.74 его нет, но это всё равно индексная линза.
  */
 const MATERIAL_IDS = new Set(["trivex-153", "poly-159", "mineral"]);
+
+/** Встроенный на главной подбор не должен добавлять странице второй H1. */
+const QuestionHeading = createContext<"h1" | "h3">("h1");
 
 export function LensWizard({
   open,
@@ -280,10 +307,12 @@ export function LensWizard({
     if (open && !inline) scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [open, inline, step]);
 
+  const wizardRef = useRef<HTMLDivElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
-    if (open && inline && previousStep.current !== step) {
-      scrollRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    if (open && previousStep.current !== step) {
+      if (inline) wizardRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      scrollRef.current?.querySelector<HTMLElement>("[data-wizard-question]")?.focus({ preventScroll: true });
     }
     previousStep.current = step;
   }, [open, inline, step]);
@@ -408,150 +437,117 @@ export function LensWizard({
   })();
 
   const Content = inline ? "div" : "main";
+  const selectionSummary = [
+    purpose?.title,
+    rxMode === "has" ? "По рецепту" : rxMode === "none" ? "Без рецепта" : undefined,
+    lensType?.title,
+    thickness?.title,
+    design?.title,
+    coatingTier?.title,
+    brand?.title,
+  ][step - 1];
+
   return (
-    // Tailwind v4's preflight dropped `cursor: pointer` on <button>, so every
-    // card in the wizard was showing an arrow — a large part of why the option
-    // and price cards did not read as clickable. Scoped to the wizard.
-    <div className={cn("flex min-w-0 flex-col bg-background [&_button:not(:disabled)]:cursor-pointer",
-      inline ? "overflow-hidden rounded-2xl border border-border" : "fixed inset-0 z-[60]")}>
-      {/* Top stepper */}
-      <header className={cn("z-10 border-b border-border bg-background", !inline && "sticky top-0")}>
-        <div className="flex items-center gap-6 px-4 py-3 lg:px-8">
-          {!inline && <div className="font-serif text-lg tracking-tight">
-            ОПТИКА<span className="text-brand">100%</span>
-          </div>}
-          <nav className="hidden flex-1 items-center gap-1 overflow-x-auto md:flex">
-            {STEPS.map((s) => {
-              const done = step > s.id;
-              const active = step === s.id;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => handleStepClick(s.id)}
-                  disabled={s.id > step}
-                  className={cn(
-                    "flex items-center gap-2 whitespace-nowrap px-3 py-2 text-xs font-medium uppercase tracking-wider transition-colors",
-                    active && "text-brand",
-                    done && "text-foreground",
-                    !active && !done && "text-muted-foreground/60",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex h-6 w-6 items-center justify-center rounded-full text-[11px]",
-                      active && "bg-brand text-brand-foreground",
-                      done && "bg-foreground text-background",
-                      !active && !done && "border border-border",
-                    )}
-                  >
-                    {done ? <Check className="h-3 w-3" /> : s.id}
-                  </span>
-                  <span className="hidden lg:inline">{s.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 md:hidden">
-            <span className="text-xs text-muted-foreground">
-              Шаг {step}/{LAST_STEP}
-            </span>
-          </div>
-          {!inline && <button
-            onClick={closeWizard}
-            aria-label="Закрыть"
-            className="rounded-full p-2 hover:bg-surface"
-          >
-            <X className="h-5 w-5" />
-          </button>}
-        </div>
-        <div className="flex items-center gap-2 px-4 pb-3 md:hidden">
-          {step > 1 && (
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label={`Назад к шагу ${step - 1}: ${STEPS[step - 2].label}`}
-              className="-my-1 -ml-2 rounded-full p-2 text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
-              style={{ transitionDuration: "var(--duration-snap)" }}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+    <div ref={wizardRef} data-lens-wizard className={cn(
+      "flex min-w-0 flex-col bg-cream [&_button:not(:disabled)]:cursor-pointer",
+      inline ? "scroll-mt-24 overflow-clip rounded-2xl border border-border sm:scroll-mt-28" : "fixed inset-0 z-[60]",
+    )}>
+      <header className="z-10 shrink-0 border-b border-border bg-background">
+        <div className={WIZARD_CONTAINER}>
+          {!inline && (
+            <div className="flex items-center justify-between gap-3 border-b border-border/70 py-1.5">
+              <div className="font-serif text-lg sm:text-xl">Подбор очковых линз</div>
+              <button
+                type="button"
+                onClick={closeWizard}
+                aria-label="Закрыть"
+                className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-cream focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <X className="size-5" aria-hidden />
+              </button>
+            </div>
           )}
-          <div className="text-xs uppercase tracking-wider text-brand">{STEPS[step - 1].label}</div>
+          <nav className="hidden py-3 md:block" aria-label="Этапы подбора линз">
+            <ol className="grid grid-cols-8">
+              {STEPS.map((s) => {
+                const done = step > s.id;
+                const active = step === s.id;
+                return (
+                  <li key={s.id} className="relative">
+                    {s.id < LAST_STEP && (
+                      <span aria-hidden className={cn(
+                        "absolute left-1/2 top-4 h-px w-full",
+                        done ? "bg-brand/45" : "bg-border",
+                      )} />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleStepClick(s.id)}
+                      disabled={s.id > step}
+                      aria-current={active ? "step" : undefined}
+                      aria-label={"Шаг " + s.id + ". " + s.label}
+                      className={cn(
+                        "relative flex w-full flex-col items-center gap-1.5 rounded-lg px-1 pb-0.5 text-xs font-medium leading-tight focus-visible:outline-2 focus-visible:outline-brand lg:text-sm",
+                        active ? "font-semibold text-brand" : done ? "text-foreground hover:text-brand" : "text-muted-foreground",
+                      )}
+                    >
+                      <span aria-hidden className={cn(
+                        "grid size-8 place-items-center rounded-full border text-sm tabular-nums",
+                        active ? "border-brand bg-brand text-brand-foreground"
+                          : done ? "border-brand/20 bg-cream text-brand" : "border-border bg-cream text-muted-foreground",
+                      )}>
+                        {done ? <Check className="size-4" strokeWidth={2.5} /> : s.id}
+                      </span>
+                      <span>{s.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+          <div className="py-3 md:hidden">
+            <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+              <span className="font-semibold">{STEPS[step - 1].label}</span>
+              <span className="font-medium tabular-nums text-brand">Шаг {step} из {LAST_STEP}</span>
+            </div>
+            <div role="progressbar" aria-label="Прогресс подбора линз" aria-valuemin={1} aria-valuemax={LAST_STEP} aria-valuenow={step}
+              className="h-1.5 overflow-hidden rounded-full bg-surface">
+              <div className="h-full rounded-full bg-brand" style={{ width: (step / LAST_STEP) * 100 + "%" }} />
+            </div>
+          </div>
         </div>
       </header>
 
-      {/* Body */}
       <div className="relative min-h-0 flex-1">
-        <div ref={scrollRef} className={inline ? "scroll-mt-32" : "h-full overflow-y-auto overscroll-contain"}>
-        <div className="mx-auto grid w-full max-w-[1400px] gap-8 px-4 pb-14 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:px-8 lg:py-10">
-          {/* LEFT: frame preview */}
-          <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-            {!inline && <button
-              onClick={closeWizard}
-              className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {frame ? "Назад к оправе" : "Назад в каталог"}
-            </button>}
-            <div className="rounded-2xl bg-surface p-6">
-              {frame ? (
-                <>
-                  <div className="aspect-[4/3] w-full overflow-hidden">
-                    <img
-                      src={previewImage ?? frame.images[0]}
-                      alt={frame.name}
-                      className="h-full w-full object-contain mix-blend-multiply"
-                    />
-                  </div>
-                  <h2 className="mt-4 font-serif text-xl">
-                    {frame.brand} {frame.name}
-                  </h2>
-                  {selectedColor && (
-                    <p className="mt-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                      Цвет оправы: {selectedColor}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <h2 className="font-serif text-xl">Подбор очковых линз</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Линзы можно подобрать и без оправы: ответьте на вопросы, и мы
-                    подготовим варианты с ценами. Оправу — вашу или новую —
-                    обсудите со специалистом при заказе.
-                  </p>
-                </>
-              )}
-              <p className="mt-2 text-sm text-muted-foreground">
-                В подборе представлены Essilor, ZEISS, HOYA с линейками MAXXEE и Synchrony.
-                Окончательная совместимость проверяется по конкретной позиции прайса.
-              </p>
-            </div>
-          </aside>
-
-          {/* RIGHT: step content */}
-          <Content className="min-w-0">
-            {/* Expectation-setter, shown where expectations are formed (step 1)
-                and where they are acted on (step 7) — not on all seven steps in
-                the alert costume that made it read as an alarm. */}
+        <div ref={scrollRef} className={cn(!inline && "h-full overflow-y-auto overscroll-contain")}>
+          <QuestionHeading.Provider value={inline ? "h3" : "h1"}>
+          <Content className={cn(WIZARD_CONTAINER, "min-w-0 py-5 sm:py-6 lg:py-7")}>
+            {frame && (
+              <div className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 text-sm">
+                <img src={previewImage ?? frame.images[0]} alt="" className="h-9 w-12 shrink-0 object-contain" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium [overflow-wrap:anywhere]">{frame.brand} {frame.name}</p>
+                  {selectedColor && <p className="text-xs text-muted-foreground">Цвет оправы: {selectedColor}</p>}
+                </div>
+                <span className="shrink-0 font-medium">{formatPrice(frame.price)}</span>
+              </div>
+            )}
             {step === 1 && (
-              <p className="mb-5 flex items-start gap-2 text-[13px] leading-relaxed text-muted-foreground">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-                {PRELIMINARY_NOTICE}
-              </p>
+              <details className="group mb-4 rounded-xl border border-border bg-background px-3.5 text-sm sm:px-4">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 py-2 focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+                  <Info className="size-4 shrink-0 text-brand" aria-hidden />
+                  <span className="font-medium">Как проходит подбор</span>
+                  <span className="hidden min-w-0 flex-1 text-xs text-muted-foreground lg:block">Точную совместимость и стоимость подтвердит специалист.</span>
+                  <ChevronDown className="ml-auto size-4 shrink-0 group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="space-y-2 border-t border-border pb-3 pt-2.5 leading-relaxed text-muted-foreground">
+                  {!frame && <p>Линзы можно подобрать без оправы. Вашу или новую оправу можно обсудить со специалистом при заказе.</p>}
+                  <p>В подборе представлены Essilor, ZEISS, HOYA с линейками MAXXEE и Synchrony. Окончательная совместимость проверяется по конкретной позиции прайса.</p>
+                  <p>{PRELIMINARY_NOTICE}</p>
+                </div>
+              </details>
             )}
-
-            {/* Mobile uses the chevron in the sticky step-label row instead. */}
-            {step > 1 && (
-              <button
-                type="button"
-                onClick={goBack}
-                className="mb-4 hidden items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
-                style={{ transitionDuration: "var(--duration-snap)" }}
-              >
-                <ChevronLeft className="h-4 w-4" /> Назад
-              </button>
-            )}
+            <p className="mb-1.5 hidden text-sm font-semibold tabular-nums text-brand md:block">Шаг {step} из {LAST_STEP}</p>
 
             {step === 1 && (
               <StepPurpose
@@ -753,76 +749,53 @@ export function LensWizard({
               />
             )}
           </Content>
-        </div>
+          </QuestionHeading.Provider>
         </div>
         {!inline && <ScrollHorizon scrollRef={scrollRef} />}
       </div>
 
-      {/* Sticky footer */}
-      <footer className={cn("z-10 border-t border-border bg-background", !inline && "sticky bottom-0 pb-[env(safe-area-inset-bottom)]")}>
-        {blockedReason && (
-          <div
-            id="wizard-block-hint"
-            role="status"
-            aria-live="polite"
-            className="border-b border-border/60 px-4 py-2 text-[12px] leading-tight text-foreground/70 lg:px-8"
-          >
-            {blockedReason}
-          </div>
-        )}
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-3 lg:px-8 lg:py-4">
-          <div className="flex min-w-0 items-center gap-3">
-            {frame && (
-              <img
-                src={previewImage ?? frame.images[0]}
-                alt=""
-                aria-hidden
-                className="h-10 w-12 shrink-0 object-contain mix-blend-multiply lg:hidden"
-              />
-            )}
-            <div className="min-w-0 text-sm">
-              {frame ? (
-                <>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {frame.brand} {frame.name}
-                    {selectedColor ? ` · ${selectedColor}` : ""}
-                  </div>
-                  <strong className="font-serif text-lg sm:text-xl">{formatPrice(frame.price)}</strong>
-                  <div className="hidden text-xs text-muted-foreground sm:block">
-                    Стоимость линз — после проверки подбора
-                  </div>
-                </>
-              ) : (
-                <>
-                  <strong className="font-serif text-lg sm:text-xl">Подбор линз</strong>
-                  <div className="hidden text-xs text-muted-foreground sm:block">
-                    Без оправы · стоимость — после проверки подбора
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+      <footer className={cn(
+        "z-10 shrink-0 border-t border-border bg-background",
+        inline ? "sticky bottom-0 pb-[env(safe-area-inset-bottom)] md:static md:pb-0" : "pb-[env(safe-area-inset-bottom)]",
+      )}>
+        <div className={cn(WIZARD_CONTAINER, "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-2.5")}>
+          {step > 1 && (
+            <button type="button" onClick={goBack}
+              className="col-start-1 row-start-2 inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-sm font-medium hover:bg-cream focus-visible:outline-2 focus-visible:outline-brand sm:row-start-1">
+              <ChevronLeft className="size-4" aria-hidden /> Назад
+            </button>
+          )}
+          {blockedReason ? (
+            <p id="wizard-block-hint" role="status" className="col-span-3 row-start-1 min-w-0 text-xs leading-snug text-muted-foreground sm:col-span-1 sm:col-start-2 sm:text-sm">
+              {blockedReason}
+            </p>
+          ) : selectionSummary && (
+            <p className="col-span-3 row-start-1 min-w-0 truncate text-xs text-muted-foreground sm:col-span-1 sm:col-start-2 sm:text-sm">
+              {selectionSummary}
+            </p>
+          )}
           {step < LAST_STEP ? (
             <button
+              type="button"
               onClick={goNext}
               disabled={!canProceed}
               aria-describedby={blockedReason ? "wizard-block-hint" : undefined}
-              className="shrink-0 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-40 sm:px-8"
+              className="col-start-3 row-start-2 min-h-11 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:bg-surface disabled:text-inactive sm:row-start-1 sm:px-8"
             >
               Далее
             </button>
           ) : requestSaved ? (
             <span
               role="status"
-              className="flex shrink-0 items-center gap-2 rounded-full bg-brand/10 px-5 py-3 text-sm font-semibold text-brand sm:px-8"
+              className="col-start-3 row-start-2 flex min-h-11 items-center gap-2 rounded-full bg-brand/10 px-4 py-2 text-sm font-semibold text-brand-600 sm:row-start-1 sm:px-6"
             >
-              <Check className="h-4 w-4" aria-hidden />
+              <Check className="size-4" aria-hidden />
               Заявка сохранена
             </span>
           ) : (
             <a
               href="#lens-request-form"
-              className="shrink-0 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 sm:px-8"
+              className="col-start-3 row-start-2 inline-flex min-h-11 items-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:row-start-1 sm:px-6"
             >
               Перейти к заявке
             </a>
@@ -842,38 +815,31 @@ function StepHeader({
 }: {
   title: string;
   subtitle?: string;
-  /** How many options this step offers — the cheapest possible "there is more below". */
   count?: number;
 }) {
+  const Heading = useContext(QuestionHeading);
   return (
-    <div className="mb-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-serif text-2xl lg:text-3xl">{title}</h1>
+    <div className="mb-4 sm:mb-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <Heading data-wizard-question tabIndex={-1} className="font-serif text-2xl leading-tight focus:outline-none sm:text-[28px] lg:text-[32px]">{title}</Heading>
         {count != null && (
-          <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] tabular-nums text-muted-foreground">
+          <span className="text-xs tabular-nums text-muted-foreground">
             {count} {pluralOptions(count)}
           </span>
         )}
       </div>
-      {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}
+      {subtitle && <p className="mt-1.5 max-w-[75ch] text-sm leading-relaxed text-muted-foreground">{subtitle}</p>}
     </div>
   );
 }
 
-/**
- * `bg-brand/5` + `border-brand` + `text-brand` is reserved for the customer's
- * own selection and the system's recommendation. Informational prose never
- * wears it — that reservation is what stopped step 4 reading as two alarms.
- */
 function OptionCard({
   active,
   title,
   description,
   warning,
   badge,
-  meta,
   icon,
-  rightSlot,
   onClick,
 }: {
   active: boolean;
@@ -881,9 +847,7 @@ function OptionCard({
   description?: string;
   warning?: string;
   badge?: string;
-  meta?: React.ReactNode;
   icon?: React.ReactNode;
-  rightSlot?: React.ReactNode;
   onClick: () => void;
 }) {
   return (
@@ -891,53 +855,35 @@ function OptionCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      style={{
-        transitionDuration: "var(--duration-snap)",
-        transitionTimingFunction: "var(--ease-editorial)",
-      }}
       className={cn(
-        "group flex w-full scroll-mb-32 items-start gap-3 rounded-xl border bg-background p-4 text-left transition-colors lg:scroll-mb-8 lg:gap-4 lg:p-5",
-        active ? "border-brand bg-brand/5 shadow-sm" : "border-border hover:border-foreground/30",
+        "group grid min-h-[88px] w-full scroll-mb-24 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-2xl border px-3.5 py-3.5 text-left transition-colors duration-200 ease-editorial focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-3.5 sm:p-4",
+        active ? "border-brand bg-brand/5" : "border-border bg-card hover:border-brand/45 hover:bg-background",
       )}
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-serif text-lg">{title}</h3>
-          {badge && (
-            <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-brand">
-              {badge}
-            </span>
-          )}
-        </div>
-        {description && (
-          <p
-            className={cn(
-              "mt-1.5 text-sm text-muted-foreground",
-              // The card the customer chose is the one they can read in full.
-              !active && "line-clamp-2 lg:line-clamp-none",
-            )}
-          >
-            {description}
-          </p>
-        )}
-        {meta && <p className="mt-1.5 text-xs text-muted-foreground">{meta}</p>}
+      <span aria-hidden className={cn(
+        "grid size-10 shrink-0 place-items-center rounded-xl text-brand sm:size-11",
+        active ? "bg-brand/12" : "bg-cream",
+      )}>
+        {icon ?? <Glasses className="size-5" strokeWidth={1.65} />}
+      </span>
+      <span className="min-w-0">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-semibold leading-snug [overflow-wrap:anywhere]">{title}</span>
+          {badge && <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-medium text-foreground">{badge}</span>}
+        </span>
+        {description && <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{description}</span>}
         {warning && (
-          <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-700">
-            <HelpCircle className="h-3 w-3" /> {warning}
-          </p>
+          <span className="mt-1.5 flex items-start gap-1 text-xs leading-snug text-amber-800 dark:text-amber-300">
+            <HelpCircle className="mt-0.5 size-3 shrink-0" aria-hidden /> {warning}
+          </span>
         )}
-      </div>
-      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
-      {icon && (
-        <div
-          className={cn(
-            "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl lg:h-14 lg:w-14",
-            active ? "bg-brand text-brand-foreground" : "bg-surface text-muted-foreground",
-          )}
-        >
-          {icon}
-        </div>
-      )}
+      </span>
+      <span aria-hidden className={cn(
+        "grid size-5 shrink-0 place-items-center rounded-full border",
+        active ? "border-brand bg-brand text-brand-foreground" : "border-muted-foreground/55",
+      )}>
+        {active && <Check className="size-3.5" strokeWidth={2.75} />}
+      </span>
     </button>
   );
 }
@@ -945,18 +891,15 @@ function OptionCard({
 function ConsultationCard() {
   const Icon = CONSULTATION.icon;
   return (
-    <a
-      href="/contacts/"
-      className="flex items-center gap-4 rounded-xl border border-border bg-background p-4 transition-colors hover:border-foreground/30 lg:p-5"
-    >
-      <div className="flex-1">
-        <h3 className="font-serif text-lg">{CONSULTATION.title}</h3>
-        <p className="mt-1 text-sm text-brand">{CONSULTATION.subtitle}</p>
-      </div>
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand lg:h-14 lg:w-14">
-        <Icon className="h-6 w-6" />
-      </div>
-    </a>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-border bg-background px-3.5 py-2.5 sm:px-4">
+      <Icon className="size-4 shrink-0 text-brand" strokeWidth={1.65} aria-hidden />
+      <p className="min-w-[12rem] flex-1 text-sm leading-snug text-muted-foreground">
+        <strong className="font-medium text-foreground">Не уверены в выборе?</strong> Наш специалист поможет подобрать подходящие линзы.
+      </p>
+      <a href="/contacts/" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold text-brand transition-colors hover:border-brand/45 hover:bg-cream focus-visible:outline-2 focus-visible:outline-brand">
+        {CONSULTATION.title}
+      </a>
+    </div>
   );
 }
 
@@ -973,7 +916,7 @@ function StepPurpose({
       <div
         role="group"
         aria-label={`Назначение очков: ${PURPOSES.length} ${pluralOptions(PURPOSES.length)}`}
-        className="space-y-3"
+        className={OPTION_GRID}
       >
         {PURPOSES.map((p) => {
           const Icon = p.icon;
@@ -983,13 +926,13 @@ function StepPurpose({
               active={value?.id === p.id}
               title={p.title}
               description={p.subtitle}
-              icon={<Icon className="h-6 w-6 lg:h-7 lg:w-7" />}
+              icon={<Icon className="size-5" strokeWidth={1.65} />}
               onClick={() => onChange(p)}
             />
           );
         })}
       </div>
-      <div className="mt-6">
+      <div className="mt-4">
         <ConsultationCard />
       </div>
     </div>
@@ -1030,8 +973,8 @@ function RxSelect({
       aria-label={ariaLabel}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        "w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-brand focus:outline-none",
-        disabled && "cursor-not-allowed bg-surface text-muted-foreground",
+        "min-h-11 w-full min-w-0 scroll-mb-24 rounded-lg border border-border bg-background px-2.5 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand sm:px-3 sm:text-sm",
+        disabled && "cursor-not-allowed bg-surface text-inactive",
       )}
     >
       {zeroIndex < 0 && <option value="">{placeholder}</option>}
@@ -1138,17 +1081,19 @@ function StepRx({
           title="У вас есть рецепт?"
           subtitle="Рецепт позволяет проверить диапазоны конкретных линз и рассчитать параметры для каждого глаза."
         />
-        <div className="space-y-3">
+        <div className={OPTION_GRID}>
           <OptionCard
             active={false}
             title="У меня есть рецепт"
             description="Ввести SPH, CYL, AXIS, ADD и межзрачковое расстояние"
+            icon={<FileText className="size-5" strokeWidth={1.65} />}
             onClick={() => setMode("has")}
           />
           <OptionCard
             active={false}
             title="Рецепта нет — подобрать по потребностям"
             description="Покажем только предварительный вариант без проверки по диоптриям"
+            icon={<ClipboardList className="size-5" strokeWidth={1.65} />}
             onClick={() => setMode("none")}
           />
         </div>
@@ -1214,7 +1159,7 @@ function StepRx({
       </div>
 
       {showAdd && (
-        <p className="mb-5 rounded-lg bg-surface p-3 text-sm text-muted-foreground">
+        <p className="mb-4 rounded-xl border border-border bg-background p-3 text-sm text-muted-foreground">
           Для мультифокальных линз нужна аддидация (ADD) из рецепта. Если рецепта
           нет —{" "}
           <button
@@ -1228,14 +1173,14 @@ function StepRx({
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {(["right", "left"] as const).map((side) => {
           const eye = side === "right" ? od : os;
           const set = side === "right" ? setOd : setOs;
           const label = side === "right" ? "OD · Правый глаз" : "OS · Левый глаз";
           return (
-            <section key={side} className="rounded-xl border border-border p-4">
-              <h2 className="mb-4 font-medium">{label}</h2>
+            <section key={side} className="min-w-0 rounded-2xl border border-border bg-card p-3.5 sm:p-4">
+              <h2 className="mb-3 font-semibold">{label}</h2>
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs text-muted-foreground">
                   Сфера (SPH) *
@@ -1294,25 +1239,14 @@ function StepRx({
         })}
       </div>
 
-      <div className="mt-6 space-y-4 rounded-xl border border-border p-4 lg:p-5">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={twoPd}
-            onChange={(e) => {
-              setTwoPd(e.target.checked);
-              setPd("");
-              setPdNear("");
-            }}
-          />
-          В рецепте отдельно указаны PD правого и левого глаза
-        </label>
-        <div className="flex flex-wrap items-end gap-4">
-          <div>
+      <div className="mt-3 grid gap-3 rounded-2xl border border-border bg-card p-3.5 sm:p-4 md:grid-cols-2 md:items-end">
+        <div className="grid max-w-md grid-cols-2 gap-3 md:order-first">
+          <div className={cn("min-w-0", !twoPd && "col-span-2 sm:col-span-1")}>
             <div className="mb-1 text-xs text-muted-foreground">
               {twoPd ? "PD правого глаза" : "PD · межзрачковое расстояние"}
             </div>
             <RxSelect
+              ariaLabel={twoPd ? "PD правого глаза" : "PD · межзрачковое расстояние"}
               value={pd}
               onChange={setPd}
               options={twoPd ? monocularPdValues : pdValues}
@@ -1320,9 +1254,10 @@ function StepRx({
             />
           </div>
           {twoPd && (
-            <div>
+            <div className="min-w-0">
               <div className="mb-1 text-xs text-muted-foreground">PD левого глаза</div>
               <RxSelect
+                ariaLabel="PD левого глаза"
                 value={pdNear}
                 onChange={setPdNear}
                 options={monocularPdValues}
@@ -1331,6 +1266,19 @@ function StepRx({
             </div>
           )}
         </div>
+        <label className="flex min-h-11 items-center gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={twoPd}
+            className="size-4 shrink-0 accent-brand"
+            onChange={(e) => {
+              setTwoPd(e.target.checked);
+              setPd("");
+              setPdNear("");
+            }}
+          />
+          В рецепте отдельно указаны PD правого и левого глаза
+        </label>
       </div>
 
       <div className="mt-8">
@@ -1418,23 +1366,27 @@ function StepLensType({
       <div
         role="group"
         aria-label={`Тип линз: ${lensTypes.length} ${pluralOptions(lensTypes.length)}`}
-        className="space-y-3"
+        className={OPTION_GRID}
       >
-        {lensTypes.map((option) => (
-          <OptionCard
-            key={option.id}
-            active={lensType?.id === option.id}
-            title={option.title}
-            description={option.description}
-            onClick={() => setLensType(option)}
-          />
-        ))}
+        {lensTypes.map((option) => {
+          const Icon = LENS_TYPE_ICONS[option.id];
+          return (
+            <OptionCard
+              key={option.id}
+              active={lensType?.id === option.id}
+              title={option.title}
+              description={option.description}
+              icon={<Icon className="size-5" strokeWidth={1.65} />}
+              onClick={() => setLensType(option)}
+            />
+          );
+        })}
       </div>
 
       {lensType?.id === "photochromic" && !automaticPhotochromicCategory && (
         <section
           ref={subChoiceRef}
-          className="mt-7 scroll-mt-4 rounded-xl border border-border p-5"
+          className="mt-4 scroll-mt-4 rounded-2xl border border-border bg-background p-3.5 sm:p-4"
         >
           {/* Her wording, not the manufacturers': «Показывать понятный выбор —
               „Обычные фотохромные“ и „Фотохромные для вождения“. После выбора
@@ -1450,7 +1402,7 @@ function StepLensType({
           <div
             role="group"
             aria-label={`Тип фотохрома: ${photochromicCategories.length} ${pluralOptions(photochromicCategories.length)}`}
-            className="mt-4 space-y-3"
+            className={cn(OPTION_GRID, "mt-3")}
           >
             {photochromicCategories.map((category) => (
               <OptionCard
@@ -1466,7 +1418,7 @@ function StepLensType({
       )}
 
       {lensType?.id === "sun" && (
-        <section ref={subChoiceRef} className="mt-7 scroll-mt-4 rounded-xl border border-border p-5">
+        <section ref={subChoiceRef} className="mt-4 scroll-mt-4 rounded-2xl border border-border bg-background p-3.5 sm:p-4">
           <h2 className="font-serif text-xl">Вариант затемнения</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Выберите, как линзы затемняются — это нужно, чтобы продолжить.
@@ -1474,7 +1426,7 @@ function StepLensType({
           <div
             role="group"
             aria-label={`Вариант затемнения: ${SUN_VARIANTS.length} ${pluralOptions(SUN_VARIANTS.length)}`}
-            className="mt-4 space-y-3"
+            className={cn(OPTION_GRID, "mt-3")}
           >
             {SUN_VARIANTS.map((variant) => (
               <OptionCard
@@ -1517,7 +1469,7 @@ function DecidedCard({
   description?: string;
 }) {
   return (
-    <div className="relative rounded-xl border border-brand bg-brand/5 p-4 shadow-sm lg:p-5">
+    <div className="relative rounded-2xl border border-brand/35 bg-card p-4 sm:p-5">
       <span className="absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-full bg-brand">
         <Check className="h-3.5 w-3.5 text-brand-foreground" strokeWidth={3} />
       </span>
@@ -1525,7 +1477,7 @@ function DecidedCard({
         {eyebrow}
       </div>
       <h3 className="mt-1.5 pr-8 font-serif text-lg">{title}</h3>
-      {reason && <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/75">{reason}</p>}
+      {reason && <p className="mt-1.5 text-[13px] leading-relaxed text-foreground">{reason}</p>}
       {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
       {description && <p className="mt-3 text-sm text-muted-foreground">{description}</p>}
     </div>
@@ -1634,6 +1586,7 @@ function StepThickness({
       active={value?.id === option.id}
       title={option.title}
       description={option.description}
+      icon={<Layers className="size-5" strokeWidth={1.65} />}
       badge={
         recommendedThickness?.id === option.id
           ? myopia
@@ -1677,7 +1630,7 @@ function StepThickness({
               aria-expanded={false}
               aria-controls="thickness-options"
               onClick={() => setShowAll(true)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 py-3 text-[13px] font-medium text-foreground/70 transition-colors hover:border-foreground/30 hover:text-foreground"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 py-3 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
               style={{ transitionDuration: "var(--duration-snap)" }}
             >
               Другие варианты · {visible.length - 1}
@@ -1701,7 +1654,7 @@ function StepThickness({
             aria-expanded
             aria-controls="thickness-options"
             onClick={() => setShowAll(false)}
-            className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground/60 transition-colors hover:text-foreground lg:hidden"
+            className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground transition-colors hover:text-foreground lg:hidden"
             style={{ transitionDuration: "var(--duration-snap)" }}
           >
             <ChevronUp className="h-4 w-4" /> Свернуть
@@ -1716,19 +1669,19 @@ function StepThickness({
           {ladder.length > 0 && (
             <>
               <div className={groupHeading}>По индексу</div>
-              <div className="space-y-3">{ladder.map(renderCard)}</div>
+              <div className={OPTION_GRID}>{ladder.map(renderCard)}</div>
             </>
           )}
           {materials.length > 0 && (
             <>
               <div className={cn(groupHeading, ladder.length > 0 && "mt-6")}>Особые материалы</div>
-              <div className="space-y-3">{materials.map(renderCard)}</div>
+              <div className={OPTION_GRID}>{materials.map(renderCard)}</div>
             </>
           )}
         </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <ConsultationCard />
       </div>
     </div>
@@ -1768,21 +1721,25 @@ function StepDesign({
       <div
         role="group"
         aria-label={`Дизайн линз: ${designs.length} ${pluralOptions(designs.length)}`}
-        className="space-y-3"
+        className={OPTION_GRID}
       >
-        {designs.map((option) => (
-          <OptionCard
-            key={option.id}
-            active={value?.id === option.id}
-            title={option.title}
-            description={option.description}
-            warning={option.warning}
-            badge={multifocal && option.id === "progressive" ? "Для дали и близи" : undefined}
-            onClick={() => onChange(option)}
-          />
-        ))}
+        {designs.map((option) => {
+          const Icon = DESIGN_ICONS[option.id];
+          return (
+            <OptionCard
+              key={option.id}
+              active={value?.id === option.id}
+              title={option.title}
+              description={option.description}
+              warning={option.warning}
+              icon={<Icon className="size-5" strokeWidth={1.65} />}
+              badge={multifocal && option.id === "progressive" ? "Для дали и близи" : undefined}
+              onClick={() => onChange(option)}
+            />
+          );
+        })}
       </div>
-      <div className="mt-6">
+      <div className="mt-4">
         <ConsultationCard />
       </div>
     </div>
@@ -1813,7 +1770,7 @@ function StepCoating({
       <div
         role="group"
         aria-label={`Покрытие линз: ${tiers.length} ${pluralOptions(tiers.length)}`}
-        className="space-y-3"
+        className={OPTION_GRID}
       >
         {tiers.map((option) => (
           <OptionCard
@@ -1821,11 +1778,12 @@ function StepCoating({
             active={value?.id === option.id}
             title={option.title}
             description={option.description}
+            icon={<ShieldCheck className="size-5" strokeWidth={1.65} />}
             onClick={() => onChange(option)}
           />
         ))}
       </div>
-      <div className="mt-6">
+      <div className="mt-4">
         <ConsultationCard />
       </div>
     </div>
@@ -1871,19 +1829,25 @@ function StepBrand({
       <div
         role="group"
         aria-label={`Бренд: ${brands.length} ${pluralOptions(brands.length)}`}
-        className="space-y-3"
+        className={OPTION_GRID}
       >
-        {brands.map((o) => (
-          <OptionCard
-            key={o.id}
-            active={value?.id === o.id}
-            title={o.title}
-            description={o.description}
-            onClick={() => onChange(o)}
-          />
-        ))}
+        {brands.map((o) => {
+          const logo = o.id === "synchrony" ? "/lens-brands/synchrony.png" : headerBrandLogos[o.id.toUpperCase()];
+          return (
+            <OptionCard
+              key={o.id}
+              active={value?.id === o.id}
+              title={o.title}
+              description={o.description}
+              icon={logo
+                ? <img src={logo} alt="" className="max-h-7 w-8 object-contain" />
+                : <LayoutGrid className="size-5" strokeWidth={1.65} />}
+              onClick={() => onChange(o)}
+            />
+          );
+        })}
       </div>
-      <div className="mt-6">
+      <div className="mt-4">
         <ConsultationCard />
       </div>
     </div>
@@ -2080,19 +2044,23 @@ function StepResults({
         }
       />
 
-      <section className="rounded-xl border border-border bg-surface/50 p-5">
-        <h2 className="font-serif text-xl">Ваши параметры</h2>
-        <dl className="mt-4 space-y-3 text-sm">
+      <details className="group rounded-xl border border-border bg-card px-3.5 sm:px-4">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+          <span className="font-semibold">Ваши параметры</span>
+          {purpose && <span className="hidden min-w-0 truncate text-muted-foreground sm:block">{purpose.title}</span>}
+          <ChevronDown className="ml-auto size-4 shrink-0 text-brand group-open:rotate-180" aria-hidden />
+        </summary>
+        <dl className="grid gap-x-5 gap-y-3 border-t border-border py-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {rows
             .filter(([, value]) => value)
             .map(([label, value]) => (
-              <div key={label} className="grid gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="font-medium">{value}</dd>
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="mt-0.5 font-medium [overflow-wrap:anywhere]">{value}</dd>
               </div>
             ))}
         </dl>
-      </section>
+      </details>
 
       <LensPriceCards
         chosen={chosenOffer}
@@ -2121,14 +2089,16 @@ function StepResults({
         </button>
       )}
 
-      <p className="mt-8 border-t border-border pt-4 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-5 rounded-xl border border-border bg-background px-4 py-3 text-sm leading-relaxed text-muted-foreground">
         {indexRecommendation
           ? "Рекомендуемый индекс рассчитан по глазу с большей нагрузкой и применён к обеим линзам. "
           : "Толщину вы выбрали сами — по рецепту мы бы посчитали её за вас, по глазу с большей нагрузкой. "}
         {PRELIMINARY_NOTICE}
       </p>
 
-      <LensRequestForm draft={requestDraft} onSent={onRequestSaved} />
+      <div className="[&>section]:bg-card">
+        <LensRequestForm draft={requestDraft} onSent={onRequestSaved} />
+      </div>
     </div>
   );
 }
@@ -2246,21 +2216,10 @@ function formatChosenOffer(offer: ChosenOffer) {
   return `${offer.tier} — ${product}${specs ? ` · ${specs}` : ""}, ${price}${stock}`;
 }
 
-/**
- * The three result tiers, after the customer's reference wizard
- * (masterglasses.ru): a named, colour-coded tier per card is what stops the
- * three offers reading as one block of grey text.
- *
- * The accents are equal-lightness OKLCH (L 0.52) so they read as one deliberate
- * ladder rather than three unrelated colours, and all clear 4.5:1 on
- * `--background`. They are deliberately not `--brand`: brand red stays reserved
- * for «this is your selection».
- */
 const TIERS: {
   key: keyof LensRecommendResponse["cards"];
   title: string;
   note: string;
-  accent: string;
 }[] = [
   {
     key: "best_price",
@@ -2270,19 +2229,16 @@ const TIERS: {
     // a different class than the one picked — which is the point, it is how
     // the stock catalogue stopped being thrown away.
     note: "Самая доступная из подходящих позиций",
-    accent: "oklch(0.52 0.12 255)",
   },
   {
     key: "optimal",
     title: "Оптимальный",
     note: "Дороже базового — и есть за что",
-    accent: "oklch(0.52 0.13 150)",
   },
   {
     key: "premium",
     title: "Премиальный",
     note: "Лучшее из подходящего по выбранным параметрам",
-    accent: "oklch(0.52 0.12 70)",
   },
 ];
 
@@ -2718,9 +2674,9 @@ function LensPriceCards({
   if (state.kind === "loading" || state.kind === "idle") {
     return (
       <div className="mt-6 grid gap-3 md:grid-cols-3">
-        {TIERS.map(({ key, title, accent }) => (
-          <article key={key} className="animate-pulse rounded-xl border border-border p-5">
-            <h3 className="font-serif text-xl" style={{ color: accent }}>
+        {TIERS.map(({ key, title }) => (
+          <article key={key} className="rounded-2xl border border-border bg-card p-5 motion-safe:animate-pulse">
+            <h3 className="font-serif text-xl">
               {title}
             </h3>
             <div className="mt-3 h-4 w-3/4 rounded bg-surface" />
@@ -2750,11 +2706,10 @@ function LensPriceCards({
   }
 
   const { data } = state;
-  const shown = TIERS.map(({ key, title, note, accent }) => ({
+  const shown = TIERS.map(({ key, title, note }) => ({
     key,
     title,
     note,
-    accent,
     card: data.cards[key],
   })).filter((entry): entry is typeof entry & { card: LensRecommendCard } => !!entry.card);
 
@@ -2824,7 +2779,7 @@ function LensPriceCards({
   }
 
   return (
-    <div className="mt-8">
+    <div className="mt-5">
       {/* These were three identical grey boxes with no hover, no cursor and no
           selected state, so they read as one block of text rather than as three
           offers the customer can choose between. */}
@@ -2839,23 +2794,24 @@ function LensPriceCards({
           position. Deliberately not `border-brand`: brand red is the customer's
           own selection, never informational prose. */}
       {data.prescription === null && (
-        <div className="mt-4 rounded-xl border border-border bg-surface/60 p-4">
-          <div className="flex gap-3">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 text-sm leading-relaxed">
-              <p className="font-medium">Расчёт без рецепта</p>
-              <p className="mt-1 text-muted-foreground">
+        <details className="group mt-3 rounded-xl border border-border bg-background px-3.5 sm:px-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+            <Info className="size-4 shrink-0 text-brand" aria-hidden />
+            <span className="font-medium">Расчёт без рецепта</span>
+            <ChevronDown className="ml-auto size-4 shrink-0 group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-2 border-t border-border py-3 text-sm leading-relaxed text-muted-foreground">
+              <p>
                 Цены посчитаны по параметрам, которые вы выбрали выше. Не хватает только диоптрий:
                 без них нельзя проверить, выпускается ли конкретная линза в вашей силе — это
                 подтвердит специалист.
               </p>
-              <p className="mt-2 text-muted-foreground">
+              <p>
                 Если рецепт есть, добавьте его в заявку ниже — расчёт станет точным. Если нет,
                 специалист предложит проверку зрения.
               </p>
-            </div>
           </div>
-        </div>
+        </details>
       )}
       <div
         role="group"
@@ -2871,11 +2827,11 @@ function LensPriceCards({
         // money buys. So the column count follows the cards instead of leaving
         // a hole where a third one used to be assumed.
         className={cn(
-          "mt-4 grid gap-4 md:grid-rows-[auto_auto_auto_auto_auto_1fr_auto]",
-          shown.length >= 3 ? "md:grid-cols-3" : shown.length === 2 ? "md:grid-cols-2" : "md:grid-cols-1",
+          "mt-3 grid gap-3 lg:grid-rows-[auto_auto_auto_auto_auto_1fr_auto]",
+          shown.length >= 3 ? "md:grid-cols-2 lg:grid-cols-3" : shown.length === 2 ? "md:grid-cols-2" : "md:grid-cols-1",
         )}
       >
-        {shown.map(({ key, title, note, accent, card }) => {
+        {shown.map(({ key, title, note, card }) => {
           // Both identifiers, so picking this lens down in the full list lights
           // its tier card up too — they are the same offer, shown twice.
           const keys = [`tier:${key}`, `offer:${card.id}`];
@@ -2890,48 +2846,23 @@ function LensPriceCards({
                 transitionTimingFunction: "var(--ease-editorial)",
               }}
               className={cn(
-                "flex scroll-mb-32 flex-col rounded-xl border bg-background p-5",
-                "md:row-span-7 md:grid md:grid-rows-subgrid md:gap-0",
-                // `translate`, not `transform`: Tailwind v4 compiles -translate-y-1
-                // to the standalone `translate` property, so a transition list
-                // naming `transform` animates nothing and the lift snaps.
-                "transition-[border-color,background-color,box-shadow,translate]",
-                // These carry a price and a CTA, so they answer the cursor the
-                // way the catalogue's ProductCard does — a lift and a shadow —
-                // not the way the earlier steps' OptionCard does. Those are a
-                // radio group, where a border tint is enough; here it read as
-                // nothing happening at all.
-                // `transform` has to be in the transition list above or the
-                // lift snaps. Translating a subgrid item is safe: transforms
-                // paint, they do not lay out, so the seven bands stay aligned.
-                "hover:-translate-y-1 hover:shadow-lg",
-                "motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                // Brand red already owns the chosen card, so only the border
-                // tint is conditional — the motion is not.
+                "flex min-w-0 scroll-mb-24 flex-col rounded-2xl border bg-card p-4 sm:p-5",
+                "lg:row-span-7 lg:grid lg:grid-rows-subgrid lg:gap-0",
+                "transition-colors motion-reduce:transition-none",
                 selected
-                  ? "border-brand bg-brand/5 shadow-sm"
-                  : "border-border hover:border-foreground/30",
+                  ? "border-brand bg-brand/5"
+                  : "border-border hover:border-brand/45",
               )}
             >
               {/* 1 — header. Optional blocks below are rendered even when empty
                   so every card contributes the same seven rows to the subgrid. */}
               <div className="flex items-start justify-between gap-4">
-                {/* The tier name, colour-coded — the reference's main device for
-                    keeping three offers visually apart. */}
-                <h3 className="font-serif text-xl leading-tight" style={{ color: accent }}>
+                <h3 className="font-serif text-xl leading-tight">
                   {title}
                 </h3>
-                {/* Stands in for the reference's rendered product image. */}
-                <div
-                  aria-hidden
-                  className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-lg text-white"
-                  style={{ backgroundColor: accent }}
-                >
-                  <div className="text-center leading-none">
-                    <div className="font-serif text-xl">{card.index ?? "—"}</div>
-                    <div className="mt-1 text-[9px] uppercase tracking-wider opacity-80">индекс</div>
-                  </div>
-                </div>
+                <span className="shrink-0 rounded-full border border-border bg-cream px-2.5 py-1 text-xs text-muted-foreground">
+                  Индекс <strong className="font-semibold text-foreground">{card.index ?? "—"}</strong>
+                </span>
               </div>
 
               {/* 2 — the product */}
@@ -3087,9 +3018,8 @@ function LensPriceCards({
                   transitionTimingFunction: "var(--ease-editorial)",
                 }}
                 className={cn(
-                  "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold",
-                  "transition-[background-color,color,box-shadow,translate]",
-                  "hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+                  "mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold",
+                  "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none",
                   selected
                     ? "bg-brand text-brand-foreground"
                     : "bg-foreground text-background hover:opacity-90",

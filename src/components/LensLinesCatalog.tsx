@@ -447,7 +447,7 @@ export function LensLinesCatalog({
           </div>
         ) : (
           <div className="py-16 text-center text-sm text-muted-foreground">
-            <div className="mb-3 font-serif text-2xl text-foreground/60">Ничего не найдено</div>
+            <div className="mb-3 font-serif text-2xl text-foreground">Ничего не найдено</div>
             <p className="mb-5">Измените параметры фильтрации.</p>
             <button
               type="button"
@@ -638,11 +638,11 @@ function LensLineCardView({ card, phoneHref, onBook }: { card: LensLineCard; pho
       <dl className="mt-4 border-t border-border pt-1 text-[13px]">
         <div className="flex justify-between gap-4 border-b border-border/55 py-2">
           <dt className="shrink-0 text-muted-foreground">Типы в линейке</dt>
-          <dd className="text-right font-medium">{card.variantLabels.join(", ")}</dd>
+          <dd className="text-right font-medium">{card.variantLabels.join(", ") || "—"}</dd>
         </div>
         <div className="flex justify-between gap-4 py-2">
           <dt className="text-muted-foreground">Подходящих вариантов</dt>
-          <dd className="font-medium">{card.offerCount}</dd>
+          <dd className="font-medium">{card.offerCount ?? "—"}</dd>
         </div>
       </dl>
 

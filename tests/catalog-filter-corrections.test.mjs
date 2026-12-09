@@ -4,20 +4,14 @@ import test from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("contact-lens filters expose sections and every production parameter group", async () => {
+test("contact-lens filters expose sections without vision parameter groups", async () => {
   const listing = await read("../src/components/CatalogListing.tsx");
   const route = await read("../src/lib/catalog-route.ts");
 
   for (const label of [
     "Разделы линз",
-    "Все контактные линзы",
     "Режим ношения",
     "Срок замены",
-    "Оптическая сила (сфера)",
-    "Оптическая сила цилиндра",
-    "Ось",
-    "Аддидация",
-    "Радиус кривизны",
   ]) {
     assert.ok(listing.includes(label), `missing contact-lens filter: ${label}`);
   }
@@ -26,6 +20,14 @@ test("contact-lens filters expose sections and every production parameter group"
     assert.ok(route.includes(`"${facet}"`), `missing URL-backed facet: ${facet}`);
   }
 
+  // Аудит № 48: только две группы разделов, без пункта «Все контактные линзы».
+  assert.ok(!listing.includes("Все контактные линзы"));
+  assert.ok(listing.includes("{item.filterLabel}"), "разделы должны выводить подписи фильтра");
+  // Аудит № 49: у контактных линз нет фильтров по показателям зрения,
+  // но параметры из меню и старых ссылок остаются видимыми и снимаемыми.
+  assert.ok(!listing.includes("Параметры рецепта"));
+  assert.ok(!listing.includes("Оптическая сила цилиндра"));
+  assert.ok(listing.includes("CONTACT_RX_CHIP_LABELS[facet]"));
   assert.ok(!listing.includes("LENS_SPHERE_DEFS"));
   assert.ok(!listing.includes('placeholder="например 90°"'));
 });

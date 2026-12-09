@@ -11,7 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "./ui/sheet";
-import { getCatalogBanners } from "@/data/catalog-banners";
+import { catalogBanners } from "@/data/catalog-banners";
 import { contactLensSubcategories } from "@/data/contact-lens-catalog-seo";
 import { catalogPrefix, catalogHref, regionalCatalogHref } from "@/data/categories";
 import { useStorefrontContact } from "@/lib/storefront-content";
@@ -331,7 +331,7 @@ const FRAME_SHAPE_DEFS: ShapeDef[] = [
     matches: ["Квадратные", "Квадрат"] },
   {
     key: "Трапеция",
-    label: "Wayfarer",
+    label: "Вейфарер",
     icon: "trapezoid",
     img: "/wayfarer.webp",
     imgScale: 0.87,
@@ -361,7 +361,7 @@ const FRAME_SHAPE_DEFS: ShapeDef[] = [
     matches: ["Авиатор", "Авиаторы", "Aviator"] },
   {
     key: "Clip",
-    label: "Clip",
+    label: "Клип-он",
     icon: "clip",
     img: "/clip.webp",
     imgScale: 1.2,
@@ -1017,12 +1017,26 @@ export function CatalogListing({
     onStateChange({ filters: {}, priceMin: undefined, priceMax: undefined });
   };
 
+  // Аудит № 49: в панели этих фильтров нет, но ссылки из меню и старые ссылки
+  // их применяют, поэтому выбранное значение подписано и его можно снять.
+  const CONTACT_RX_CHIP_LABELS: Record<string, string> = {
+    sphere: "Сфера",
+    cylinder: "Цилиндр",
+    axis: "Ось",
+    addition: "Аддидация",
+    bc: "Радиус кривизны",
+  };
   const activeChips = Object.entries(active).flatMap(([facet, values]) =>
     [...values].map((value) => ({
       key: facet + ":" + value,
-      label: facet === "discount"
-        ? value + "%"
-        : facet === "availability" ? availabilityLabels[value] ?? value : value,
+      label: isContacts && CONTACT_RX_CHIP_LABELS[facet]
+        ? CONTACT_RX_CHIP_LABELS[facet] + ": " + value
+        : facet === "discount"
+        ? value === "any" ? "Линзы со скидкой" : value + "%"
+        : facet === "availability" ? availabilityLabels[value] ?? value
+        : facet === "shape" && isFramesCategory
+          ? FRAME_SHAPE_DEFS.find((shape) => shape.key === value)?.label ?? value
+          : value,
       remove: () => toggle(facet, value),
     })),
   );
@@ -1042,7 +1056,6 @@ export function CatalogListing({
 
   const catalogCells = useMemo(() => {
     const columns = 2;
-    const banners = getCatalogBanners(categoryKey);
     const desktopBannerCount = getBannerCount(filtered.length, gridCols);
     const cells: React.ReactNode[] = [];
     let productIndex = 0;
@@ -1050,10 +1063,10 @@ export function CatalogListing({
     let row = 1;
 
     while (productIndex < filtered.length) {
-      const hasBanner = row % 2 === 0 && banners.length > 0;
+      const hasBanner = row % 2 === 0;
 
       if (hasBanner) {
-        const banner = banners[bannerIndex % banners.length];
+        const banner = catalogBanners[bannerIndex % catalogBanners.length];
         const mobileColumn = getBannerColumn(categoryKey, row, 2);
         const desktopColumn = getBannerColumn(categoryKey, row, gridCols);
         cells.push(
@@ -1107,7 +1120,7 @@ export function CatalogListing({
     initialCount = 10,
     iconFor?: (value: string) => ReactNode,
   ) => {
-    const entries = visibleEntries(facet).sort(([a], [b]) => {
+    const entries = visibleEntries(facet).filter(([value]) => facet !== "discount" || value !== "any").sort(([a], [b]) => {
       const an = Number(a.replace(",", "."));
       const bn = Number(b.replace(",", "."));
       if (Number.isFinite(an) && Number.isFinite(bn)) return an - bn;
@@ -1182,7 +1195,25 @@ export function CatalogListing({
       </CollapsibleList>
     </FilterSection>
   );
-  const discountFilter = renderServerFacetBlock("discount", isContacts ? "Линзы со скидкой" : "Акции", (value) => value + "%");
+  const discountedLensCount = facetCounts.discount?.any ?? 0;
+  const anyDiscountSelected = active.discount?.has("any") ?? false;
+  const discountFilter = isContacts && (discountedLensCount > 0 || anyDiscountSelected) ? (
+    <FilterSection title="Акции">
+      <FacetOption
+        label="Линзы со скидкой"
+        checked={anyDiscountSelected}
+        count={discountedLensCount}
+        onToggle={() => {
+          if (!facetFilteringEnabled && !anyDiscountSelected) return;
+          const next = { ...active };
+          if (anyDiscountSelected) delete next.discount;
+          else next.discount = new Set(["any"]);
+          setActive(next);
+          emitFilters(next);
+        }}
+      />
+    </FilterSection>
+  ) : renderServerFacetBlock("discount", isContacts ? "Линзы со скидкой" : "Акции", (value) => value + "%");
   const genderOptions = isFramesCategory
     ? visibleFrameAdultGenders.map(({ key, label }) => ({ key, label, count: frameGenderCounts[key] ?? 0 }))
     : visibleEntries("gender").map(([key, count]) => ({ key, label: key, count }));
@@ -1290,7 +1321,7 @@ export function CatalogListing({
           <div className="space-y-4">
             {accessoriesNavGroups.map((group) => (
               <div key={group.title}>
-                <div className="mb-2 text-[11px] uppercase font-semibold tracking-[0.08em] text-foreground/70">
+                <div className="mb-2 text-[11px] uppercase font-semibold tracking-[0.08em] text-foreground">
                   {group.title}
                 </div>
                 <div className="space-y-2">
@@ -1312,7 +1343,7 @@ export function CatalogListing({
                         <span
                           className={cn(
                             "text-xs transition-transform",
-                            isCurrent ? "text-primary-foreground/80" : "text-muted-foreground",
+                            isCurrent ? "text-primary-foreground" : "text-muted-foreground",
                           )}
                         >
                           →
@@ -1329,38 +1360,40 @@ export function CatalogListing({
 
       {categoryKey === "kontaktnye-linzy" && (
         <FilterSection key="contact-lens-sections" title="Разделы линз">
-          <div className="space-y-2">
-            {[
-              {
-                label: "Все контактные линзы",
-                href: catalogHref("kontaktnye-linzy", city),
-              },
-              ...contactLensSubcategories.map((item) => ({
-                label: item.label,
-                href: regionalCatalogHref(item.href, city),
-              })),
-            ].map((item) => {
-              const isCurrent = normalizeCatalogPath(item.href) === currentCatalogPath;
-              return (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isCurrent ? "page" : undefined}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all",
-                    isCurrent
-                      ? "border-ink bg-ink text-primary-foreground"
-                      : "border-border bg-card hover:border-foreground/40 hover:bg-surface",
-                  )}
-                  style={{ transitionDuration: "var(--duration-snap)" }}
-                >
-                  <span>{item.label}</span>
-                  <span className={isCurrent ? "text-primary-foreground/80" : "text-muted-foreground"}>
-                    →
-                  </span>
-                </a>
-              );
-            })}
+          <div className="space-y-4">
+            {(
+              [
+                ["clear", "Прозрачные линзы"],
+                ["color", "Цветные линзы"],
+              ] as const
+            ).map(([id, title]) => (
+              <div key={id} className="space-y-2" role="group" aria-label={title}>
+                <p className="text-xs font-semibold text-muted-foreground">{title}</p>
+                {contactLensSubcategories.filter((item) => item.group === id).map((item) => {
+                  const href = regionalCatalogHref(item.href, city);
+                  const isCurrent = normalizeCatalogPath(href) === currentCatalogPath;
+                  return (
+                    <a
+                      key={href}
+                      href={href}
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-all",
+                        isCurrent
+                          ? "border-ink bg-ink text-primary-foreground"
+                          : "border-border bg-card hover:border-foreground/40 hover:bg-surface",
+                      )}
+                      style={{ transitionDuration: "var(--duration-snap)" }}
+                    >
+                      <span>{item.filterLabel}</span>
+                      <span aria-hidden="true" className={isCurrent ? "text-primary-foreground" : "text-muted-foreground"}>
+                        →
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </FilterSection>
       )}
@@ -1539,11 +1572,6 @@ export function CatalogListing({
           const n = Number(String(value).replace(",", "."));
           return Number.isFinite(n) ? n.toFixed(digits) : value;
         };
-        const signedFixed = (value: string) => {
-          const n = Number(String(value).replace(",", "."));
-          if (!Number.isFinite(n)) return value;
-          return `${n > 0 ? "+" : ""}${n.toFixed(2)}`;
-        };
         const pdLabel = (value: string) => (/мм\s*$/i.test(value.trim()) ? value : `${fixed(value, 0)} мм`);
 
         if (isContacts)                  lensBlocks.push({ facet: "design", title: "Дизайн", defs: LENS_DESIGN_DEFS });
@@ -1556,38 +1584,6 @@ export function CatalogListing({
         if (isGlassesLens)               lensBlocks.push({ facet: "thickness", title: "Толщина линзы", defs: LENS_THICKNESS_DEFS });
         if (isGlassesLens)               lensBlocks.push({ facet: "lightTransmission", title: "Светопропускание", defs: LENS_LIGHT_TRANSMISSION_DEFS });
         if (isGlassesLens)               lensBlocks.push({ facet: "photochromicColor", title: "Цвет фотохрома", defs: LENS_PHOTOCHROMIC_COLOR_DEFS });
-        if (isContacts) {
-          lensBlocks.push({
-            facet: "sphere",
-            title: "Оптическая сила (сфера)",
-            defs: numericDefs("sphere", signedFixed, (value) => [value, signedFixed(value)]),
-            initialCount: 10,
-          });
-          lensBlocks.push({
-            facet: "cylinder",
-            title: "Оптическая сила цилиндра",
-            defs: numericDefs("cylinder", signedFixed, (value) => [value, signedFixed(value)]),
-            initialCount: 10,
-          });
-          lensBlocks.push({
-            facet: "axis",
-            title: "Ось",
-            defs: numericDefs("axis", (value) => fixed(value, 0)),
-            initialCount: 10,
-          });
-          lensBlocks.push({
-            facet: "addition",
-            title: "Аддидация",
-            defs: rawDefs("addition"),
-            initialCount: 10,
-          });
-          lensBlocks.push({
-            facet: "bc",
-            title: "Радиус кривизны",
-            defs: numericDefs("bc", (value) => fixed(value, 1)),
-            initialCount: 10,
-          });
-        }
         if (isGlassesLens) {
           lensBlocks.push({
             facet: "sphere",
@@ -1630,23 +1626,23 @@ export function CatalogListing({
           const visibleDefs = defs.filter((def) => countFor(facet, def) > 0 || active[facet]?.has(def.key));
           if (!visibleDefs.length) return null;
           return (
-          <FilterSection key={facet} title={title}>
-            <CollapsibleList
-              initialCount={initialCount ?? 6}
-              defaultExpanded={shouldExpandFacet(facet)}
-              className="space-y-1"
-            >
-              {visibleDefs.map((def) => (
-                <FacetOption
-                  key={def.key}
-                  label={def.label ?? def.key}
-                  count={countFor(facet, def)}
-                  checked={active[facet]?.has(def.key) ?? false}
-                  onToggle={() => toggle(facet, def.key)}
-                />
-              ))}
-            </CollapsibleList>
-          </FilterSection>
+            <FilterSection key={facet} title={title}>
+              <CollapsibleList
+                initialCount={initialCount ?? 6}
+                defaultExpanded={shouldExpandFacet(facet)}
+                className="space-y-1"
+              >
+                {visibleDefs.map((def) => (
+                  <FacetOption
+                    key={def.key}
+                    label={def.label ?? def.key}
+                    count={countFor(facet, def)}
+                    checked={active[facet]?.has(def.key) ?? false}
+                    onToggle={() => toggle(facet, def.key)}
+                  />
+                ))}
+              </CollapsibleList>
+            </FilterSection>
           );
         });
       })()}
@@ -1655,7 +1651,7 @@ export function CatalogListing({
   );
 
   return (
-    <div className="w-full py-10" style={{ paddingLeft: "24px", paddingRight: "24px" }}>
+    <div className="storefront-container py-10">
       {headerBeforeTitle}
       <div className="mb-8">
         <h1 className="font-serif text-4xl lg:text-5xl">{title}</h1>
@@ -1804,7 +1800,7 @@ export function CatalogListing({
             <div className="py-20 text-center">
               {hasActiveFilters ? (
                 <>
-                  <div className="font-serif text-2xl text-foreground/60 mb-3">Ничего не найдено</div>
+                  <div className="font-serif text-2xl text-foreground mb-3">Ничего не найдено</div>
                   <p className="text-sm text-muted-foreground mb-6">Попробуйте изменить параметры фильтрации</p>
                   <button
                     onClick={clearAll}
@@ -1816,7 +1812,7 @@ export function CatalogListing({
                 </>
               ) : (
                 <>
-                  <div className="font-serif text-2xl text-foreground/60 mb-3">В этом разделе пока нет товаров</div>
+                  <div className="font-serif text-2xl text-foreground mb-3">В этом разделе пока нет товаров</div>
                   <p className="text-sm text-muted-foreground">Посмотрите другие разделы каталога или обратитесь к нам за помощью в подборе.</p>
                   {categoryKey && <a className="mt-5 inline-block underline underline-offset-4" href={catalogHref(categoryKey, city)}>Перейти к категории</a>}
                 </>
@@ -1988,7 +1984,7 @@ function CollapsibleList({
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
-          className="mt-3 inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.08em] font-medium text-foreground/60 hover:text-foreground transition-colors"
+          className="mt-3 inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.08em] font-medium text-foreground hover:text-foreground transition-colors"
           style={{ transitionDuration: "var(--duration-snap)" }}
         >
           {expanded ? "Свернуть" : `Показать ещё (${hiddenCount})`}
@@ -2038,14 +2034,14 @@ function FilterSection({
         className="group flex w-full items-center justify-between text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <span
-          className="text-[11px] uppercase font-sans font-semibold text-foreground/80 group-hover:text-foreground transition-colors"
+          className="text-[11px] uppercase font-sans font-semibold text-foreground group-hover:text-foreground transition-colors"
           style={{ letterSpacing: "0.1em" }}
         >
           {title}
         </span>
         <ChevronDown
           className={cn(
-            "h-4 w-4 text-foreground/50 group-hover:text-foreground transition-transform duration-200 shrink-0",
+            "h-4 w-4 text-foreground group-hover:text-foreground transition-transform duration-200 shrink-0",
             open && "rotate-180",
           )}
         />

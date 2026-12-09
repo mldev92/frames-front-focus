@@ -160,7 +160,7 @@ mkdir -p "$transaction"
 cp "$root/.htaccess" "$transaction/htaccess"
 if [[ "$action" == deploy ]]; then
   "$php_bin" "$script_dir/merge-routing.php" "$root/.htaccess" "$script_dir" "$baseline" "$transaction/next.htaccess"
-elif [[ "$action" == deploy-code-only ]] && "$php_bin" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); exit(empty($m["codeOnly"]["routingRedirects"])?1:0);' "$stage/release-manifest.json"; then
+elif [[ "$action" == deploy-code-only ]] && "$php_bin" -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); exit(empty($m["codeOnly"]["routingRedirects"]) && ($m["codeOnly"]["uxRouting"]??false)!==true?1:0);' "$stage/release-manifest.json"; then
   "$php_bin" "$script_dir/merge-routing.php" "$root/.htaccess" "$script_dir" "$baseline" "$transaction/next.htaccess" "$stage/release-manifest.json"
 fi
 readlink "$root/o100_frontend_current" > "$transaction/previous" || : > "$transaction/previous"

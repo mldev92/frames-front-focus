@@ -163,7 +163,7 @@ export const Route = createFileRoute("/detskaya-diagnostika-spb")({
   component: PediatricEyeExamsPage,
 });
 
-const sectionWidth = "mx-auto max-w-7xl px-4 py-12 lg:px-8 lg:py-16";
+const sectionWidth = "storefront-container py-12 lg:py-16";
 const sectionHeading = "font-serif text-3xl leading-tight sm:text-4xl";
 const bookingButton =
   "rounded-full bg-brand px-4 py-3 text-center text-sm font-semibold text-brand-foreground transition-opacity hover:opacity-90 sm:px-6";
@@ -176,7 +176,7 @@ function PediatricEyeExamsPage() {
   return (
     <>
       <nav aria-label="Хлебные крошки" className="border-b border-border">
-        <ol className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-3 text-xs text-muted-foreground lg:px-8">
+        <ol className="storefront-container flex flex-wrap items-center gap-1 py-3 text-xs text-muted-foreground">
           {breadcrumbs.map((crumb, index) => (
             <li key={crumb.href} className="flex items-center gap-1">
               {index > 0 && <ChevronRight aria-hidden="true" className="size-3.5" />}

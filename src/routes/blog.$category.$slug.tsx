@@ -141,7 +141,7 @@ function ArticlePage() {
       )}
 
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+        <div className="storefront-container py-16">
           <h2 className="font-serif text-2xl mb-8">Читайте также</h2>
           <div className="grid md:grid-cols-3 gap-8">
             {more.map((a) => (

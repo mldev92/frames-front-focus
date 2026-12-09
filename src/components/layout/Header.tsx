@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, MessageCircle } from "lucide-react";
+import { Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, ChevronRight, MessageCircle, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HeaderSearch } from "./HeaderSearch";
 import { useCart } from "@/lib/store/cart";
 import { cartTotals } from "@/lib/cart-totals";
 import { cn } from "@/lib/utils";
 import { NK_SALONS, PRIMARY_SALON } from "@/data/contact";
-import { HEADER_NAV_ITEMS, HeaderMegaPanel, isMegaNavItem, type HeaderNavItem } from "./HeaderMegaMenu";
+import { HEADER_NAV_ITEMS, HeaderMegaPanel, HeaderFrameShapeGroups, isMegaNavItem, type HeaderNavItem } from "./HeaderMegaMenu";
 import { AdminEditAction } from "@/components/AdminEditableArea";
 import { useAdminEditMode } from "@/lib/admin-edit-mode";
 import { siteContentEditor, storefrontContact, useStorefrontContent } from "@/lib/storefront-content";
@@ -14,12 +14,14 @@ import { SiteLogo } from "./SiteLogo";
 import { useCityStore, type RegionCode, REGION_LABELS } from "@/lib/store/city";
 import { regionalLocationHref, regionalSiteHref } from "@/lib/city-routing";
 import { getCatalogFacetSummary, type CatalogFacetSummary } from "@/lib/api/bitrix";
-import { catalogSegmentFromHref } from "@/lib/header-menu-facets";
+import { availableHeaderMenuItems, catalogSegmentFromHref } from "@/lib/header-menu-facets";
 import { fetchLensLines } from "@/lib/api/lens-recommend";
 import { lensLineFacetSummary } from "@/lib/lens-lines-filter";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { MessengerFAB } from "@/components/MessengerFAB";
-import { isLegacyEyewearOffer, isMisightOffer, MISIGHT_PROMO } from "@/data/promotions";
+import { Sheet, SheetClose, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Content as SheetPanel } from "@radix-ui/react-dialog";
+import { isLegacyEyewearOffer, isMisightOffer, isSpbHeaderOffer, MISIGHT_PROMO } from "@/data/promotions";
 
 const CITIES: { code: RegionCode; label: string }[] = [
   { code: "spb", label: "Санкт-Петербург" },
@@ -40,6 +42,8 @@ export function Header() {
   const { lines, lensSelections, frameLensBundles, open: openCart, saved } = useCart();
   const count = cartTotals(lines, lensSelections).count + frameLensBundles.length;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileFramesOpen, setMobileFramesOpen] = useState(false);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const mobileChatTrigger = useRef<HTMLButtonElement>(null);
   const setMobileChat = (open: boolean) => {
@@ -53,12 +57,15 @@ export function Header() {
     if (restoreFocus) searchTrigger.current?.focus();
   }, []);
   const [mounted, setMounted] = useState(false);
-  const [openMegaHref, setOpenMegaHref] = useState<string | null>(null);
+  const [openMega, setOpenMega] = useState<{ href: string; activation: "hover" | "click" } | null>(null);
+  const openMegaHref = openMega?.href;
   const promoBarRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const desktopNavRef = useRef<HTMLElement>(null);
   const megaPanelRef = useRef<HTMLDivElement>(null);
   const megaTriggerRef = useRef<HTMLButtonElement>(null);
   const [appointmentOpen, setAppointmentOpen] = useState(false);
+  const [appointmentService, setAppointmentService] = useState<"contacts" | "glasses">("contacts");
   const [facetStates, setFacetStates] = useState<Record<string, FacetLoadState>>({});
 
   const {
@@ -69,6 +76,7 @@ export function Header() {
   } = useCityStore();
   const [cityOpen, setCityOpen] = useState(false);
   const cityRef = useRef<HTMLDivElement>(null);
+  const cityTrigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -101,6 +109,7 @@ export function Header() {
 
   function selectCity(code: RegionCode) {
     setCityOpen(false);
+    cityTrigger.current?.focus();
     if (code === regionCode) return;
     const nextCity = code === "nvk" ? "nvk" : "spb";
 
@@ -118,35 +127,52 @@ export function Header() {
   const regionalHref = (href: string) => regionalSiteHref(href, cityCode);
   const localSalon = cityCode === "nvk" ? NK_SALONS[0] : PRIMARY_SALON;
   const [promoIdx, setPromoIdx] = useState(0);
-  const [promoVisible, setPromoVisible] = useState(true);
+  const [promoPaused, setPromoPaused] = useState(false);
+  const promoRef = useRef<HTMLDivElement>(null);
   const contact = storefrontContact(cityCode, content);
-  // Акции в шапке одинаковые во всех регионах и ведут туда же, что в Санкт-Петербурге.
   const cityPromos = content.header_promos.links
-    .filter(([title]) => !isLegacyEyewearOffer(title))
+    .filter(([title, href]) => !isLegacyEyewearOffer(title) && (cityCode === "spb" || !isSpbHeaderOffer(title, href)))
     .map(([title, href]) => isMisightOffer(title, href)
-      ? [MISIGHT_PROMO.headerTitle, MISIGHT_PROMO.productHref]
+      ? [MISIGHT_PROMO.headerTitle, MISIGHT_PROMO.promoHref]
       : [title, href]);
   const currentPromo = cityPromos[promoIdx % cityPromos.length];
   const navigationItems: HeaderNavItem[] = content.header.links
     .map(([label, href]) => ({ label, href, mega: HEADER_NAV_ITEMS.find((item) => item.href === href)?.mega }))
     .filter((item) => cityCode !== "nvk" || item.mega?.kind !== "glasses");
 
-  useEffect(() => {
-    if (cityPromos.length < 2) return;
-    let fadeTimer: ReturnType<typeof setTimeout>;
-    const intervalId = setInterval(() => {
-      setPromoVisible(false);
-      fadeTimer = setTimeout(() => {
-        setPromoIdx((index) => (index + 1) % cityPromos.length);
-        setPromoVisible(true);
-      }, 300);
-    }, 4000);
+  function handleMobileMenuChange(open: boolean) {
+    if (open) {
+      closeSearch();
+      setMobileChatOpen(false);
+      setMobileFramesOpen(false);
+      setOpenMega(null);
+    }
+    setMobileOpen(open);
+  }
 
-    return () => {
-      clearInterval(intervalId);
-      clearTimeout(fadeTimer);
-    };
-  }, [cityPromos.length]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const desktop = window.matchMedia("(min-width: 80rem)");
+    function closeAtDesktopWidth() {
+      if (desktop.matches) setMobileOpen(false);
+    }
+    closeAtDesktopWidth();
+    desktop.addEventListener("change", closeAtDesktopWidth);
+    return () => desktop.removeEventListener("change", closeAtDesktopWidth);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (promoPaused || cityPromos.length < 2) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const intervalId = setInterval(() => {
+      const strip = promoRef.current;
+      if (reducedMotion.matches || !strip?.getClientRects().length ||
+          strip.matches(":hover") || strip.contains(document.activeElement)) return;
+      setPromoIdx((index) => (index + 1) % cityPromos.length);
+    }, 9000);
+
+    return () => clearInterval(intervalId);
+  }, [cityPromos.length, promoPaused]);
 
   const openMegaItem = navigationItems.find(
     (item) => item.href === openMegaHref && isMegaNavItem(item),
@@ -162,7 +188,7 @@ export function Header() {
       const viewportHeight = viewport?.height ?? window.innerHeight;
       const viewportBottom = (viewport?.offsetTop ?? 0) + viewportHeight;
       const spaceBelow = viewportBottom - panel.getBoundingClientRect().top - 8;
-      panel.style.maxHeight = `${Math.max(0, Math.min(spaceBelow, viewportHeight / 2))}px`;
+      panel.style.maxHeight = `${Math.max(0, spaceBelow)}px`;
     }
 
     fitPanel();
@@ -187,10 +213,19 @@ export function Header() {
     function dismissOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (megaPanelRef.current?.contains(document.activeElement)) megaTriggerRef.current?.focus();
-      setOpenMegaHref(null);
+      setOpenMega(null);
+    }
+    function dismissOnPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !desktopNavRef.current?.contains(event.target)) {
+        setOpenMega(null);
+      }
     }
     document.addEventListener("keydown", dismissOnEscape);
-    return () => document.removeEventListener("keydown", dismissOnEscape);
+    document.addEventListener("pointerdown", dismissOnPointerDown);
+    return () => {
+      document.removeEventListener("keydown", dismissOnEscape);
+      document.removeEventListener("pointerdown", dismissOnPointerDown);
+    };
   }, [openMegaHref]);
 
   const loadMegaFacets = (item: HeaderNavItem) => {
@@ -223,22 +258,37 @@ export function Header() {
     );
   };
 
-  const openMegaFacetState = (() => {
-    if (!openMegaItem || !isMegaNavItem(openMegaItem) || openMegaItem.mega.kind === "accessories")
+  function facetStateFor(item: HeaderNavItem | undefined) {
+    if (!item || !isMegaNavItem(item) || item.mega.kind === "accessories")
       return undefined;
-    const segment = catalogSegmentFromHref(openMegaItem.mega.allHref);
+    const segment = catalogSegmentFromHref(item.mega.allHref);
     return segment ? facetStates[`${cityCode}:${segment}`] : undefined;
-  })();
+  }
+
+  const openMegaFacetState = facetStateFor(openMegaItem);
 
   return (
-    <>
-      <div ref={promoBarRef} className="bg-ink px-4 py-2 text-xs text-primary-foreground">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+    <Sheet open={mobileOpen} onOpenChange={handleMobileMenuChange}>
+      <div ref={promoBarRef} className="hidden bg-ink py-2 text-sm text-primary-foreground xl:block">
+        <div className="storefront-container flex items-center justify-between gap-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="relative" ref={cityRef}>
+            <div
+              className="relative"
+              ref={cityRef}
+              onKeyDown={(event) => {
+                if (!cityOpen || event.key !== "Escape") return;
+                event.preventDefault();
+                setCityOpen(false);
+                cityTrigger.current?.focus();
+              }}
+            >
               <button
+                type="button"
+                ref={cityTrigger}
+                aria-expanded={cityOpen}
+                aria-controls={cityOpen ? "header-region-options" : undefined}
                 onClick={() => setCityOpen((value) => !value)}
-                className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity hover:opacity-100"
+                className="flex shrink-0 items-center gap-1.5 font-medium hover:underline"
               >
                 <svg
                   width="10"
@@ -274,6 +324,7 @@ export function Header() {
 
               {cityOpen && (
                 <div
+                  id="header-region-options"
                   className="absolute left-0 z-50 rounded border border-white/15 bg-ink shadow-xl"
                   style={{ top: "calc(100% + 6px)", minWidth: "180px" }}
                 >
@@ -284,8 +335,8 @@ export function Header() {
                         key={code}
                         onClick={() => selectCity(code)}
                         className={cn(
-                          "flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-white/10",
-                          isActive ? "opacity-100" : "opacity-55",
+                          "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-white/10",
+                          isActive && "font-semibold",
                         )}
                       >
                         <svg
@@ -309,41 +360,47 @@ export function Header() {
               )}
             </div>
 
-            {currentPromo && <span className="opacity-40">·</span>}
-
-            {currentPromo && <a
-              href={currentPromo[1]}
-              className="truncate uppercase tracking-wide transition-colors hover:opacity-100"
-              style={{
-                opacity: promoVisible || cityPromos.length === 1 ? 0.75 : 0,
-                transition: "opacity 0.3s ease",
-                maxWidth: "min(420px, calc(100vw - 150px))",
-                display: "inline-block",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                minWidth: 0,
-              }}
-            >
-              {currentPromo[0]}
-            </a>}
+            <div ref={promoRef} className="ml-4 flex min-w-0 flex-1 items-center gap-2">
+              {currentPromo && (
+                <a href={currentPromo[1]} className="min-w-0 font-medium leading-snug [overflow-wrap:anywhere] hover:underline">
+                  {currentPromo[0]}
+                </a>
+              )}
+              {cityPromos.length > 1 && (
+                <div className="flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    aria-label={promoPaused ? "Возобновить показ акций" : "Приостановить показ акций"}
+                    onClick={() => setPromoPaused((paused) => !paused)}
+                    className="rounded-full p-1.5 hover:bg-white/15 motion-reduce:hidden"
+                  >
+                    {promoPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Следующая акция"
+                    onClick={() => setPromoIdx((index) => (index + 1) % cityPromos.length)}
+                    className="rounded-full p-1.5 hover:bg-white/15"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+              <a
+                href={regionalHref("/#promotions")}
+                className="shrink-0 rounded-full bg-brand px-3 py-1.5 font-semibold text-brand-foreground hover:underline"
+              >
+                Все акции
+              </a>
+            </div>
           </div>
-
-          <a
-            href={regionalHref("/#promotions")}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 font-semibold text-primary-foreground no-underline transition-colors hover:border-white/35 hover:bg-white/15 sm:px-3"
-            aria-label="Все Акции"
-          >
-            <span className="sm:hidden">Акции</span>
-            <span className="hidden sm:inline">Все Акции</span>
-            <span aria-hidden="true">→</span>
-          </a>
 
           <div className="hidden items-center gap-5 xl:flex">
             {cityCode !== "nvk" && (
               <button
                 onClick={() => document.dispatchEvent(new CustomEvent("open-callback"))}
-                className="border-b border-dotted border-white/30 pb-px opacity-70 transition-opacity hover:border-white/70 hover:opacity-100"
+                type="button"
+                className="rounded-full bg-brand px-3 py-1.5 font-semibold text-brand-foreground hover:underline"
               >
                 Заказать звонок
               </button>
@@ -372,7 +429,7 @@ export function Header() {
       </div>
 
       <header ref={headerRef} className="sticky top-[var(--o100-admin-panel-offset,0px)] z-40 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-8">
+        <div className="storefront-container">
           {editing && (
             <div className="flex flex-wrap gap-1 border-b border-border py-1">
               <AdminEditAction href={siteContentEditor("header")} label="Редактировать главное меню сайта" action="Редактировать меню" />
@@ -384,23 +441,28 @@ export function Header() {
           <div
             className="relative flex h-16 items-center justify-between gap-2 lg:gap-4"
             onMouseLeave={() => {
+              if (openMega?.activation === "click") return;
               const focused = document.activeElement;
               if (focused !== megaTriggerRef.current && !megaPanelRef.current?.contains(focused)) {
-                setOpenMegaHref(null);
+                setOpenMega(null);
               }
             }}
           >
-            <button
-              className="-ml-2 p-2 xl:hidden"
-              onClick={() => { closeSearch(); setMobileChatOpen(false); setMobileOpen(true); }}
-              aria-label="Меню"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                className="-ml-2 grid min-h-11 min-w-11 place-items-center xl:hidden"
+                aria-label="Меню"
+                aria-expanded={mobileOpen}
+                aria-controls={mobileOpen ? "mobile-storefront-menu" : undefined}
+              >
+                <Menu aria-hidden="true" className="h-5 w-5" />
+              </button>
+            </SheetTrigger>
 
             <SiteLogo imageClassName="h-7 sm:h-9 xl:h-10" />
 
-            <nav className={cn("hidden h-full min-w-0 flex-1 items-stretch justify-center-safe gap-0 overflow-x-auto px-1 [scrollbar-width:none] xl:flex 2xl:gap-1 2xl:px-3", editing && "outline outline-1 -outline-offset-1 outline-muted-foreground")}>
+            <nav ref={desktopNavRef} className={cn("hidden h-full min-w-0 flex-1 items-stretch justify-center-safe gap-0 overflow-x-auto px-1 [scrollbar-width:none] xl:flex 2xl:gap-1 2xl:px-3", editing && "outline outline-1 -outline-offset-1 outline-muted-foreground")}>
               {navigationItems.map((item) => {
                 const hasMega = isMegaNavItem(item);
                 const isOpen = openMegaItem?.href === item.href;
@@ -409,15 +471,18 @@ export function Header() {
                   <div
                     key={item.href}
                     className="flex shrink-0 items-stretch"
-                    onMouseEnter={() => {
-                      if (megaPanelRef.current?.contains(document.activeElement)) return;
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== "mouse" || megaPanelRef.current?.contains(document.activeElement)) return;
                       closeSearch();
-                      setOpenMegaHref(hasMega ? item.href : null);
+                      setOpenMega((current) => {
+                        if (!hasMega) return null;
+                        return current?.href === item.href ? current : { href: item.href, activation: "hover" };
+                      });
                       loadMegaFacets(item);
                     }}
                     onBlur={(event) => {
                       if (isOpen && !event.currentTarget.contains(event.relatedTarget)) {
-                        setOpenMegaHref(null);
+                        setOpenMega(null);
                       }
                     }}
                   >
@@ -448,8 +513,12 @@ export function Header() {
                         className="inline-flex items-center px-0.5 text-muted-foreground hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                         onClick={() => {
                           closeSearch();
-                          setOpenMegaHref(isOpen ? null : item.href);
-                          if (!isOpen) loadMegaFacets(item);
+                          if (isOpen && openMega?.activation === "click") {
+                            setOpenMega(null);
+                          } else {
+                            setOpenMega({ href: item.href, activation: "click" });
+                            loadMegaFacets(item);
+                          }
                         }}
                       >
                         <ChevronDown
@@ -462,12 +531,13 @@ export function Header() {
                       <div
                         id="header-mega-panel"
                         ref={megaPanelRef}
-                        className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-b-[28px] shadow-lg [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-brand"
+                        className="absolute inset-x-0 top-full z-50 mx-auto max-h-[calc(100dvh-4rem)] max-w-6xl overflow-y-auto overscroll-contain rounded-b-[28px] shadow-lg [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-brand"
                       >
                         <HeaderMegaPanel
                           menu={item.mega}
                           onBookAppointment={() => {
-                            setOpenMegaHref(null);
+                            setOpenMega(null);
+                            setAppointmentService(item.mega.kind === "glasses" ? "glasses" : "contacts");
                             setAppointmentOpen(true);
                           }}
                           facetSummary={
@@ -501,7 +571,7 @@ export function Header() {
               <button
                 ref={searchTrigger}
                 type="button"
-                onClick={() => { setSearchOpen((value) => !value); setOpenMegaHref(null); setMobileOpen(false); setMobileChatOpen(false); }}
+                onClick={() => { setSearchOpen((value) => !value); setOpenMega(null); setMobileOpen(false); setMobileChatOpen(false); }}
                 className="p-2 transition-colors hover:text-brand"
                 aria-label="Поиск"
                 aria-expanded={searchOpen}
@@ -551,42 +621,105 @@ export function Header() {
       </header>
       <MessengerFAB mobileOpen={mobileChatOpen} onMobileOpenChange={setMobileChat} />
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 bg-foreground/40" onClick={() => setMobileOpen(false)}>
-          <div
-            className="absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-background p-6"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-8 flex items-center justify-between">
-              <SiteLogo onClick={() => setMobileOpen(false)} imageClassName="h-9" />
-              <button onClick={() => setMobileOpen(false)} aria-label="Закрыть">
-                <X className="h-5 w-5" />
+      <SheetPortal>
+        <SheetOverlay className="bg-foreground/40" />
+        <SheetPanel
+          id="mobile-storefront-menu"
+          className="fixed inset-y-0 left-0 z-50 w-[85%] max-w-sm overflow-y-auto overscroll-contain bg-background p-6"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            mobileCloseRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <SheetTitle className="sr-only">Главное меню</SheetTitle>
+          <div className="mb-5 flex items-center justify-between">
+            <SiteLogo onClick={() => setMobileOpen(false)} imageClassName="h-9" />
+            <SheetClose asChild>
+              <button ref={mobileCloseRef} type="button" className="-mr-2 grid min-h-11 min-w-11 place-items-center" aria-label="Закрыть">
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
-            </div>
-
-            <nav className={cn("flex flex-col gap-1", editing && "rounded outline outline-1 outline-offset-4 outline-muted-foreground")}>
-              {navigationItems.map((item) => (
-                <a
-                  key={item.href}
-                  href={regionalHref(item.href)}
-                  onClick={() => setMobileOpen(false)}
-                  className="border-b border-border py-3 text-lg"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-
-            <div className="mt-8 space-y-3 text-sm text-muted-foreground">
-              <p>{localSalon.routeQuery}</p>
-              <a href={contact.email.href} className="block">
-                {contact.email.label}
-              </a>
-            </div>
+            </SheetClose>
           </div>
-        </div>
-      )}
-      <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} defaultService="contacts" />
-    </>
+
+          <div className="mb-4 space-y-3 border-b border-border pb-4">
+            <label className="block text-sm font-semibold">
+              Регион
+              <select
+                value={regionCode}
+                onChange={(event) => selectCity(event.target.value as RegionCode)}
+                className="mt-1 block w-full rounded-lg border border-border bg-background p-2 font-normal"
+              >
+                {CITIES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </label>
+            <a
+              href={regionalHref("/#promotions")}
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-brand-foreground"
+            >
+              Все акции
+            </a>
+          </div>
+
+          <nav aria-label="Категории и услуги" className={cn("flex flex-col gap-1", editing && "rounded outline outline-1 outline-offset-4 outline-muted-foreground")}>
+            {navigationItems.map((item) => {
+              const frameMenu = item.mega?.kind === "frames" && item.mega.category === "opravy" ? item.mega : undefined;
+              const frameFacets = frameMenu && mobileFramesOpen ? facetStateFor(item) : undefined;
+              const frameLinks = frameMenu && frameFacets?.status === "ready"
+                ? availableHeaderMenuItems(frameMenu.shapes, frameFacets.summary)
+                : [];
+
+              return (
+                <div key={item.href} className="border-b border-border">
+                  <div className="flex items-stretch">
+                    <a href={regionalHref(item.href)} onClick={() => setMobileOpen(false)} className="min-w-0 flex-1 py-3 text-lg">
+                      {item.label}
+                    </a>
+                    {frameMenu && (
+                      <button
+                        type="button"
+                        className="grid min-h-11 min-w-11 place-items-center"
+                        aria-label={`Подменю «${item.label}»`}
+                        aria-expanded={mobileFramesOpen}
+                        aria-controls="mobile-frame-filters"
+                        onClick={() => {
+                          if (!mobileFramesOpen) loadMegaFacets(item);
+                          setMobileFramesOpen(!mobileFramesOpen);
+                        }}
+                      >
+                        <ChevronDown aria-hidden="true" className={cn("size-5", mobileFramesOpen && "rotate-180")} />
+                      </button>
+                    )}
+                  </div>
+                  {frameMenu && (
+                    <div id="mobile-frame-filters" hidden={!mobileFramesOpen} className="pb-4">
+                      {mobileFramesOpen && (
+                        frameLinks.length > 0 ? (
+                          <HeaderFrameShapeGroups items={frameLinks} city={cityCode} onNavigate={() => setMobileOpen(false)} />
+                        ) : (
+                          <p role="status" className="text-sm text-muted-foreground">
+                            {frameFacets?.status === "loading" ? "Проверяем наличие…" : "Фильтры по оправам пока недоступны"}
+                          </p>
+                        )
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+
+          <div className="mt-8 space-y-3 text-sm text-muted-foreground">
+            <p>{localSalon.routeQuery}</p>
+              <a href={contact.phone.href} className="block">{contact.phone.label}</a>
+            <a href={contact.email.href} className="block">
+              {contact.email.label}
+            </a>
+          </div>
+        </SheetPanel>
+      </SheetPortal>
+      <AppointmentModal key={appointmentService} open={appointmentOpen} onOpenChange={setAppointmentOpen} defaultService={appointmentService} />
+    </Sheet>
   );
 }

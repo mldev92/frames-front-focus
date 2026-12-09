@@ -176,7 +176,7 @@ function OrderCard({
               ? "bg-success/10 text-success"
               : isCanceled
                 ? "bg-surface text-muted-foreground"
-                : "bg-brand/10 text-brand",
+                : "bg-brand/10 text-brand-600",
           )}
         >
           <span
@@ -408,7 +408,7 @@ function OrdersPage() {
 
   return (
     <div className="bg-background">
-      <nav className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-4 text-[13px] text-muted-foreground lg:px-8">
+      <nav className="storefront-container flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
           Главная
         </Link>
@@ -420,7 +420,7 @@ function OrdersPage() {
         <span className="font-medium text-brand">Мои заказы</span>
       </nav>
 
-      <section className="mx-auto max-w-7xl px-4 pt-2 lg:px-8">
+      <section className="storefront-container pt-2">
         <Reveal className="flex flex-wrap items-end justify-between gap-5 border-b border-border pb-7">
           <div>
             <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-brand">
@@ -452,7 +452,7 @@ function OrdersPage() {
         </Reveal>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-20 pt-9 lg:px-8 lg:pb-24 lg:pt-12">
+      <section className="storefront-container pb-20 pt-9 lg:pb-24 lg:pt-12">
         {loading ? (
           <div className="py-20 text-center text-muted-foreground">Загружаем ваши заказы…</div>
         ) : visibleOrders.length === 0 ? (

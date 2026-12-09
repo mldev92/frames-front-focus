@@ -97,7 +97,7 @@ function DiagnosticsNkPage() {
           style={{ backgroundColor: "oklch(0.18 0.01 250 / 0.42)" }}
         >
           <div className="px-4 text-center text-primary-foreground">
-            <p className="mb-4 text-xs uppercase tracking-[0.28em] text-primary-foreground/80">
+            <p className="mb-4 text-xs uppercase tracking-[0.28em] text-primary-foreground">
               Новокузнецк
             </p>
             <h1 className="font-serif text-4xl lg:text-6xl">Кабинет диагностики</h1>
@@ -105,7 +105,7 @@ function DiagnosticsNkPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
+      <section className="storefront-container py-16">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_0.8fr]">
           <div className="max-w-4xl space-y-6 leading-relaxed">
             <p>
@@ -133,7 +133,7 @@ function DiagnosticsNkPage() {
       </section>
 
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
+        <div className="storefront-container py-16">
           <div className="grid gap-8 lg:grid-cols-2">
             <article className="rounded-3xl bg-background p-8 shadow-sm">
               <h2 className="font-serif text-3xl">Проверка зрения</h2>
@@ -170,7 +170,7 @@ function DiagnosticsNkPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
+      <section className="storefront-container py-16">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_420px]">
           <div>
             <h2 className="font-serif text-3xl lg:text-4xl">Диагностика в салонах Новокузнецка</h2>
@@ -203,7 +203,7 @@ function DiagnosticsNkPage() {
 
       <DoctorPriceTable city="nvk" />
 
-      <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
+      <section className="storefront-container py-16">
         <h2 className="mb-8 font-serif text-2xl">Другие услуги</h2>
         <div className="grid gap-6 md:grid-cols-3">
           {others.map((service) => (

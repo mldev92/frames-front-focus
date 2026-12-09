@@ -4,11 +4,13 @@ import {
   useState,
   type FormEvent,
   type HTMLAttributes,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Calendar as DateCalendar } from "@/components/ui/calendar";
-import { SALONS as salons, type VerifiedSalon } from "@/data/contact";
+import { CONTACT, SALONS as salons, type VerifiedSalon } from "@/data/contact";
+import { requestWithoutSms, smsCountdown } from "@/lib/appointment-request";
 import { cn } from "@/lib/utils";
 import { ru } from "date-fns/locale";
 import {
@@ -33,6 +35,8 @@ import { useCityStore } from "@/lib/store/city";
 type AgeType = "adult" | "child";
 type ServiceType = "glasses" | "contacts";
 type Direction = "forward" | "back";
+
+const SUCCESS_SCREEN_MS = 8000;
 
 const STEPS = [
   { label: "Филиал и возраст", img: "/services1_online_appointment_doctor.webp" },
@@ -136,12 +140,19 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
   const [pendingAppointment, setPendingAppointment] = useState<AppointmentData | null>(null);
   const [confirmationCode, setConfirmationCode] = useState("");
   const [confirmationExpiresAt, setConfirmationExpiresAt] = useState(0);
+  const [confirmationSentAt, setConfirmationSentAt] = useState(0);
   const [confirmationNow, setConfirmationNow] = useState(() => Math.floor(Date.now() / 1000));
   const [confirmationMessage, setConfirmationMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
   const [verifyingCode, setVerifyingCode] = useState(false);
+  const [codeSendFailed, setCodeSendFailed] = useState(false);
+  const [sendingRequest, setSendingRequest] = useState(false);
+  // Непустое значение: ушла заявка без СМС, и время в расписании не занято.
+  const [requestTime, setRequestTime] = useState("");
+  const bookingRequestInFlight = useRef(false);
+  const autoCloseTimer = useRef<number | undefined>(undefined);
 
   const selectedSalon =
     chosenSalon ??
@@ -167,8 +178,11 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
   const selectedDate = selectedDateKey ? parseAppointmentLocalDate(selectedDateKey) : undefined;
   const selectedSlot = slots.find((slot) => slot.id === selectedSlotId) ?? null;
   const birthDateMax = new Date().toISOString().slice(0, 10);
-  const confirmationSecondsLeft =
-    confirmationExpiresAt > 0 ? Math.max(0, confirmationExpiresAt - confirmationNow) : 0;
+  const { wait: smsWaitSecondsLeft, resend: resendSecondsLeft } = smsCountdown({
+    sentAt: confirmationSentAt,
+    expiresAt: confirmationExpiresAt,
+    now: confirmationNow,
+  });
 
   useEffect(() => {
     slotsRef.current = [];
@@ -190,7 +204,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
   }, [slots]);
 
   useEffect(() => {
-    if (!open || step !== 4 || confirmationExpiresAt <= 0) {
+    if (!open || step !== 4 || confirmationSentAt <= 0) {
       return;
     }
 
@@ -202,7 +216,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
     return () => {
       window.clearInterval(timerId);
     };
-  }, [confirmationExpiresAt, open, step]);
+  }, [confirmationSentAt, open, step]);
 
   useEffect(() => {
     if (!open || (step !== 1 && step !== 2)) {
@@ -307,15 +321,21 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
     setPendingAppointment(null);
     setConfirmationCode("");
     setConfirmationExpiresAt(0);
+    setConfirmationSentAt(0);
     setConfirmationNow(Math.floor(Date.now() / 1000));
     setConfirmationMessage("");
     setSent(false);
     setSubmitting(false);
     setResendingCode(false);
     setVerifyingCode(false);
+    setCodeSendFailed(false);
+    setSendingRequest(false);
+    setRequestTime("");
   }
 
   function handleClose(o: boolean) {
+    // Иначе таймер финального экрана закроет форму, открытую заново.
+    if (!o) window.clearTimeout(autoCloseTimer.current);
     onOpenChange(o);
     if (!o) setTimeout(reset, 350);
   }
@@ -325,25 +345,29 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
     setStep(next);
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  function startSmsWait() {
+    const now = Math.floor(Date.now() / 1000);
+    setConfirmationSentAt(now);
+    setConfirmationNow(now);
+  }
 
+  function buildAppointment(): AppointmentData | null {
     if (!selectedSlot) {
       toast.error("Выберите свободное время на предыдущем шаге.");
       go(2);
-      return;
+      return null;
     }
 
     const normalizedPhone = normalizeRussianPhone(phone);
     if (!normalizedPhone) {
       toast.error("Введите телефон в формате +7 (___) ___-__-__.");
-      return;
+      return null;
     }
 
-    const appointmentPayload: AppointmentData = {
+    return {
       name: firstName.trim(),
       lastName: lastName.trim(),
-      patronymic: patronymic.trim(),
+      patronymic: patronymic.trim() || undefined,
       phone: normalizedPhone,
       dob: birthDate || undefined,
       salon: selectedSalon.appointmentLabel,
@@ -360,11 +384,21 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       timeBegin: selectedSlot.timeBegin,
       timeEnd: selectedSlot.timeEnd,
     };
+  }
 
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (bookingRequestInFlight.current || sent) return;
+
+    const appointmentPayload = buildAppointment();
+    if (!appointmentPayload) return;
+
+    bookingRequestInFlight.current = true;
     setSubmitting(true);
+    setCodeSendFailed(false);
     try {
       const confirmation = await sendAppointmentConfirmationCode({
-        phone: normalizedPhone,
+        phone: appointmentPayload.phone,
       });
       setPendingAppointment(appointmentPayload);
 
@@ -372,16 +406,17 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
         await submitAppointment(appointmentPayload);
         setSent(true);
         go(4);
-        setTimeout(() => handleClose(false), 2800);
+        autoCloseTimer.current = window.setTimeout(() => handleClose(false), SUCCESS_SCREEN_MS);
         return;
       }
 
       setConfirmationCode("");
       setConfirmationExpiresAt(confirmation.timeExpires ?? 0);
-      setConfirmationNow(Math.floor(Date.now() / 1000));
+      startSmsWait();
       setConfirmationMessage(confirmation.message ?? "");
       go(4);
     } catch (err: unknown) {
+      setCodeSendFailed(true);
       toast.error(
         getUserFacingError(
           err,
@@ -389,11 +424,42 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
         ),
       );
     } finally {
+      bookingRequestInFlight.current = false;
       setSubmitting(false);
     }
   }
 
+  async function sendRequestWithoutSms(booking: AppointmentData) {
+    if (bookingRequestInFlight.current || sent) return;
+
+    const wishedTime = booking.timeBegin
+      ? `${formatSlotDay(booking.timeBegin)} в ${formatSlotTime(booking.timeBegin)}`
+      : "согласовать по телефону";
+
+    bookingRequestInFlight.current = true;
+    setSendingRequest(true);
+    try {
+      await submitAppointment(requestWithoutSms(booking, wishedTime));
+      setRequestTime(wishedTime);
+      setSent(true);
+      if (step !== 4) go(4);
+      autoCloseTimer.current = window.setTimeout(() => handleClose(false), SUCCESS_SCREEN_MS);
+    } catch (err: unknown) {
+      toast.error(
+        getUserFacingError(
+          err,
+          `Не удалось отправить заявку. Позвоните нам: ${CONTACT.phone.label}.`,
+        ),
+      );
+    } finally {
+      bookingRequestInFlight.current = false;
+      setSendingRequest(false);
+    }
+  }
+
   async function handleResendCode() {
+    if (bookingRequestInFlight.current || resendSecondsLeft > 0 || sent) return;
+
     const normalizedPhone = pendingAppointment?.phone ?? normalizeRussianPhone(phone);
     if (!normalizedPhone) {
       toast.error("Сначала укажите корректный номер телефона.");
@@ -401,6 +467,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       return;
     }
 
+    bookingRequestInFlight.current = true;
     setResendingCode(true);
     try {
       const confirmation = await sendAppointmentConfirmationCode({
@@ -408,7 +475,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       });
       setConfirmationCode("");
       setConfirmationExpiresAt(confirmation.timeExpires ?? 0);
-      setConfirmationNow(Math.floor(Date.now() / 1000));
+      startSmsWait();
       setConfirmationMessage(confirmation.message ?? "Новый код отправлен.");
       toast.success("Код подтверждения отправлен повторно.");
     } catch (err: unknown) {
@@ -416,12 +483,14 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
         getUserFacingError(err, "Не удалось отправить код повторно. Попробуйте ещё раз."),
       );
     } finally {
+      bookingRequestInFlight.current = false;
       setResendingCode(false);
     }
   }
 
   async function handleConfirmSubmit(e: FormEvent) {
     e.preventDefault();
+    if (bookingRequestInFlight.current || sent) return;
 
     if (!pendingAppointment) {
       toast.error("Данные записи не найдены. Заполните форму ещё раз.");
@@ -435,18 +504,24 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
       return;
     }
 
+    bookingRequestInFlight.current = true;
     setVerifyingCode(true);
     try {
-      await verifyAppointmentConfirmationCode({ code });
+      const confirmation = await verifyAppointmentConfirmationCode({ code });
+      if (!confirmation.verified) {
+        toast.error("Не удалось подтвердить код. Проверьте СМС и попробуйте ещё раз.");
+        return;
+      }
       await submitAppointment(pendingAppointment);
       setSent(true);
       setConfirmationMessage("");
-      setTimeout(() => handleClose(false), 2800);
+      autoCloseTimer.current = window.setTimeout(() => handleClose(false), SUCCESS_SCREEN_MS);
     } catch (err: unknown) {
       toast.error(
         getUserFacingError(err, "Не удалось подтвердить код. Проверьте СМС и попробуйте ещё раз."),
       );
     } finally {
+      bookingRequestInFlight.current = false;
       setVerifyingCode(false);
     }
   }
@@ -459,35 +534,33 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className="max-h-[calc(100dvh-32px)] p-0 gap-0 overflow-hidden border-0 rounded-[1.5rem] md:rounded-[2rem] shadow-xl bg-background"
+        className="max-h-[calc(100dvh-32px)] p-0 gap-0 overflow-hidden border-0 rounded-[1.5rem] md:rounded-[2rem] shadow-xl bg-background [&>button]:text-white md:[&>button]:text-foreground"
         style={{ maxWidth: "1088px", width: "calc(100vw - 32px)" }}
       >
         <DialogTitle className="sr-only">Онлайн-запись к врачу</DialogTitle>
 
-        <div className="flex h-[calc(100dvh-32px)] max-h-[calc(100dvh-32px)] w-full min-w-0 flex-col overflow-hidden md:h-auto md:min-h-[620px] md:flex-row">
-          <div className="relative hidden md:flex flex-col justify-between overflow-hidden w-[320px] min-w-[320px] p-8 bg-ink">
-            {STEPS.map((item, index) => (
-              <img
-                key={item.label}
-                src={item.img}
-                alt=""
-                className="absolute inset-0 h-full w-full object-cover transition-opacity duration-[700ms] ease-[var(--ease-editorial)]"
-                style={{ opacity: step === index + 1 ? 0.55 : 0 }}
-              />
-            ))}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/55 to-black/35 backdrop-blur-[1px]" />
-
-            <div className="relative">
-              <div className="text-brand uppercase tracking-[0.25em] text-[10px] font-semibold mb-3">
-                Онлайн-запись
+        <div className="flex h-[calc(100dvh-32px)] max-h-[calc(100dvh-32px)] w-full min-w-0 flex-col overflow-hidden md:h-auto md:min-h-[min(620px,calc(100dvh-32px))] md:flex-row">
+          <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_84px] items-center gap-3 bg-ink py-3 pl-4 pr-11 text-white md:flex md:w-[320px] md:flex-col md:items-stretch md:justify-between md:gap-4 md:overflow-y-auto md:p-6 lg:p-8">
+            {/* На телефоне обёртка растворяется в сетке, и пояснение занимает всю ширину под шагом и фото. */}
+            <div className="contents md:block">
+              <div className="md:hidden">
+                <div className="text-[11px] font-semibold text-white">Шаг {step} из {STEPS.length}</div>
+                <div className="mt-1 font-serif leading-tight">{STEPS[step - 1].label}</div>
               </div>
-              <h2 className="font-serif text-3xl leading-tight text-white">Запись к&nbsp;врачу</h2>
-              <DialogDescription className="mt-3 text-[12px] text-white/55 leading-relaxed max-w-[220px]">
-                Выберите филиал, услугу, время и подтвердите номер телефона кодом из СМС.
+              <h2 className="hidden font-serif text-3xl leading-tight md:block">Запись к&nbsp;врачу</h2>
+              <DialogDescription className="order-last col-span-2 -mr-7 text-sm leading-snug text-white md:mr-0 md:mt-3 md:leading-relaxed">
+                Заполните форму и получите код подтверждения. После этого наш оператор свяжется с вами для
+                оформления записи.
               </DialogDescription>
             </div>
 
-            <div className="relative space-y-7">
+            <img
+              src={STEPS[step - 1].img}
+              alt=""
+              className="aspect-[16/10] max-h-[56px] w-full shrink-0 rounded-lg bg-white/5 object-contain md:max-h-[150px] md:rounded-xl"
+            />
+
+            <div className="hidden space-y-4 md:block">
               {STEPS.map((item, index) => {
                 const idx = index + 1;
                 const done = step > idx;
@@ -500,7 +573,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                         active &&
                           "border-brand bg-brand text-white shadow-[0_0_20px_oklch(0.55_0.18_28/0.45)]",
                         done && "border-white bg-white text-ink",
-                        !active && !done && "border-white/25 bg-transparent text-white/40",
+                        !active && !done && "border-white/25 bg-transparent text-white",
                       )}
                     >
                       {done ? <Check className="h-3.5 w-3.5" /> : idx}
@@ -508,13 +581,13 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                     <div
                       className={cn(
                         "flex flex-col transition-opacity duration-300",
-                        !active && !done && "opacity-40",
+                        !active && !done && "font-normal",
                       )}
                     >
                       <span className="text-[13px] font-medium text-white leading-tight">
                         {item.label}
                       </span>
-                      <span className="text-[9px] uppercase tracking-[0.18em] text-white/45 mt-0.5">
+                      <span className="text-[9px] uppercase tracking-[0.18em] text-white mt-0.5">
                         Шаг 0{idx}
                       </span>
                     </div>
@@ -525,13 +598,6 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
           </div>
 
           <div className="relative flex w-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-cream">
-            <div className="md:hidden px-4 pt-6 pb-2 sm:px-6">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-foreground/45 font-semibold">
-                Шаг {step} из {STEPS.length}
-              </div>
-              <div className="font-serif text-lg mt-1">{STEPS[step - 1].label}</div>
-            </div>
-
             <div className="flex-1 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto">
               {step === 1 && (
                 <div
@@ -585,7 +651,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 px-1 text-[11px] text-foreground/55">
+                      <div className="flex items-center gap-2 px-1 text-[11px] text-foreground">
                         <span className="h-1.5 w-1.5 rounded-full bg-success" />
                         <span>
                           {selectedSalon.metro ? (
@@ -648,7 +714,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                         <FieldLabel>Свободное время</FieldLabel>
 
                         {slotsLoading && !hasAvailableDates && (
-                          <div className="rounded-2xl border border-border bg-background p-5 text-sm text-foreground/60">
+                          <div className="rounded-2xl border border-border bg-background p-5 text-sm text-foreground">
                             Загружаем доступное время...
                           </div>
                         )}
@@ -660,7 +726,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                         )}
 
                         {!slotsLoading && !slotsError && !hasAvailableDates && (
-                          <div className="rounded-2xl border border-border bg-background p-5 text-sm text-foreground/60">
+                          <div className="rounded-2xl border border-border bg-background p-5 text-sm text-foreground">
                             Для выбранного филиала и типа записи пока нет свободных слотов.
                             Попробуйте другой филиал или позвоните нам.
                           </div>
@@ -672,7 +738,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                               <div className="min-w-0 space-y-3">
                                 <div>
                                   <FieldLabel>Выберите дату</FieldLabel>
-                                  <p className="text-[11px] leading-relaxed text-foreground/45">
+                                  <p className="text-[11px] leading-relaxed text-foreground">
                                     Доступные дни выделены. Между месяцами можно переключаться
                                     стрелками.
                                   </p>
@@ -715,7 +781,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                                 ref={slotsPanelRef}
                                 className="min-w-0 scroll-mt-1 rounded-[1.5rem] border border-border bg-background p-4"
                               >
-                                <div className="mb-3 flex items-center gap-2 text-[12px] font-semibold text-foreground/65">
+                                <div className="mb-3 flex items-center gap-2 text-[12px] font-semibold text-foreground">
                                   <CalendarDays className="h-4 w-4 text-brand" />
                                   <span>
                                     {selectedGroup?.label ??
@@ -724,7 +790,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                                 </div>
 
                                 {slotsLoading && !selectedGroup && (
-                                  <div className="text-sm text-foreground/60">
+                                  <div className="text-sm text-foreground">
                                     Загружаем время...
                                   </div>
                                 )}
@@ -754,7 +820,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                                           >
                                             {formatSlotTime(slot.timeBegin)}
                                             {sharedTime && (
-                                              <span className="mt-0.5 block truncate text-[10px] font-normal opacity-70">
+                                              <span className="mt-0.5 block truncate text-[10px] font-normal">
                                                 {slot.doctorName}
                                               </span>
                                             )}
@@ -763,7 +829,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                                       })}
                                     </div>
                                     {selectedSlot && selectedGroup.slots.includes(selectedSlot) && (
-                                      <div className="mt-3 text-[12px] text-foreground/60">
+                                      <div className="mt-3 text-[12px] text-foreground">
                                         {formatSlotTime(selectedSlot.timeBegin)} ·{" "}
                                         {selectedSlot.doctorName}
                                         {" · "}
@@ -806,12 +872,12 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                     className="flex-1 flex flex-col gap-4 max-w-[500px] w-full mx-auto"
                   >
                     {selectedSlot && (
-                      <div className="rounded-[1.5rem] border border-border bg-background px-4 py-4 text-sm text-foreground/70">
+                      <div className="rounded-[1.5rem] border border-border bg-background px-4 py-4 text-sm text-foreground">
                         <div className="font-semibold text-foreground">
                           {selectedSalon.appointmentLabel}
                         </div>
                         <div className="mt-1">{selectedSlot.serviceName}</div>
-                        <div className="mt-2 text-[12px] text-foreground/55">
+                        <div className="mt-2 text-[12px] text-foreground">
                           {formatSlotDay(selectedSlot.timeBegin)} ·{" "}
                           {formatSlotTime(selectedSlot.timeBegin)} · {selectedSlot.doctorName}
                         </div>
@@ -841,11 +907,10 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <InlineField
                         id="ap-pn"
-                        label="Отчество *"
+                        label="Отчество (необязательно)"
                         placeholder="Иванович"
                         value={patronymic}
                         onChange={setPatronymic}
-                        required
                         autoComplete="additional-name"
                       />
                       <InlineField
@@ -871,7 +936,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       autoComplete="tel"
                     />
                     <div>
-                      <FieldLabel htmlFor="ap-cm">Комментарий</FieldLabel>
+                      <FieldLabel htmlFor="ap-cm">Комментарий (необязательно)</FieldLabel>
                       <textarea
                         id="ap-cm"
                         placeholder="Например: удобнее после 18:00"
@@ -882,16 +947,30 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       />
                     </div>
 
+                    {codeSendFailed && (
+                      <NoSmsFallback
+                        title="Не получается отправить СМС?"
+                        disabled={submitting || sendingRequest}
+                        sending={sendingRequest}
+                        onRequest={(e) => {
+                          // Кнопка не отправляет форму, поэтому обязательные поля проверяем сами.
+                          if (!e.currentTarget.form?.reportValidity()) return;
+                          const booking = buildAppointment();
+                          if (booking) void sendRequestWithoutSms(booking);
+                        }}
+                      />
+                    )}
+
                     <Footer>
-                      <SecondaryButton onClick={() => go(2)}>
+                      <SecondaryButton onClick={() => go(2)} disabled={submitting || sendingRequest}>
                         <ArrowLeft className="h-4 w-4" /> Назад
                       </SecondaryButton>
-                      <PrimaryButton type="submit" disabled={submitting}>
+                      <PrimaryButton type="submit" disabled={submitting || sendingRequest}>
                         {submitting ? "Отправляем код..." : "Получить код"}
                       </PrimaryButton>
                     </Footer>
 
-                    <p className="text-[10.5px] text-foreground/40 leading-relaxed text-center -mt-1">
+                    <p className="text-[10.5px] text-foreground leading-relaxed text-center -mt-1">
                       Отправляя данные, вы соглашаетесь с{" "}
                       <a
                         href="/politika-konfidentsialnosti"
@@ -918,11 +997,14 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       <div className="h-16 w-16 rounded-full bg-brand/10 border-2 border-brand/30 grid place-items-center">
                         <Check className="h-7 w-7 text-brand" />
                       </div>
-                      <h3 className="font-serif text-2xl">Запись оформлена</h3>
-                      <p className="text-[13px] text-foreground/55 leading-relaxed max-w-[320px]">
-                        {selectedSlot
-                          ? `Слот ${formatSlotDay(selectedSlot.timeBegin)} в ${formatSlotTime(selectedSlot.timeBegin)} сохранён в системе.`
-                          : "Мы сохранили вашу запись в системе."}
+                      <h3 className="font-serif text-2xl">Заявка принята</h3>
+                      <p className="text-[13px] text-foreground leading-relaxed max-w-[320px]">
+                        {requestTime
+                          ? `Желаемое время: ${requestTime}.`
+                          : selectedSlot
+                            ? `Слот ${formatSlotDay(selectedSlot.timeBegin)} в ${formatSlotTime(selectedSlot.timeBegin)} сохранён в системе.`
+                            : "Мы сохранили вашу запись в системе."}{" "}
+                        Наш оператор свяжется с вами для оформления записи.
                       </p>
                     </div>
                   ) : (
@@ -931,12 +1013,12 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       className="flex-1 flex flex-col gap-4 max-w-[500px] w-full mx-auto"
                     >
                       {selectedSlot && (
-                        <div className="rounded-[1.5rem] border border-border bg-background px-4 py-4 text-sm text-foreground/70">
+                        <div className="rounded-[1.5rem] border border-border bg-background px-4 py-4 text-sm text-foreground">
                           <div className="font-semibold text-foreground">
                             {selectedSalon.appointmentLabel}
                           </div>
                           <div className="mt-1">{selectedSlot.serviceName}</div>
-                          <div className="mt-2 text-[12px] text-foreground/55">
+                          <div className="mt-2 text-[12px] text-foreground">
                             {formatSlotDay(selectedSlot.timeBegin)} ·{" "}
                             {formatSlotTime(selectedSlot.timeBegin)} · {selectedSlot.doctorName}
                           </div>
@@ -944,15 +1026,15 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                       )}
 
                       <div className="rounded-[1.5rem] border border-brand/15 bg-background px-4 py-4">
-                        <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground/45">
+                        <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-foreground">
                           Подтверждение по телефону
                         </div>
-                        <div className="mt-2 text-sm leading-relaxed text-foreground/70">
+                        <div className="mt-2 text-sm leading-relaxed text-foreground">
                           Мы отправили код подтверждения на номер{" "}
                           <span className="font-semibold text-foreground">{phone}</span>.
                         </div>
                         {confirmationMessage && (
-                          <div className="mt-3 text-[12px] text-foreground/55">
+                          <div role="status" className="mt-3 text-[12px] text-foreground">
                             {confirmationMessage}
                           </div>
                         )}
@@ -975,32 +1057,51 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                         />
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-border bg-background px-4 py-3 text-[12px] text-foreground/60">
-                        <span>
-                          {confirmationSecondsLeft > 0
-                            ? `Повторная отправка через ${formatConfirmationTimer(confirmationSecondsLeft)}`
-                            : "Можно запросить код повторно"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleResendCode}
-                          disabled={confirmationSecondsLeft > 0 || resendingCode || verifyingCode}
-                          className={cn(
-                            "font-semibold transition-colors",
-                            confirmationSecondsLeft > 0 || resendingCode || verifyingCode
-                              ? "text-foreground/30"
-                              : "text-brand hover:text-brand/80",
-                          )}
+                      {/* Пока идёт отсчёт, СМС ещё может прийти: показываем только ожидание. */}
+                      {smsWaitSecondsLeft > 0 ? (
+                        <p className="rounded-[1.25rem] border border-border bg-background px-4 py-3 text-center text-[13px] text-foreground">
+                          Ожидайте СМС с кодом подтверждения:{" "}
+                          <span className="font-semibold tabular-nums">
+                            {formatCountdown(smsWaitSecondsLeft)}
+                          </span>
+                        </p>
+                      ) : (
+                        <NoSmsFallback
+                          title="Не пришло СМС?"
+                          disabled={resendingCode || verifyingCode || sendingRequest}
+                          sending={sendingRequest}
+                          onRequest={() => {
+                            if (pendingAppointment) void sendRequestWithoutSms(pendingAppointment);
+                          }}
                         >
-                          {resendingCode ? "Отправляем..." : "Отправить код ещё раз"}
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            onClick={handleResendCode}
+                            disabled={
+                              resendSecondsLeft > 0 || resendingCode || verifyingCode || sendingRequest
+                            }
+                            className={FALLBACK_ACTION}
+                          >
+                            {resendingCode
+                              ? "Отправляем..."
+                              : resendSecondsLeft > 0
+                                ? `Отправить СМС повторно через ${formatCountdown(resendSecondsLeft)}`
+                                : "Отправить СМС повторно"}
+                          </button>
+                        </NoSmsFallback>
+                      )}
 
                       <Footer>
-                        <SecondaryButton onClick={() => go(3)} disabled={verifyingCode}>
+                        <SecondaryButton
+                          onClick={() => go(3)}
+                          disabled={verifyingCode || resendingCode || sendingRequest}
+                        >
                           <ArrowLeft className="h-4 w-4" /> Назад
                         </SecondaryButton>
-                        <PrimaryButton type="submit" disabled={verifyingCode}>
+                        <PrimaryButton
+                          type="submit"
+                          disabled={verifyingCode || resendingCode || sendingRequest}
+                        >
                           {verifyingCode ? "Подтверждаем..." : "Подтвердить и записаться"}
                         </PrimaryButton>
                       </Footer>
@@ -1113,7 +1214,7 @@ function formatPrice(value: number): string {
   return `${new Intl.NumberFormat("ru-RU").format(value)} ₽`;
 }
 
-function formatConfirmationTimer(totalSeconds: number): string {
+function formatCountdown(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
@@ -1130,11 +1231,46 @@ function getUserFacingError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+const FALLBACK_ACTION =
+  "min-h-9 font-semibold text-brand transition-colors hover:text-brand/80 disabled:text-foreground/30";
+
+function NoSmsFallback({
+  title,
+  disabled,
+  sending,
+  onRequest,
+  children,
+}: {
+  title: string;
+  disabled: boolean;
+  sending: boolean;
+  onRequest: (event: MouseEvent<HTMLButtonElement>) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="rounded-[1.25rem] border border-border bg-background px-4 py-3 text-[12px] text-foreground">
+      <p className="font-semibold">{title}</p>
+      <div className="flex flex-wrap gap-x-5">
+        {children}
+        <button type="button" onClick={onRequest} disabled={disabled} className={FALLBACK_ACTION}>
+          {sending ? "Отправляем заявку..." : "Оставить заявку без СМС"}
+        </button>
+      </div>
+      <p>
+        или позвоните:{" "}
+        <a href={CONTACT.phone.href} className="font-semibold underline">
+          {CONTACT.phone.label}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
     <label
       htmlFor={htmlFor}
-      className="block text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/45 mb-2"
+      className="block text-[10px] font-bold uppercase tracking-[0.2em] text-foreground mb-2"
     >
       {children}
     </label>
@@ -1213,7 +1349,7 @@ function ChoiceCard({
         <div
           className={cn(
             "text-[10px] uppercase tracking-[0.18em] font-semibold mb-1.5",
-            selected ? "text-white/55" : "text-foreground/45",
+            selected ? "text-white" : "text-foreground",
           )}
         >
           {eyebrow}
@@ -1295,7 +1431,7 @@ function SecondaryButton({
         "inline-flex items-center justify-center gap-2 rounded-2xl border bg-background px-5 py-4 text-[13px] font-medium transition-colors",
         disabled
           ? "border-border text-foreground/30 cursor-not-allowed"
-          : "border-border text-foreground/70 hover:text-foreground hover:border-foreground/40",
+          : "border-border text-foreground hover:text-foreground hover:border-foreground/40",
       )}
     >
       {children}

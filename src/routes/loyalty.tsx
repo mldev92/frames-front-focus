@@ -28,7 +28,7 @@ function LoyaltyPage() {
           style={{ background: "radial-gradient(circle, oklch(0.55 0.18 28 / 0.22) 0%, transparent 72%)" }}
         />
         <div className="relative max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white">
             <Gift className="h-3.5 w-3.5" />
             Программа лояльности
           </div>
@@ -37,7 +37,7 @@ function LoyaltyPage() {
             <br />
             готовится к подключению
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/72 sm:text-lg">
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white sm:text-lg">
             Мы убрали демонстрационные баллы и историю операций, чтобы beta не
             показывала вымышленные персональные данные.
           </p>

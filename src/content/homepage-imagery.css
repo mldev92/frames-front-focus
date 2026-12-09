@@ -1,24 +1,72 @@
 .o100-hero-grid {
   display: grid;
   background: var(--cream);
+  container-type: inline-size;
 }
 
 .o100-hero-media {
-  min-height: clamp(170px, 50vw, 350px);
+  min-height: clamp(185px, 57vw, 390px);
 }
 
-.o100-hero-banner[data-active="false"] {
-  visibility: hidden;
+.o100-hero-media::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 34%;
+  background: linear-gradient(
+    to top,
+    var(--cream) 0%,
+    color-mix(in oklab, var(--cream) 82%, transparent) 27%,
+    color-mix(in oklab, var(--cream) 30%, transparent) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.o100-hero-banner {
+  object-position: right 24%;
+}
+
+.o100-hero-banner:nth-of-type(2) {
+  object-position: right 20%;
+  opacity: 0;
+}
+
+@keyframes o100-hero-photo-cycle {
+  0%, 50%, 100% { opacity: 0; }
+  10%, 40% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .o100-hero-media {
+    --hero-photo-cycle: 8s;
+    /* Первые 10% цикла занимает появление фотографии. */
+    --hero-photo-fade: calc(var(--hero-photo-cycle) * 0.1);
+  }
+
+  .o100-hero-media[data-second-ready="true"] .o100-hero-banner {
+    animation: o100-hero-photo-cycle var(--hero-photo-cycle) ease-in-out infinite;
+  }
+
+  .o100-hero-media[data-second-ready="true"] .o100-hero-banner:first-of-type {
+    animation-delay: calc(-1 * var(--hero-photo-fade));
+  }
+
+  .o100-hero-media[data-second-ready="true"] .o100-hero-banner:nth-of-type(2) {
+    animation-delay: calc(var(--hero-photo-cycle) / 2 - var(--hero-photo-fade));
+  }
 }
 
 .o100-hero-copy {
-  padding: 20px clamp(16px, 4vw, 56px) 26px;
+  padding: 12px 16px 26px;
 }
 
 .o100-hero-title {
   font-size: clamp(36px, 9vw, 54px);
   line-height: 1.04;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .o100-hero-stats {
@@ -26,6 +74,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 10px;
   margin-top: 20px;
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  padding-top: 16px;
 }
 
 @media (min-width: 900px) {
@@ -39,20 +89,43 @@
     grid-row: 1;
   }
 
+  .o100-hero-media::after {
+    inset: 0 auto 0 0;
+    width: clamp(150px, 38%, 335px);
+    height: auto;
+    background: linear-gradient(
+      to right,
+      var(--cream) 0%,
+      color-mix(in oklab, var(--cream) 87%, transparent) 20%,
+      color-mix(in oklab, var(--cream) 45%, transparent) 52%,
+      color-mix(in oklab, var(--cream) 12%, transparent) 81%,
+      transparent 100%
+    );
+  }
+
   .o100-hero-copy {
     grid-column: 1;
     grid-row: 1;
     align-self: center;
     padding-block: 32px;
-    padding-inline-start: clamp(24px, calc((100vw - 1152px) / 2), 240px);
+    padding-inline-start: 1rem;
+    padding-inline-end: clamp(24px, 2.5vw, 48px);
   }
 
   .o100-hero-title {
-    font-size: clamp(46px, 5vw, 72px);
+    font-size: clamp(44px, 4.7vw, 68px);
   }
 
   .o100-hero-stats {
     gap: 18px;
     margin-top: 28px;
+    padding-top: 20px;
+  }
+}
+
+/* Левый край текста первого экрана совпадает с storefront-container (90rem, поле 2rem). */
+@media (min-width: 64rem) {
+  .o100-hero-copy {
+    padding-inline-start: max(2rem, calc((100cqw - 90rem) / 2 + 2rem));
   }
 }

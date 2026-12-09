@@ -196,5 +196,6 @@ export const categories: CategoryInfo[] = [
     title: "Аксессуары",
     short: "Футляры, цепочки, средства ухода",
     href: catalogHref("aksessuary"),
+    image: "/categ_accessories_v4.webp",
   },
 ];

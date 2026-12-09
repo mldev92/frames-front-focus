@@ -19,7 +19,7 @@ export const Route = createFileRoute("/blog/")({
 
 function JournalIndex() {
   return (
-    <div className="mx-auto max-w-7xl px-4 lg:px-8 py-12">
+    <div className="storefront-container py-12">
       <h1 className="font-serif text-4xl lg:text-5xl">Блог</h1>
       <p className="mt-3 text-muted-foreground max-w-xl">
         Гид по очкам, линзам, моде и здоровью зрения от наших врачей и стилистов.

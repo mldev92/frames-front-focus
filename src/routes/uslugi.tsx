@@ -28,7 +28,7 @@ function ServicesHub() {
   return (
     <div>
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-16 lg:py-20">
+        <div className="storefront-container py-16 lg:py-20">
           <div className="text-xs uppercase tracking-[0.2em] text-brand mb-3">Клиника зрения</div>
           <h1 className="font-serif text-4xl lg:text-6xl max-w-3xl">
             Услуги, которые делают выбор очков простым.
@@ -36,7 +36,7 @@ function ServicesHub() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+      <section className="storefront-container py-16">
         <div className="grid md:grid-cols-2 gap-8">
           {services.map((s) => (
             <a

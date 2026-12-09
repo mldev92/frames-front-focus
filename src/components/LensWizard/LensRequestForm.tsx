@@ -199,7 +199,7 @@ export function LensRequestForm({
             onChange={(event) => setComment(event.target.value)}
             maxLength={1000}
             rows={3}
-            className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+            className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm outline-none transition-colors placeholder:text-inactive focus-visible:ring-1 focus-visible:ring-ring"
             placeholder={fromBasket ? "Укажите параметры из рецепта и глаз, для которого нужна линза" : "Например, удобное время для звонка"}
           />
         </div>
@@ -219,7 +219,7 @@ export function LensRequestForm({
                 onChange={handleFile}
                 aria-describedby={fileError ? "lens-request-rx-help lens-request-rx-error" : "lens-request-rx-help"}
                 aria-invalid={Boolean(fileError)}
-                className="block w-full cursor-pointer text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-brand/10 file:px-4 file:py-2 file:text-sm file:font-medium file:text-brand hover:file:bg-brand/15"
+                className="block w-full cursor-pointer text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-brand/10 file:px-4 file:py-2 file:text-sm file:font-medium file:text-brand-600 hover:file:bg-brand/15"
               />
               {file && (
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">

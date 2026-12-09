@@ -182,7 +182,7 @@ function PrivateDataPage() {
 
   return (
     <div className="bg-background">
-      <nav className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-4 text-[13px] text-muted-foreground lg:px-8">
+      <nav className="storefront-container flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
           Главная
         </Link>
@@ -194,7 +194,7 @@ function PrivateDataPage() {
         <span className="font-medium text-brand">Личные данные</span>
       </nav>
 
-      <section className="mx-auto max-w-7xl px-4 pt-2 lg:px-8">
+      <section className="storefront-container pt-2">
         <Reveal className="flex flex-wrap items-end justify-between gap-5 border-b border-border pb-7">
           <div>
             <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-brand">
@@ -217,7 +217,7 @@ function PrivateDataPage() {
         </Reveal>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-20 pt-9 lg:px-8 lg:pb-24 lg:pt-12">
+      <section className="storefront-container pb-20 pt-9 lg:pb-24 lg:pt-12">
         <div className="flex flex-col gap-6">
           <Reveal className="rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-8 lg:p-12">
             {IS_PRIVATE_BETA ? (
@@ -265,7 +265,7 @@ function PrivateDataPage() {
                       aria-invalid={Boolean(error)}
                       aria-describedby={error ? errorId : hintId}
                       className={cn(
-                        "min-h-[58px] w-full rounded-xl border bg-surface px-5 py-4 text-base leading-snug text-foreground outline-none transition placeholder:text-muted-foreground/75 hover:border-foreground/20 focus:border-brand focus:bg-card focus:ring-3 focus:ring-brand/10 md:col-start-1 md:row-start-2",
+                        "min-h-[58px] w-full rounded-xl border bg-surface px-5 py-4 text-base leading-snug text-foreground outline-none transition placeholder:text-inactive hover:border-foreground/20 focus:border-brand focus:bg-card focus:ring-3 focus:ring-brand/10 md:col-start-1 md:row-start-2",
                         error ? "border-brand ring-3 ring-brand/10" : "border-border",
                       )}
                     />

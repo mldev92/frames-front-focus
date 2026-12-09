@@ -5,5 +5,5 @@
     <rect x="345" y="220" width="150" height="105" rx="48"/>
     <path d="M255 260c28-22 62-22 90 0M105 265H55M495 265h50"/>
   </g>
-  <text x="300" y="390" text-anchor="middle" fill="#746e67" font-family="Arial, sans-serif" font-size="24">Фото уточняется</text>
+  <text x="300" y="390" text-anchor="middle" fill="#111418" font-family="Arial, sans-serif" font-size="24">Фото уточняется</text>
 </svg>

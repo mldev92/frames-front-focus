@@ -141,6 +141,12 @@ for (const route of standalonePaths) {
   }
   routes.push(route);
 }
+for (const route of standalonePaths) {
+  // Вложенная страница допустима только внутри опубликованного или добавляемого раздела.
+  const section = route.slice(0, route.lastIndexOf("/", route.length - 2) + 1);
+  if (section !== "/" && !routes.includes(section))
+    throw Error("Standalone parent route missing: " + route);
+}
 for (const line of routingRedirects) {
   const { source, target, retarget = false } = exactReleaseRedirect(line);
   const replacesListedSource = decision.seoRouting && source === multifocalSource;
@@ -287,6 +293,7 @@ const manifest = {
     ...(decision.progressiveCatalog ? { progressiveCatalogSha256: digest(await readFile(progressiveDataFile)) } : {}),
     ...(routingRedirects.length ? { routingRedirects } : {}),
     ...(decision.seoRouting ? { seoRouting: true } : {}),
+    ...(decision.uxRouting ? { uxRouting: true } : {}),
   },
 };
 // Панель из React-компонента теперь входит в обычный бандл.

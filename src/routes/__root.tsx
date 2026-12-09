@@ -21,23 +21,31 @@ import { installClientErrorReporting } from "@/lib/monitoring";
 import { useEffect } from "react";
 import { useCityStore } from "@/lib/store/city";
 import { GOOGLE_ANALYTICS_BOOTSTRAP } from "@/lib/google-analytics";
+import { catalogHref } from "@/data/categories";
 
 function NotFoundComponent() {
+  const city = useCityStore((state) => state.city);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-serif text-7xl">404</h1>
-        <h2 className="mt-4 text-xl">Страница не найдена</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Возможно, вы перешли по устаревшей ссылке или страница была удалена.
+    <div className="storefront-container py-16 sm:py-24" data-storefront-not-found>
+      <div className="mx-auto max-w-xl rounded-2xl bg-cream px-6 py-10 text-center sm:px-12 sm:py-14">
+        <p className="text-sm font-semibold text-brand">404</p>
+        <h1 className="mt-3 font-serif text-4xl sm:text-5xl">Страница не найдена</h1>
+        <p className="mt-4 text-base text-muted-foreground">
+          Проверьте адрес или выберите нужный раздел каталога.
         </p>
-        <div className="mt-6">
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-sm bg-ink px-5 py-2.5 text-sm text-primary-foreground hover:opacity-90"
+            className="inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
             На главную
           </Link>
+          <a
+            href={catalogHref("opravy", city)}
+            className="inline-flex items-center justify-center rounded-full border border-foreground px-5 py-2.5 text-sm font-semibold hover:bg-background"
+          >
+            В каталог
+          </a>
         </div>
       </div>
     </div>

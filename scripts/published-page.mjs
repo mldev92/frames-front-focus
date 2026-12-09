@@ -76,10 +76,18 @@ export function publishedMatches(html) {
 
 export function matchesStandaloneRoute(matches, route) {
   const page = route.slice(0, -1);
+  const leaf = matches.at(-1);
+  // Между корнем и страницей допускаются только макеты её родительских разделов.
+  const layouts = new Set();
+  for (let end = page.indexOf("/", 1); end > 0; end = page.indexOf("/", end + 1)) {
+    const section = page.slice(0, end);
+    layouts.add(section + section).add(section + "/" + section + "/");
+  }
   return (
-    matches.length === 2 &&
+    matches.length >= 2 &&
     matches[0].id === "__root__/" &&
-    (matches[1].id === page + page || matches[1].id === route + route) &&
+    (leaf.id === page + page || leaf.id === route + route) &&
+    matches.slice(1, -1).every((match) => layouts.has(match.id)) &&
     matches.every((match) => match.data === undefined)
   );
 }

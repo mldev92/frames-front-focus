@@ -8,6 +8,8 @@ import { LensRequestForm } from "@/components/LensWizard/LensRequestForm";
 import { useState } from "react";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { LensCartLine } from "@/components/LensCartLine";
+import { EYEWEAR_PROMO, hasProductPromo } from "@/data/promotions";
+import { PromoBadge } from "@/components/PromoBadge";
 
 export const Route = createFileRoute("/basket")({
   head: () => ({
@@ -25,6 +27,7 @@ function CartPage() {
   const [activeBundleId, setActiveBundleId] = useState<string>();
   const [submittedBundleRequest, setSubmittedBundleRequest] = useState<string>();
   const { subtotal, count } = cartTotals(lines, lensSelections);
+  const hasEyewear = frameLensBundles.length > 0 || lines.some((line) => line.category === "opravy");
 
   if (count + frameLensBundles.length === 0 && !lensSubmitted && !submittedBundleRequest) {
     return (
@@ -44,8 +47,18 @@ function CartPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 lg:px-8 py-10">
+    <div className="storefront-container py-10">
       <h1 className="font-serif text-4xl mb-8">Корзина · {count + frameLensBundles.length}</h1>
+      {hasEyewear && (
+        <section aria-labelledby="basket-promo-title" className="mb-6 max-w-3xl rounded-xl border border-border bg-cream p-4 text-sm leading-relaxed text-foreground sm:p-5">
+          <h2 id="basket-promo-title" className="font-serif text-xl leading-tight">{EYEWEAR_PROMO.offer.title}</h2>
+          <p className="mt-2">{EYEWEAR_PROMO.offer.text}</p>
+          <p className="mt-2">{EYEWEAR_PROMO.offer.note}</p>
+          <a href={`/#${EYEWEAR_PROMO.id}`} className="mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-brand">
+            Условия скидки на следующий заказ очков
+          </a>
+        </section>
+      )}
       {lines.length > 0 && <div className="grid lg:grid-cols-[1fr_360px] gap-12">
         <div className="divide-y divide-border border-y border-border">
           {lines.map((l) => (
@@ -61,6 +74,9 @@ function CartPage() {
                 <a href={l.canonicalPath} className="font-medium hover:text-brand">
                   {l.name}
                 </a>
+                {hasProductPromo(l, l.catalogNamespace === "catalog_n" ? "nvk" : "spb") && (
+                  <div className="mt-1"><PromoBadge /></div>
+                )}
                 {l.parameters.color && (
                   <div className="text-xs text-muted-foreground mt-1">
                     Цвет: {l.parameters.color}

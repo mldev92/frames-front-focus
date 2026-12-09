@@ -43,7 +43,7 @@ function AboutPage() {
         </p>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-12 grid md:grid-cols-3 gap-8 text-center">
+      <section className="storefront-container py-12 grid md:grid-cols-3 gap-8 text-center">
         {[
           ["20+", "лет опыта"],
           ["90 000+", "довольных клиентов"],

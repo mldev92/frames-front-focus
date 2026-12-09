@@ -59,6 +59,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Catalog_sCategoryIndexRouteImport } from './routes/catalog_s.$category.index'
 import { Route as Catalog_nCategoryIndexRouteImport } from './routes/catalog_n.$category.index'
+import { Route as BlogKontaktnyeLinzyIndexRouteImport } from './routes/blog.kontaktnye-linzy.index'
 import { Route as BlogCategoryIndexRouteImport } from './routes/blog.$category.index'
 import { Route as Catalog_sCategorySlugRouteImport } from './routes/catalog_s.$category.$slug'
 import { Route as Catalog_nCategorySlugRouteImport } from './routes/catalog_n.$category.$slug'
@@ -327,6 +328,12 @@ const Catalog_nCategoryIndexRoute = Catalog_nCategoryIndexRouteImport.update({
   path: '/',
   getParentRoute: () => Catalog_nCategoryRoute,
 } as any)
+const BlogKontaktnyeLinzyIndexRoute =
+  BlogKontaktnyeLinzyIndexRouteImport.update({
+    id: '/kontaktnye-linzy/',
+    path: '/kontaktnye-linzy/',
+    getParentRoute: () => BlogRoute,
+  } as any)
 const BlogCategoryIndexRoute = BlogCategoryIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -414,6 +421,7 @@ export interface FileRoutesByFullPath {
   '/catalog_n/$category/$slug': typeof Catalog_nCategorySlugRoute
   '/catalog_s/$category/$slug': typeof Catalog_sCategorySlugRoute
   '/blog/$category/': typeof BlogCategoryIndexRoute
+  '/blog/kontaktnye-linzy/': typeof BlogKontaktnyeLinzyIndexRoute
   '/catalog_n/$category/': typeof Catalog_nCategoryIndexRoute
   '/catalog_s/$category/': typeof Catalog_sCategoryIndexRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
@@ -468,6 +476,7 @@ export interface FileRoutesByTo {
   '/catalog_n/$category/$slug': typeof Catalog_nCategorySlugRoute
   '/catalog_s/$category/$slug': typeof Catalog_sCategorySlugRoute
   '/blog/$category': typeof BlogCategoryIndexRoute
+  '/blog/kontaktnye-linzy': typeof BlogKontaktnyeLinzyIndexRoute
   '/catalog_n/$category': typeof Catalog_nCategoryIndexRoute
   '/catalog_s/$category': typeof Catalog_sCategoryIndexRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
@@ -527,6 +536,7 @@ export interface FileRoutesById {
   '/catalog_n/$category/$slug': typeof Catalog_nCategorySlugRoute
   '/catalog_s/$category/$slug': typeof Catalog_sCategorySlugRoute
   '/blog/$category/': typeof BlogCategoryIndexRoute
+  '/blog/kontaktnye-linzy/': typeof BlogKontaktnyeLinzyIndexRoute
   '/catalog_n/$category/': typeof Catalog_nCategoryIndexRoute
   '/catalog_s/$category/': typeof Catalog_sCategoryIndexRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
@@ -587,6 +597,7 @@ export interface FileRouteTypes {
     | '/catalog_n/$category/$slug'
     | '/catalog_s/$category/$slug'
     | '/blog/$category/'
+    | '/blog/kontaktnye-linzy/'
     | '/catalog_n/$category/'
     | '/catalog_s/$category/'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/'
@@ -641,6 +652,7 @@ export interface FileRouteTypes {
     | '/catalog_n/$category/$slug'
     | '/catalog_s/$category/$slug'
     | '/blog/$category'
+    | '/blog/kontaktnye-linzy'
     | '/catalog_n/$category'
     | '/catalog_s/$category'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov'
@@ -699,6 +711,7 @@ export interface FileRouteTypes {
     | '/catalog_n/$category/$slug'
     | '/catalog_s/$category/$slug'
     | '/blog/$category/'
+    | '/blog/kontaktnye-linzy/'
     | '/catalog_n/$category/'
     | '/catalog_s/$category/'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/'
@@ -1105,6 +1118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Catalog_nCategoryIndexRouteImport
       parentRoute: typeof Catalog_nCategoryRoute
     }
+    '/blog/kontaktnye-linzy/': {
+      id: '/blog/kontaktnye-linzy/'
+      path: '/kontaktnye-linzy'
+      fullPath: '/blog/kontaktnye-linzy/'
+      preLoaderRoute: typeof BlogKontaktnyeLinzyIndexRouteImport
+      parentRoute: typeof BlogRoute
+    }
     '/blog/$category/': {
       id: '/blog/$category/'
       path: '/'
@@ -1167,12 +1187,14 @@ const BlogCategoryRouteWithChildren = BlogCategoryRoute._addFileChildren(
 interface BlogRouteChildren {
   BlogCategoryRoute: typeof BlogCategoryRouteWithChildren
   BlogIndexRoute: typeof BlogIndexRoute
+  BlogKontaktnyeLinzyIndexRoute: typeof BlogKontaktnyeLinzyIndexRoute
   BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute: typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
 }
 
 const BlogRouteChildren: BlogRouteChildren = {
   BlogCategoryRoute: BlogCategoryRouteWithChildren,
   BlogIndexRoute: BlogIndexRoute,
+  BlogKontaktnyeLinzyIndexRoute: BlogKontaktnyeLinzyIndexRoute,
   BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute:
     BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute,
 }

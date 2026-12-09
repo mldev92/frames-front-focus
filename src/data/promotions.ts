@@ -1,3 +1,5 @@
+import type { CityCode } from "@/lib/store/city";
+
 export type PromoVisual = "brand" | "cream" | "dark" | "neutral";
 
 export interface Promotion {
@@ -12,7 +14,7 @@ export interface Promotion {
   href: string;
   ctaLabel?: string;
   expiresAt?: Date;
-  location?: string;
+  location?: CityCode;
 }
 
 export interface PromoBannerData {
@@ -27,12 +29,15 @@ export interface PromoBannerData {
 export const EYEWEAR_PROMO = {
   id: "eyewear-offer",
   title: "Скидка 20% на повторный заказ очков",
-  qualifyingOrder:
-    "Оформите заказ на готовые очки. Мы установим наши линзы в оправу, купленную у нас, или в вашу собственную.",
+  qualifyingOrder: "Мы установим наши линзы в оправу, купленную у нас, или в вашу собственную.",
   validity: "Скидка действует в течение 6 месяцев после первого заказа.",
-  recipients: "Скидкой можете воспользоваться вы или любой другой человек, в том числе близкие и друзья.",
-  redemption: "Назовите в салоне номер телефона клиента, оформившего первый заказ.",
   availability: "Предложение действует бессрочно.",
+  // Текст дизайнера для главной и корзины (аудит № 51).
+  offer: {
+    title: "Покупайте вместе и экономьте",
+    text: "Дарим скидку 20% на следующие очки! Купите готовую пару очков и получите скидку на следующий заказ в течение 6 месяцев. Скидкой могут воспользоваться ваши близкие или друзья.",
+    note: "Для получения скидки достаточно назвать номер телефона участника акции. Подробности акции уточняйте у консультанта.",
+  },
 } as const;
 
 const misightBenefits = "20 линз в подарок и скидка 2 000 ₽";
@@ -43,15 +48,35 @@ const misightBenefits = "20 линз в подарок и скидка 2 000 ₽
  * а салон активирует купон на скидку. Кнопка была на старом сайте в карточке
  * misight_1_day_90sht_; ссылка — с идентификатором салона у CooperVision.
  */
+const misightProductHref = "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/";
+
 export const MISIGHT_PROMO = {
-  productHref: "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/",
+  productHref: misightProductHref,
+  // Ссылки с акции открывают карточку сразу с двумя упаковками.
+  promoHref: `${misightProductHref}?packs=2`,
   headerTitle: `Санкт-Петербург · MiSight 1 Day 90: ${misightBenefits}`,
   ctaLabel: "Участвовать в акции",
   ctaHref: "https://bts90.coopervision-pro.ru/?id=4ddc2edc-afa3-40d3-aeb5-f3f736a33524",
+  terms: `При покупке двух упаковок по 90 линз — ${misightBenefits}.`,
+  // Первое предложение — текст дизайнера (аудит № 54) с названием кнопки, где взять QR; второе — владельца (27.10).
   note:
-    "Сделайте скриншот личного QR-кода на сайте производителя и отправьте его нашему менеджеру в мессенджере. " +
-    "Мы активируем персональный купон на скидку к заказу.",
+    "Для получения скидки Вам нужно нажать кнопку «Участвовать в акции», сохранить QR код " +
+    "на сайте производителя и отправить нам его в мессенджер. " +
+    "Мы активируем для Вас персональный купон на скидку к заказу.",
 } as const;
+
+/** Выбор упаковок на карточке; верхняя граница та же, что в корзине. */
+export const PACK_CHOICES = Array.from({ length: 20 }, (_, index) => index + 1);
+
+export function requestedPackQty(search: string): number | undefined {
+  const qty = Number(new URLSearchParams(search).get("packs"));
+  return PACK_CHOICES.includes(qty) ? qty : undefined;
+}
+
+export function packLabel(qty: number): string {
+  const form = new Intl.PluralRules("ru-RU").select(qty);
+  return `${qty} ${form === "one" ? "упаковка" : form === "few" ? "упаковки" : "упаковок"}`;
+}
 
 /** MiSight 1 day по 90 шт. (СПб: misight_1_day_90sht_, НВК: misight_1_day_90sht_8359); акция — только СПб. */
 export function isMisightPromoProduct(product: { slug: string; name: string }): boolean {
@@ -67,21 +92,23 @@ export function isMisightOffer(title: string, href: string): boolean {
   return /mi[\s-]*sight/i.test(`${title} ${href}`);
 }
 
-export function matchesMisightHomepagePromo(
-  product: { slug: string; name: string },
-  promoHref: string | undefined,
-): boolean {
-  if (!promoHref || !isMisightPromoProduct(product)) return false;
+export function isSpbHeaderOffer(title: string, href: string): boolean {
+  if (isMisightOffer(title, href) || /санкт[\s‑–-]+петербург|(?:^|[^\p{L}])спб(?!\p{L})/iu.test(title)) return true;
   try {
-    const target = new URL(promoHref, "https://optika100.com");
-    const parts = target.pathname.split("/").filter(Boolean);
-    return target.protocol === "https:"
-      && ["optika100.com", "www.optika100.com"].includes(target.host)
-      && parts[0] === "catalog_s" && parts[1] === "kontaktnye_linzy_"
-      && parts.length >= 3 && parts.at(-1) === product.slug;
+    const { pathname } = new URL(href, "https://optika100.com");
+    return pathname.startsWith("/catalog_s/") || pathname.replace(/\/$/, "") === "/stellest-katalog-s-linzami";
   } catch {
     return false;
   }
+}
+
+/**
+ * Товар участвует в акции: значок «Акция» ставится везде, где товар показан (аудит № 56).
+ * Правило то же, что у блока акции в карточке товара, и не зависит от записи в админке:
+ * пока запись пуста или просрочена, акция всё равно идёт в «Специальных предложениях».
+ */
+export function hasProductPromo(product: { slug: string; name: string }, city: CityCode): boolean {
+  return city === "spb" && isMisightPromoProduct(product);
 }
 
 export const promotions: Promotion[] = [
@@ -135,8 +162,8 @@ export const promotions: Promotion[] = [
     badge: "Санкт-Петербург",
     visual: "cream",
     title: "MiSight 1 Day 90: подарок и скидка",
-    description: `При покупке двух упаковок по 90 линз — ${misightBenefits}.\nАкция действует в Санкт-Петербурге.`,
-    href: MISIGHT_PROMO.productHref,
+    description: `${MISIGHT_PROMO.terms}\nАкция действует в Санкт-Петербурге.`,
+    href: MISIGHT_PROMO.promoHref,
     ctaLabel: MISIGHT_PROMO.ctaLabel,
     location: "spb",
   },

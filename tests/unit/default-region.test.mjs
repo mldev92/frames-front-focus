@@ -28,12 +28,15 @@ test("restoring the saved state: nothing saved keeps the default, a saved choice
     return [next.region, next.city];
   };
   assert.deepEqual(pick(undefined), ["all", "spb"]);
+  assert.deepEqual(pick({}), ["all", "spb"]);
+  assert.deepEqual(pick({ city: "unknown", region: "unknown" }), ["all", "spb"]);
   assert.deepEqual(pick({ city: "nvk", region: "nvk" }), ["nvk", "nvk"]);
   assert.deepEqual(pick({ city: "spb", region: "spb" }), ["spb", "spb"]);
   assert.deepEqual(pick({ city: "spb", region: "all" }), ["all", "spb"]);
   // Старый формат хранил только город: выбор посетителя сохраняется.
   assert.deepEqual(pick({ city: "nvk" }), ["nvk", "nvk"]);
   assert.deepEqual(pick({ city: "spb" }), ["spb", "spb"]);
+  assert.deepEqual(pick({ city: "nvk", region: "unknown" }), ["nvk", "nvk"]);
 });
 
 test("pre-rendered pages load the data of the default region, so the first paint matches it", async () => {

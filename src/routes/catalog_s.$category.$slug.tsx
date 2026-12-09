@@ -4,10 +4,11 @@ import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
 import { Heart, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { catalogSectionTitle, categoryForCatalogPath, productCatalogHref } from "@/data/categories";
-import { isMisightPromoProduct, MISIGHT_PROMO } from "@/data/promotions";
+import { isMisightPromoProduct, MISIGHT_PROMO, PACK_CHOICES, packLabel, requestedPackQty } from "@/data/promotions";
 import type { Product } from "@/data/types";
 import { useCart, formatPrice } from "@/lib/store/cart";
 import { ProductCard } from "@/components/ProductCard";
+import { PromoBadge } from "@/components/PromoBadge";
 import { AdminProductAction } from "@/components/AdminProductAction";
 import { missingProductPhoto, ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
@@ -16,6 +17,7 @@ import { productColorChoices, productColorHex, productColorLabel } from "@/lib/p
 import { LensWizard } from "@/components/LensWizard/LensWizard";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
+import { useStorefrontContact } from "@/lib/storefront-content";
 import { TBankWidget } from "@/components/TBankWidget";
 import { cn } from "@/lib/utils";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
@@ -33,6 +35,7 @@ import { catalogSectionMetadata } from "@/data/catalog-seo";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, stellestProductScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
+import { progressiveSchemas } from "@/lib/progressive-lenses";
 import {
   applyCatalogState,
   catalogSearchSchema,
@@ -62,7 +65,10 @@ export const Route = createFileRoute("/catalog_s/$category/$slug")({
         title: "Каталог", metaTitle: "Каталог · ОПТИКА 100%", metaDescription: "Каталог ОПТИКА 100%.",
       });
       return {
-        scripts: loaderData.result.state === "ok" ? frameCatalogSchemas(loaderData.sectionPath, loaderData.result.data) : [],
+        scripts: [
+          ...(loaderData.result.state === "ok" ? frameCatalogSchemas(loaderData.sectionPath, loaderData.result.data) : []),
+          ...progressiveSchemas(loaderData.sectionPath),
+        ],
         meta: [
           { title: sectionSeo.metaTitle },
           { name: "description", content: sectionSeo.metaDescription },
@@ -163,6 +169,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const displayBrand = getProductDisplayBrand(product);
   const article = getProductArticle(product);
   const { add, toggleSaved, saved } = useCart();
+  const contact = useStorefrontContact(city);
   const isSaved = saved.includes(product.slug);
   const isLens = product.category === "kontaktnye-linzy";
   const search = useLocation({ select: (location) => location.searchStr });
@@ -184,7 +191,12 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [vtoOpen, setVtoOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
-  const [sameEyePackQty, setSameEyePackQty] = useState<1 | 2>(1);
+  const [sameEyePackQty, setSameEyePackQty] = useState(1);
+  // После монтирования: в готовом HTML параметров адреса нет.
+  useEffect(() => {
+    const qty = requestedPackQty(search);
+    if (qty) setSameEyePackQty(qty);
+  }, [search]);
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
   const hasOffers = !isLens && colorChoices.some((item) => item.offerId !== undefined);
   const selectedColor = colorChoices.find((item) =>
@@ -267,7 +279,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   return (
     <div
       data-catalog-product-id={product.id}
-      className="product-detail-page px-4 pb-10 pt-5 lg:px-10 lg:pb-8 lg:pt-8"
+      className="storefront-container product-detail-page pb-10 pt-5 lg:pb-8 lg:pt-8"
     >
       <nav aria-label="Хлебные крошки" className="mb-4 flex items-center gap-1 text-xs text-muted-foreground lg:mb-6">
         <Link to="/" className="shrink-0 hover:text-foreground">
@@ -341,6 +353,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 {inStock === true ? "В наличии" : inStock === false ? "Нет в наличии" : "Наличие уточняйте"}
               </span>
               {article && <span className="min-w-0 break-words text-muted-foreground">Арт. {article}</span>}
+              {isMisightPromo && <PromoBadge />}
             </div>
 
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -354,7 +367,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             </div>
             {hasPrice && isLens && lensQty > 1 && (
               <div className="mt-1 text-xs text-muted-foreground">
-                {formatPrice(price)} × 2 упаковки
+                {formatPrice(price)} × {packLabel(lensQty)}
               </div>
             )}
 
@@ -435,11 +448,10 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 Количество упаковок
                 <select
                   value={sameEyePackQty}
-                  onChange={(event) => setSameEyePackQty(event.target.value === "2" ? 2 : 1)}
+                  onChange={(event) => setSameEyePackQty(Number(event.target.value))}
                   className="min-h-11 rounded-lg border border-border bg-card px-3"
                 >
-                  <option value="1">1 упаковка</option>
-                  <option value="2">2 упаковки</option>
+                  {PACK_CHOICES.map((qty) => <option key={qty} value={qty}>{packLabel(qty)}</option>)}
                 </select>
               </label>
             )}
@@ -480,6 +492,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
 
             {isMisightPromo && (
               <div className="mt-2.5">
+                <p className="mb-2 text-sm text-foreground">{MISIGHT_PROMO.terms}</p>
                 <a
                   href={MISIGHT_PROMO.ctaHref}
                   target="_blank"
@@ -488,9 +501,25 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 >
                   {MISIGHT_PROMO.ctaLabel}
                 </a>
-                <p className="mt-2 px-1 text-[11px] leading-snug text-muted-foreground">
+                <p className="mt-2 text-sm leading-snug text-foreground">
                   {MISIGHT_PROMO.note}
                 </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {[
+                    { name: "Telegram", href: contact.telegram.href },
+                    { name: "MAX", href: contact.max.href },
+                  ].map((messenger) => (
+                    <a
+                      key={messenger.name}
+                      href={messenger.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="grid min-h-11 place-items-center rounded-full border border-foreground text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+                    >
+                      {messenger.name}
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -498,10 +527,18 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
               <h2 className="font-medium">Получение и обслуживание</h2>
               <p>Город каталога: {city === "nvk" ? "Новокузнецк" : "Санкт-Петербург"}.</p>
               <p>Способы и стоимость доставки или самовывоза уточняются при оформлении.</p>
-              <p>Данных о наличии в отдельных салонах в карточке нет. Условия гарантии и возврата уточняйте в магазине.</p>
-              <a href="/contacts/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
-                Контакты салонов
-              </a>
+              <p>Наличие в конкретном салоне можно уточнить у консультанта.</p>
+              <div className="flex flex-wrap gap-x-5">
+                <a href="/payment/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                  Оплата и получение
+                </a>
+                <a href="/contacts/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                  Контакты салонов
+                </a>
+                <a href="/warranty/" className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">
+                  Гарантия и возврат
+                </a>
+              </div>
             </section>
           </div>
         </aside>

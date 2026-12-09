@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
-import { NovokuznetskCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { ProductCard } from "@/components/ProductCard";
+import { CityCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
@@ -23,9 +23,10 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Users, Award } from "lucide-react";
-import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
+import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, promotions } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
+import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
 import { siteContentEditor, useStorefrontContent } from "@/lib/storefront-content";
 import { DEFAULT_REGION, useCityStore, type RegionCode } from "@/lib/store/city";
 import { useAdminEditMode } from "@/lib/admin-edit-mode";
@@ -87,11 +88,18 @@ const TRUST_REASONS = [
 ];
 
 const HOME_SERVICES = [
-  { slug: "priem-vracha", title: "Запись к врачу", image: "/services1_online_appointment_doctor.webp" },
-  { slug: "diagnostika", title: "Диагностика зрения", image: "/services2_vision_diagnostics.webp" },
-  { slug: "podbor-ochkov", title: "Подбор очков", image: "/services3_selection_of_glasses_new.webp" },
-  { slug: "remont", title: "Ремонт очков", image: "/services4_glasses_repair.webp" },
+  { slug: "priem-vracha", title: "Запись к врачу", image: "/stellest/steps-hero.webp", position: "56% 42%" },
+  { slug: "diagnostika", title: "Диагностика зрения", image: "/podbor-linzy.webp", position: "66% 45%" },
+  { slug: "podbor-ochkov", title: "Подбор очков", image: "/podbor-oprava.webp", position: "51% 41%" },
+  { slug: "remont", title: "Ремонт очков", image: "/remont_hero.webp", position: "50% 52%" },
 ] as const;
+
+const SERVICE_CARD_STYLE =
+  "group min-w-0 cursor-pointer overflow-hidden rounded-[18px] border border-border text-left hover:border-brand/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors motion-safe:duration-[280ms] motion-safe:ease-editorial";
+const SERVICE_IMAGE_STYLE =
+  "absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-editorial motion-safe:group-hover:scale-[1.04]";
+const SERVICE_ARROW_STYLE =
+  "size-4 shrink-0 text-brand motion-safe:transition-transform motion-safe:duration-[280ms] motion-safe:ease-editorial motion-safe:group-hover:translate-x-0.5";
 
 // Без настроенной акции блок — просто подборка линз: никаких выдуманных скидок,
 // на карточке только цены каталога (старая цена — если она есть в каталоге).
@@ -198,11 +206,9 @@ function MainV2Page() {
     queryKey: ["homepage", city, region],
     queryFn: () => getHomepageData(city, region),
     initialData: region === DEFAULT_REGION ? initialHomepageData : undefined,
-    // Списки Санкт-Петербурга по умолчанию совпадают со списками «Вся Россия»: не мигаем пустым блоком, пока грузятся свои.
-    placeholderData: region === "spb" ? () => initialHomepageData : undefined,
   });
   const { popularModels = [], contactLensProducts = [], lensPromo = null } = homepage.data ?? {};
-  const popularLoading = homepage.isPending || (homepage.isPlaceholderData && popularModels.length === 0);
+  const popularLoading = homepage.isPending;
   const popularError = homepage.isError || homepage.data?.popularModelsUnavailable;
 
   return (
@@ -330,30 +336,35 @@ function MainV2Page() {
         </AdminEditableArea>
       </section>
 
-      <section id="services" aria-labelledby="home-services-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-8 lg:px-8 lg:py-12">
+      <section id="services" aria-labelledby="home-services-title" className="storefront-container scroll-mt-24 py-8 lg:py-12">
         <h2 id="home-services-title" className="mb-4 font-serif text-2xl lg:text-3xl">Услуги</h2>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <div className="relative flex min-w-0 flex-col">
+        <div className="grid gap-4 lg:min-h-[clamp(288px,24vw,324px)] lg:grid-cols-[minmax(0,39fr)_minmax(0,61fr)] lg:gap-[18px]">
+          <div className="flex min-w-0 flex-col">
             <AdminEditAction className="mb-2" href={siteContentEditor("myopia_banner")}
               label="Редактировать карточку контроля миопии" action="Редактировать" />
-            <a href={myopiaBanner.link} className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-cream hover:border-brand">
-              <img src={myopiaBanner.image} alt="" loading="lazy"
-                className="aspect-[16/9] w-full object-cover object-[right_38%] lg:aspect-[2/1]" />
-              <div className="flex flex-1 items-center justify-between gap-2 p-4">
-                <span className="font-serif text-xl leading-tight">{myopiaBanner.headline} {myopiaBanner.subline}</span>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+            <a href={myopiaBanner.link} className={`${SERVICE_CARD_STYLE} flex flex-1 flex-col bg-cream`}>
+              <div className="relative aspect-[5/3] overflow-hidden sm:aspect-auto sm:min-h-[clamp(192px,30vw,256px)] lg:min-h-0 lg:flex-1">
+                <img src={myopiaBanner.image} alt="" loading="lazy"
+                  className={`${SERVICE_IMAGE_STYLE} object-[66%_36%] sm:object-[66%_24%] lg:object-[66%_36%]`} />
               </div>
+              <span className="flex min-h-[74px] items-center justify-between gap-3 px-4 py-3 sm:min-h-[82px] sm:px-5">
+                <span className="font-serif text-xl leading-tight sm:text-2xl">{myopiaBanner.headline} {myopiaBanner.subline}</span>
+                <ArrowRight aria-hidden="true" className={SERVICE_ARROW_STYLE} />
+              </span>
             </a>
           </div>
-          <div className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-4">
-            {HOME_SERVICES.map(({ slug, title, image }) => {
-              const cardClass = "group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-left text-sm font-medium hover:border-brand";
+          <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:gap-[18px]">
+            {HOME_SERVICES.map(({ slug, title, image, position }) => {
+              const cardClass = `${SERVICE_CARD_STYLE} grid min-h-[104px] grid-cols-[minmax(0,43fr)_minmax(0,57fr)] bg-card text-sm font-medium sm:min-h-[112px] sm:text-base`;
               const content = (
                 <>
-                  <img src={image} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                  <span className="flex flex-1 items-center gap-2 p-3">
-                    <span className="flex-1">{title}</span>
-                    <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                  <span className="relative overflow-hidden">
+                    <img src={image} alt="" loading="lazy" className={SERVICE_IMAGE_STYLE}
+                      style={{ objectPosition: position }} />
+                  </span>
+                  <span className="relative flex min-w-0 items-center py-4 pl-4 pr-9 leading-snug">
+                    <span>{title}</span>
+                    <ArrowRight aria-hidden="true" className={`${SERVICE_ARROW_STYLE} absolute bottom-3 right-3`} />
                   </span>
                 </>
               );
@@ -371,12 +382,12 @@ function MainV2Page() {
         </div>
       </section>
 
-      <section id="promotions" aria-labelledby="home-promotions-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-8 lg:px-8 lg:pb-12">
+      <section id="promotions" aria-labelledby="home-promotions-title" className="storefront-container scroll-mt-24 pb-8 lg:pb-12">
         <MainV2PromoBlock />
       </section>
 
       {region === "spb" && (
-        <section id="lens-selection" aria-labelledby="home-lens-selection-title" className="mx-auto max-w-7xl px-4 pb-8 lg:px-8 lg:pb-12">
+        <section id="lens-selection" aria-labelledby="home-lens-selection-title" className="storefront-container pb-8 lg:pb-12">
           <h2 id="home-lens-selection-title" className="mb-4 font-serif text-2xl">Подбор очковых линз</h2>
           <Suspense fallback={<p role="status">Загружаем подбор линз…</p>}>
             <HomeLensWizard open inline city={city} onClose={() => {}} />
@@ -388,7 +399,7 @@ function MainV2Page() {
           2. CATEGORIES — Подберите свои идеальные очки (1:1 with screenshot)
          ───────────────────────────────────────────────────────────── */}
       <section id="home-categories" aria-labelledby="home-categories-title" className="bg-cream py-8 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="storefront-container">
           <Reveal className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 lg:mb-10">
             <div>
               <div
@@ -416,6 +427,11 @@ function MainV2Page() {
               <a href={catalogHref("kontaktnye-linzy", city)} className="inline-flex min-h-11 items-center hover:underline">
                 Контактные линзы
               </a>
+              {city === "spb" && (
+                <a href={PROGRESSIVE_CATALOG} className="inline-flex min-h-11 items-center hover:underline">
+                  Прогрессивные линзы
+                </a>
+              )}
             </nav>
           </Reveal>
 
@@ -458,7 +474,7 @@ function MainV2Page() {
             </Reveal>
           </div>
 
-          <NovokuznetskCatalogNav className="mt-6" />
+          <CityCatalogNav className="mt-6" />
         </div>
       </section>
 
@@ -472,7 +488,7 @@ function MainV2Page() {
           .o100-podrobnee:hover{color:var(--foreground)!important}
           .group:hover .o100-podrobnee{color:var(--foreground)!important}
         `}</style>
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="storefront-container">
           <AdminEditableArea href={homepageEditor("popular", region)} label="Редактировать подборку популярных моделей" action="Редактировать подборку">
             <MainV2HitsCarousel products={popularModels} status={popularLoading ? "loading" : popularError ? "error" : "empty"} />
           </AdminEditableArea>
@@ -487,7 +503,7 @@ function MainV2Page() {
           id="lens-promo"
           style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}
         >
-          <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <div className="storefront-container">
             <MainV2ContactLensCarousel products={contactLensProducts} promo={lensPromo} region={region} />
           </div>
         </section>
@@ -497,7 +513,7 @@ function MainV2Page() {
           4. Почему нам доверяют
          ───────────────────────────────────────────────────────────── */}
       <section aria-label="Почему нам доверяют" style={{ background: "var(--cream)", padding: "clamp(56px, 7vw, 96px) 0" }}>
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+        <div className="storefront-container">
           <div className="grid gap-10 lg:gap-14" style={{ gridTemplateColumns: "1fr" }}>
             <style>{`
               .o100-trust-grid{display:grid;gap:40px;grid-template-columns:1fr}
@@ -606,7 +622,7 @@ function MainV2Page() {
           8. JOURNAL — Полезные статьи
          ───────────────────────────────────────────────────────────── */}
       <section
-        className="mx-auto max-w-7xl px-4 lg:px-8 py-16 lg:py-20"
+        className="storefront-container py-16 lg:py-20"
         style={{ background: "var(--background)" }}
       >
         <Reveal className="flex items-end justify-between mb-8 gap-4">
@@ -793,7 +809,6 @@ function MainV2ContactLensCarousel({
   // Проверенные условия MiSight показаны в спецпредложениях, без дублирования старой записи из админки.
   const activePromo = city === "spb" && promo && !checkedPromo?.expired &&
     !isLegacyEyewearOffer(promo.title) && !isMisightOffer(promo.title, promo.href) ? promo : null;
-  const productPromoHref = checkedPromo && activePromo?.href;
   const lensPromo = activePromo ?? DEFAULT_LENS_PROMO;
   const scrollBy = (dir: 1 | -1) => {
     const el = scroller.current;
@@ -923,8 +938,7 @@ function MainV2ContactLensCarousel({
                 key={product.slug}
                 className="snap-start shrink-0 w-[72%] first:ml-2 last:mr-2 sm:w-[44%] md:w-[31%] lg:w-[23.5%] lg:first:ml-6 lg:last:mr-6"
               >
-                <ProductCard product={product} city={city} compactLensPreview showPurchase
-                  showPromotion={matchesMisightHomepagePromo(product, productPromoHref)} />
+                <ProductCard product={product} city={city} compactLensPreview showPurchase />
               </div>
             ))}
           </div>
@@ -973,29 +987,61 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
 }
 
 function MainV2PromoBlock() {
+  const city = useCityStore((state) => state.city);
+  const regionalPromotions = promotions.filter((promo) =>
+    (!promo.location || promo.location === city) && !isLegacyEyewearOffer(promo.title));
+  const hasRegionalPromotions = regionalPromotions.length > 0;
+
   return (
     <>
-      <h2 id="home-promotions-title" className="mb-4 font-serif text-2xl lg:text-3xl">
+      <h2 id="home-promotions-title" className="mb-5 font-serif text-2xl sm:mb-6 lg:mb-7 lg:text-3xl">
         Специальные предложения
       </h2>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-        <article id={EYEWEAR_PROMO.id} className="scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-cream">
-          <img src="/main_banner_v2.webp" alt="" loading="lazy" className="aspect-[2/1] w-full object-cover object-right" />
-          <div className="p-4 sm:p-5">
-            <h3 className="font-serif text-xl">{EYEWEAR_PROMO.title}</h3>
-            <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted-foreground">
-              <p>{EYEWEAR_PROMO.qualifyingOrder}</p>
-              <p>{EYEWEAR_PROMO.validity} {EYEWEAR_PROMO.recipients} {EYEWEAR_PROMO.redemption}</p>
-              <p>{EYEWEAR_PROMO.availability}</p>
+      <div className={`grid gap-4 lg:gap-5 ${hasRegionalPromotions ? "lg:grid-cols-2" : ""}`}>
+        <article
+          id={EYEWEAR_PROMO.id}
+          className={`grid scroll-mt-24 overflow-hidden rounded-[20px] border border-border bg-cream ${hasRegionalPromotions ? "lg:grid-rows-[1fr_auto]" : "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"}`}
+        >
+          <div
+            className={`relative h-[clamp(11rem,52vw,13rem)] overflow-hidden sm:h-[clamp(15rem,37vw,22rem)] lg:h-auto ${hasRegionalPromotions ? "lg:min-h-[clamp(13rem,20vw,16rem)]" : ""}`}
+          >
+            <img
+              src="/main_banner_v2.webp"
+              alt=""
+              loading="lazy"
+              width={1600}
+              height={679}
+              className={`absolute inset-0 size-full origin-[88%_15%] scale-[1.28] object-cover object-[90%_30%] sm:scale-[1.48] ${hasRegionalPromotions ? "" : "lg:scale-none lg:object-[81%_50%] xl:object-[91%_50%]"}`}
+            />
+          </div>
+          <div className="p-6 sm:p-8 xl:p-12">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-brand-600 dark:text-brand-300">СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</p>
+            <p className="mt-2 font-serif text-[clamp(3.25rem,6vw,4.5rem)] font-medium leading-none tracking-tight text-brand">
+              −20%
+            </p>
+            <h3 className="mt-3 font-serif text-[clamp(1.6rem,2.8vw,2.25rem)] leading-[1.12]">
+              {EYEWEAR_PROMO.offer.title}
+            </h3>
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground sm:max-lg:text-base xl:text-base">
+              <p>{EYEWEAR_PROMO.offer.text}</p>
+              <p>{EYEWEAR_PROMO.offer.note}</p>
             </div>
-            <a href="/contacts/" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground">
-              Контакты салонов <ArrowRight aria-hidden="true" className="size-4" />
+            {/* Условия владельца, которых нет в тексте дизайнера. */}
+            <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
+              {EYEWEAR_PROMO.qualifyingOrder} {EYEWEAR_PROMO.availability}
+            </p>
+            <a
+              href="/contacts/"
+              className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand px-5 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none sm:w-fit sm:px-6"
+            >
+              Найти ближайший салон <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
             </a>
           </div>
         </article>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {promotions.filter((promo) => !isLegacyEyewearOffer(promo.title)).map((promo) => (
+        {hasRegionalPromotions && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          {regionalPromotions.map((promo) => (
             <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+              {promo.badge && <span className="mb-1 text-xs font-medium text-muted-foreground">{promo.badge}</span>}
               <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
               <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
                 {promo.description}
@@ -1005,7 +1051,7 @@ function MainV2PromoBlock() {
               </span>
             </a>
           ))}
-        </div>
+        </div>}
       </div>
     </>
   );

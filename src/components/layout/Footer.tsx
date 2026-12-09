@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Calendar, Mail, MessageCircle, Phone, Send } from "lucide-react";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
-import { NovokuznetskCatalogNav } from "@/components/NovokuznetskCatalogNav";
+import { CityCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { SiteLogo } from "./SiteLogo";
+import { CookieConsentPreview } from "./CookieConsentPreview";
 import { useCityStore } from "@/lib/store/city";
 import { META_EXTREMIST_NOTE, NEWS_CHANNELS, NK_SALONS, PRIMARY_SALON } from "@/data/contact";
 import { serviceHref } from "@/data/services";
 import { regionalSiteHref } from "@/lib/city-routing";
+import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
 import { siteContentEditor, storefrontContact, useStorefrontContent } from "@/lib/storefront-content";
 
 const footerMenuKeys = ["catalog", "services", "company", "help"] as const;
@@ -20,28 +22,35 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
   const contact = storefrontContact(city, content);
   const cityColumns = footerMenuKeys.map((key) => {
     const column = content[key];
-    return {
-      ...column,
-      key,
-      links: column.links.filter(
-        ([, href]) =>
-          city === "spb" ||
-          ![
-            "/catalog_s/linzy_dlya_ochkov/",
-            "/linzy-spb/",
-            "/biometriya-glaza/",
-            "/linzy-dlya-kontrolya-miopii/",
-            "/optika-spb/",
-          ].includes(href),
-      ),
-    };
+    const links = column.links.filter(
+      ([, href]) =>
+        city === "spb" ||
+        ![
+          "/catalog_s/linzy_dlya_ochkov/",
+          PROGRESSIVE_CATALOG,
+          "/linzy-spb/",
+          "/biometriya-glaza/",
+          "/linzy-dlya-kontrolya-miopii/",
+          "/optika-spb/",
+        ].includes(href),
+    );
+
+    if (key === "catalog" && city === "spb" && !links.some(([, href]) => href === PROGRESSIVE_CATALOG)) {
+      const lensLinkIndex = links.findIndex(([, href]) => href === "/catalog_s/linzy_dlya_ochkov/");
+      links.splice(lensLinkIndex === -1 ? links.length : lensLinkIndex + 1, 0, [
+        "Прогрессивные линзы",
+        PROGRESSIVE_CATALOG,
+      ]);
+    }
+
+    return { ...column, key, links };
   });
 
   return (
-    <footer className={showHomepagePanels ? "mt-8 pb-8" : "mt-24 pt-16 pb-8"} style={{ background: "#FFFEFE" }}>
+    <footer className={showHomepagePanels ? "mt-8 pb-8" : "border-t border-border pb-8 pt-10 lg:pt-12"} style={{ background: "#FFFEFE" }}>
       {showHomepagePanels && (
         <section aria-label="Запись, контакты и новости" className="bg-cream py-7 lg:py-9">
-          <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <div className="storefront-container">
             <div className="grid md:grid-cols-3 gap-5">
               <div
                 className="rounded-2xl bg-background p-6 flex items-start justify-between gap-4"
@@ -100,9 +109,9 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
                 </a>
                 <div className="mt-auto flex flex-wrap items-center gap-2">
                   {[
-                    { name: "Email", href: contact.email.href },
-                    { name: "Telegram", href: contact.telegram.href },
-                    { name: "MAX", href: contact.max.href },
+                    { name: "Email", href: contact.email.href, icon: Mail },
+                    { name: "Telegram", href: contact.telegram.href, icon: Send },
+                    { name: "MAX", href: contact.max.href, icon: MessageCircle },
                   ].map((m) => (
                     <a
                       key={m.name}
@@ -111,7 +120,7 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-full text-xs font-medium border border-border px-3 py-1.5 hover:border-brand hover:text-brand transition-colors"
                     >
-                      <Phone className="h-3 w-3" />
+                      <m.icon aria-hidden="true" className="h-3 w-3" />
                       {m.name}
                     </a>
                   ))}
@@ -156,7 +165,7 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
           </div>
         </section>
       )}
-      <div className={showHomepagePanels ? "mx-auto max-w-7xl px-4 pt-8 lg:px-8" : "mx-auto max-w-7xl px-4 lg:px-8"}>
+      <div className={showHomepagePanels ? "storefront-container pt-8" : "storefront-container"}>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-10 mb-12">
           <AdminEditableArea className="col-span-2" href={siteContentEditor("intro")} label="Редактировать текст подвала" action="Редактировать текст">
             <SiteLogo imageClassName="h-10 sm:h-12" loading="lazy" />
@@ -199,7 +208,7 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
           ))}
         </div>
 
-        <NovokuznetskCatalogNav className="mb-6" />
+        <CityCatalogNav className="mb-6" />
 
         <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-muted-foreground">
           <div>
@@ -208,9 +217,17 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
             <a href={contact.email.href} className="hover:text-foreground">
               {contact.email.label}
             </a>
+            {import.meta.env.DEV && <CookieConsentPreview />}
           </div>
           <div className="flex gap-4">
             <AdminEditAction href={siteContentEditor(`contact_${city}`)} label="Редактировать контакты региона" action="Редактировать контакты" />
+            <a
+              href={contact.phone.href}
+              aria-label={`Позвонить: ${contact.phone.label}`}
+              className="p-2 rounded-full bg-foreground/10 hover:bg-foreground/20 transition-colors"
+            >
+              <Phone className="h-5 w-5" />
+            </a>
             <a
               href={contact.telegram.href}
               target="_blank"
@@ -238,6 +255,17 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
             </a>
           </div>
         </div>
+        {!showHomepagePanels && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 text-xs text-muted-foreground">
+            <a href={NEWS_CHANNELS.vk.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-foreground">
+              {NEWS_CHANNELS.vk.label}
+            </a>
+            <a href={NEWS_CHANNELS.instagram.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-foreground">
+              {NEWS_CHANNELS.instagram.label}*
+            </a>
+            <span>{META_EXTREMIST_NOTE}</span>
+          </div>
+        )}
       </div>
       <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} />
     </footer>

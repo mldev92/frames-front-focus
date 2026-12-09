@@ -1,7 +1,6 @@
-import type { Category } from "./types";
 import { EYEWEAR_PROMO } from "./promotions";
 
-export type CatalogBannerVariant = "category" | "service" | "guide" | "promo";
+export type CatalogBannerVariant = "service" | "guide" | "promo";
 
 export interface CatalogBannerData {
   id: string;
@@ -17,37 +16,8 @@ export interface CatalogBannerData {
   meta?: string;
 }
 
+// Баннеров других категорий в сетке товаров нет: они уводили из открытого каталога.
 export const catalogBanners: CatalogBannerData[] = [
-  {
-    id: "sun",
-    image: "/categ_sunglasses_v4.webp",
-    eyebrow: "КАТЕГОРИЯ · ОЧКИ",
-    title: "Солнцезащитные очки",
-    description: "100% UV-защита и поляризация",
-    cta: "Смотреть коллекцию",
-    href: "/catalog_s/solntsezashchitnye_ochki/",
-    variant: "category",
-  },
-  {
-    id: "contacts",
-    image: "/categ_contact_lens_v4.webp",
-    eyebrow: "КАТЕГОРИЯ · ЛИНЗЫ",
-    title: "Контактные линзы",
-    description: "Однодневные, месячные, торические",
-    cta: "Подобрать линзы",
-    href: "/catalog_s/kontaktnye_linzy_/",
-    variant: "category",
-  },
-  {
-    id: "kids",
-    image: "/categ_frames_v4.webp",
-    eyebrow: "КАТЕГОРИЯ · ДЕТЯМ",
-    title: "Детская оптика",
-    description: "Лёгкие гибкие оправы для детей",
-    cta: "Выбрать оправу",
-    href: "/catalog_s/opravy/?gender=Детские",
-    variant: "category",
-  },
   {
     id: "diag",
     image: "/konsultaciya_oftalmologa.webp",
@@ -79,14 +49,3 @@ export const catalogBanners: CatalogBannerData[] = [
     href: `/#${EYEWEAR_PROMO.id}`,
   },
 ];
-
-const excludedBannerByCategory: Partial<Record<Category, string>> = {
-  solntsezashchitnye: "sun",
-  "kontaktnye-linzy": "contacts",
-};
-
-export function getCatalogBanners(category?: Category) {
-  if (category === "opravy") return catalogBanners.filter((banner) => banner.variant !== "category");
-  const excludedId = category ? excludedBannerByCategory[category] : undefined;
-  return excludedId ? catalogBanners.filter((banner) => banner.id !== excludedId) : catalogBanners;
-}

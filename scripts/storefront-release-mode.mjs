@@ -18,6 +18,8 @@ const presentation = new Set([
   "shellComponent",
   "head",
 ]);
+// Проверка query не загружает данные; её код остаётся в отслеживаемой сигнатуре маршрута.
+const staticOptions = new Set([...presentation, "validateSearch"]);
 const print = ts.createPrinter({ removeComments: true });
 const apacheTemplate = "deploy/production.htaccess";
 const robotsTemplate = "deploy/robots.production.txt";
@@ -41,6 +43,99 @@ function reviewedSeoRouting(parent, target) {
   const newRedirects = git("show", target + ":" + redirectTemplate);
   return !oldRedirects.includes(multifocalRedirect)
     && newRedirects.replace(multifocalRedirect + "\n", "") === oldRedirects;
+}
+
+// Маршрутизация выпуска UX-аудита: страница 404, город в ссылке на каталог и
+// фильтры, которые открывают оболочку вместо чужого статического снимка.
+// Те же строки вносит deploy/merge-routing.php; совпадение проверяет тест.
+const uxRoutingEdits = [
+  {
+    after: String.raw`RewriteRule ^o100_frontend_ - [R=404,END]`,
+    insert: [String.raw`RewriteRule ^404(?:\.html|\.php)?/?$ - [R=404,END]`],
+  },
+  {
+    before: "# Фильтры загружают своё состояние без гидратации чужого статического снимка.",
+    insert: [
+      "# Ссылка из регионального раздела устанавливает его город при первом открытии каталога.",
+      String.raw`RewriteCond %{QUERY_STRING} (^|&)city=nvk(&|$)`,
+      String.raw`RewriteRule ^katalog/?$ /o100_frontend_current/_shell.html [END]`,
+      "",
+    ],
+  },
+  {
+    replace: String.raw`RewriteCond %{QUERY_STRING} (^|&)(page|sort|priceMin|priceMax|priceFrom|priceTo|expand|gender|brand|shape|material|color|size|discount|templeLength|bridgeWidth|rimWidth|construction|availability)= [NC]`,
+    insert: [String.raw`RewriteCond %{QUERY_STRING} (^|&)(page|sort|priceMin|priceMax|priceFrom|priceTo|expand|gender|brand|shape|material|color|size|discount|templeLength|bridgeWidth|rimWidth|construction|availability|design|wearMode|wearingMode|sphere|cylinder|axis|addition|bc)= [NC]`],
+  },
+  {
+    replace: String.raw`RewriteRule ^catalog_s/opravy(?:/(zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo))?/?$ /o100_frontend_current/_shell.html [END]`,
+    insert: [String.raw`RewriteRule ^(?:catalog_[sn]/(?:opravy|solntsezashchitnye_ochki|soputstvuyushchie_tovary)|catalog_s/opravy/(?:zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo)|(?:catalog_s/kontaktnye_linzy_|catalog_n/kontaktnye_linzy)(?:/(?:prozrachnye|toricheskie|tsvetnye|multifokalnye|dlya_kontrolya_miopii))?)/?$ /o100_frontend_current/_shell.html [END]`],
+  },
+  {
+    after: String.raw`RewriteRule ^catalog_(s|n)/(opravy|solntsezashchitnye_ochki|kontaktnye_linzy_)/?$ /o100_frontend_current/_shell.html [END]`,
+    insert: [
+      "",
+      String.raw`RewriteCond %{QUERY_STRING} (^|&)(lensType|design|purpose|brand)= [NC]`,
+      String.raw`RewriteRule ^catalog_s/linzy_dlya_ochkov/?$ /o100_frontend_current/_shell.html [END]`,
+    ],
+  },
+];
+
+// Каждая привязка должна встретиться ровно один раз, а новых строк ещё не должно быть.
+export function applyUxRouting(text) {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const lines = text.split(eol);
+  for (const { after, before, replace, insert } of uxRoutingEdits) {
+    const anchor = after ?? before ?? replace;
+    const at = lines.indexOf(anchor);
+    if (at < 0 || lines.indexOf(anchor, at + 1) >= 0) return;
+    if (insert.some((line) => line && lines.includes(line))) return;
+    if (replace) lines.splice(at, 1, ...insert);
+    else lines.splice(after ? at + 1 : at, 0, ...insert);
+  }
+  return lines.join(eol);
+}
+
+function reviewedUxRouting(parent, target) {
+  const lf = (ref) => git("show", ref + ":" + apacheTemplate).replaceAll("\r\n", "\n");
+  return applyUxRouting(lf(parent)) === lf(target);
+}
+
+// Выпуск UX-аудита поверх d729018. Офлайн-сборка не выполняет загрузчики: каждая
+// страница собирается из опубликованных данных и сверяется с ними. Здесь закреплены
+// просмотренные версии файлов, которые читают загрузчики: формат опубликованных данных
+// они не меняют. Любая другая версия такого файла снова требует полного снимка.
+export const uxAuditReview = {
+  parent: "d7290188c3b1786f35c409ca65668744a9173ce0",
+  files: new Map([
+    // Адрес общего каталога и необязательная картинка категории.
+    ["src/data/categories.ts", "17a70a1606538910d5725402ce3520506bc5415b"],
+    // Отбор товаров главной и запрос аксессуаров: прежние поля ответа сохранены.
+    ["src/lib/api/bitrix.ts", "600dddd05f628812e2fb6860cee72885ca0e2278"],
+    // Значения по умолчанию для необязательных полей линейки линз.
+    ["src/lib/api/lens-recommend.ts", "c4175f2bb7cdd5e1356f4b81aa4b71869d857788"],
+    // Число в параметре скидки и запасной ответ раздела при сбое фильтра в браузере.
+    ["src/lib/catalog-route.ts", "c7f7bc8efa090233b06cfe8e85800f8336d73d33"],
+    // Разметка «хлебных крошек» раздела прогрессивных линз.
+    ["src/lib/progressive-lenses.ts", "43ac267f5aee681406b512b4f0ac47e1f8a7c435"],
+    // Восстановление сохранённого региона в браузере.
+    ["src/lib/store/city.ts", "892d172537e3588c7a477991da37241cb669a301"],
+  ]),
+};
+
+function reviewedFiles(review, parent, target) {
+  if (review.parent !== parent) return new Set();
+  return new Set(
+    [...review.files]
+      .filter(([file, blob]) => git("ls-tree", target, "--", file).trim() === `100644 blob ${blob}\t${file}`)
+      .map(([file]) => file),
+  );
+}
+
+// Маршрут /blog/guide/ может лежать в src/routes/blog/guide.tsx или в blog.guide.index.tsx.
+function routeFiles(route) {
+  const nested = `src/routes${route.slice(0, -1)}`;
+  const flat = "src/routes/" + route.slice(1, -1).replaceAll("/", ".");
+  return [...new Set([`${nested}.tsx`, `${nested}/index.tsx`, `${flat}.tsx`, `${flat}.index.tsx`])];
 }
 
 // Разовая замена данных загрузчика только для опубликованной страницы.
@@ -178,7 +273,7 @@ function routeInputs(file) {
             (property) =>
               ts.isPropertyAssignment(property) &&
               ts.isIdentifier(property.name) &&
-              presentation.has(property.name.text),
+              staticOptions.has(property.name.text),
           ) &&
           call.arguments[0].properties.some(
             (property) => property.name?.getText(file) === "component",
@@ -311,7 +406,7 @@ function searchDirectoryCode(ref, file) {
   return [source.slice(0, entries.getStart(parsed)), dynamicEntries, source.slice(entries.end)];
 }
 
-export function releaseMode(parent, target = "HEAD") {
+export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
   if (!/^[a-f0-9]{40}$/.test(parent)) throw Error("Published frontend SHA required");
   const paths = git("diff", "--no-renames", "--name-only", "-z", parent, target)
     .split("\0")
@@ -335,6 +430,8 @@ export function releaseMode(parent, target = "HEAD") {
     && JSON.parse(git("show", target + ":" + progressiveDataFile)).parent === parent;
   const seoRouting = paths.includes(apacheTemplate) && paths.includes(redirectTemplate)
     && reviewedSeoRouting(parent, target);
+  const uxRouting = !seoRouting && paths.includes(apacheTemplate) && reviewedUxRouting(parent, target);
+  const reviewed = reviewedFiles(review, parent, target);
   let before, after, routingRedirects = seoRouting ? [multifocalRedirect] : undefined;
   const additions = new Map();
   if (paths.includes(registry)) {
@@ -342,12 +439,13 @@ export function releaseMode(parent, target = "HEAD") {
     after = contract(target);
     const added = after.standalone.filter((route) => !before.standalone.includes(route));
     for (const route of added) {
-      const base = `src/routes${route.slice(0, -1)}`;
-      const file = [`${base}.tsx`, `${base}/index.tsx`].find(
+      const file = routeFiles(route).find(
         (candidate) => !before.routes.has(candidate) && after.staticRoutes.get(candidate) === route,
       );
       const parentPath = route.slice(0, route.lastIndexOf("/", route.length - 2) + 1);
-      if (file && (parentPath === "/" || after.standalone.includes(parentPath)))
+      // Наличие опубликованной страницы родителя сверяют сборка и verify-code-only.php.
+      if (file && (parentPath === "/" || after.standalone.includes(parentPath)
+        || routeFiles(parentPath).some((candidate) => before.routes.has(candidate))))
         additions.set(file, route);
     }
     if (
@@ -359,6 +457,10 @@ export function releaseMode(parent, target = "HEAD") {
   }
   for (const file of paths) {
     if (seoRouting && (file === apacheTemplate || file === redirectTemplate)) continue;
+    if (uxRouting && file === apacheTemplate) continue;
+    if (reviewed.has(file)) continue;
+    // Стили страниц и скрипт beta-сборки не участвуют в данных и составе маршрутов.
+    if (/^src\/content\/[^/]+\.css$/.test(file) || file === "scripts/generate-beta-index.mjs") continue;
     if (progressiveCatalog && (file === progressiveDataFile || progressiveSource.has(file))) continue;
     if (stellestRockIndexing && [robotsTemplate, "scripts/stellest-published-catalog.mjs"].includes(file)) continue;
     if (stellestCatalog && [
@@ -424,8 +526,7 @@ export function releaseMode(parent, target = "HEAD") {
     // Параметры сборки, инвентарь, SEO и серверные маршруты проверяются полным путём.
     if (
       /^src\/(?:components\/|hooks\/|lib\/|routes\/|styles\.css$)/.test(file) ||
-      file === "src/data/promotions.ts" ||
-      file === "src/data/catalog-seo.ts" ||
+      /^src\/data\/[^/]+\.ts$/.test(file) ||
       file === "src/content/stellest-katalog-s-linzami.html"
     ) {
       before ??= contract(parent);
@@ -445,6 +546,7 @@ export function releaseMode(parent, target = "HEAD") {
     standalonePaths: [...additions.values()],
     ...(routingRedirects ? { routingRedirects } : {}),
     ...(seoRouting ? { seoRouting: true } : {}),
+    ...(uxRouting ? { uxRouting: true } : {}),
     ...(stellestCatalog ? { stellestCatalog: true } : {}),
     ...(stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(progressiveCatalog ? { progressiveCatalog: true } : {}),

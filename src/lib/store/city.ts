@@ -26,9 +26,12 @@ interface CityStore {
 export function mergeSavedRegion<T extends Pick<CityStore, "city" | "region">>(persisted: unknown, current: T): T {
   const saved = persisted as Partial<Pick<CityStore, "city" | "region">> | undefined;
   if (!saved) return current;
-  const city: CityCode = saved.city === "nvk" ? "nvk" : "spb";
   const region: RegionCode =
-    saved.region === "all" || saved.region === "nvk" || saved.region === "spb" ? saved.region : city;
+    saved.region === "all" || saved.region === "nvk" || saved.region === "spb"
+      ? saved.region
+      : saved.city === "nvk" || saved.city === "spb"
+        ? saved.city
+        : current.region;
   return { ...current, city: region === "nvk" ? "nvk" : "spb", region };
 }
 

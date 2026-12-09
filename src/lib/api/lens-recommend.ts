@@ -347,10 +347,23 @@ export interface LensLineCard {
   variantLabels: string[];
   designs: string[];
   availability: "warehouse" | "order";
-  offerCount: number;
+  offerCount?: number;
   filterData: LensLineFilterData;
   filterVariants?: LensLineFilterVariant[];
   offers?: LensRecommendCard[];
+}
+
+type LensLineResponse = Omit<LensLineCard, "variantLabels" | "fromPriceBeforeDiscountRub" | "fromDiscountPercent"> &
+  Partial<Pick<LensLineCard, "variantLabels" | "fromPriceBeforeDiscountRub" | "fromDiscountPercent">>;
+
+function normalizeLensLine(card: LensLineResponse): LensLineCard {
+  return {
+    ...card,
+    variantLabels: card.variantLabels ?? [],
+    fromPriceBeforeDiscountRub: card.fromPriceBeforeDiscountRub ?? null,
+    fromDiscountPercent: card.fromDiscountPercent ?? null,
+    offerCount: card.offerCount ?? card.offers?.length,
+  };
 }
 
 function productionAssetUrl(value: string, apiOrigin: string): string {
@@ -382,8 +395,8 @@ export async function fetchLensLines(
 ): Promise<LensLineCard[]> {
   const res = await apiFetch(getStoreApiUrl(`lens_lines.php?city=${city}`), { signal });
   if (!res.ok) throw new Error(`lens_lines ${res.status}`);
-  const body = (await res.json()) as { cards: LensLineCard[] };
-  return body.cards;
+  const body = (await res.json()) as { cards: LensLineResponse[] };
+  return body.cards.map(normalizeLensLine);
 }
 
 export async function fetchLensLine(id: string, signal?: AbortSignal): Promise<LensLineCard> {
@@ -392,7 +405,7 @@ export async function fetchLensLine(id: string, signal?: AbortSignal): Promise<L
     signal,
   });
   if (!res.ok) throw new Error(`lens_lines ${res.status}`);
-  return (await res.json()) as LensLineCard;
+  return normalizeLensLine((await res.json()) as LensLineResponse);
 }
 
 export async function fetchLensSearch(

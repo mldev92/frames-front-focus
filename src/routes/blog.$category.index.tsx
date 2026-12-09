@@ -25,7 +25,7 @@ function CategoryPage() {
   const articles = getArticlesByCategory(category.slug);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 lg:px-8 py-12">
+    <div className="storefront-container py-12">
       <nav className="text-xs text-muted-foreground mb-4 flex items-center gap-1">
         <Link to="/" className="hover:text-foreground">Главная</Link>
         <ChevronRight className="h-3 w-3" />

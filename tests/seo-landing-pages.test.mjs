@@ -181,3 +181,16 @@ test("owner-approved informational topics were not reduced to the initial short 
   assert.ok(colored.includes("Кому подходят цветные линзы с коррекцией"));
   assert.ok(catalog.includes("Дизайны центр-близь, центр-даль и EDOF"));
 });
+
+test("progressive lenses category emits breadcrumb markup and no FAQ markup", async () => {
+  const [helper, slug, splat] = await Promise.all([
+    read("../src/lib/progressive-lenses.ts"),
+    read("../src/routes/catalog_s.$category.$slug.tsx"),
+    read("../src/routes/catalog_s.$.tsx"),
+  ]);
+  assert.match(helper, /export function progressiveSchemas/);
+  assert.match(helper, /breadcrumbSchema\(\[/);
+  assert.match(slug, /progressiveSchemas\(loaderData\.sectionPath\)/);
+  assert.match(splat, /progressiveSchemas\(loaderData\.sectionPath\)/);
+  for (const source of [helper, slug, splat]) assert.ok(!source.includes("faqSchema"));
+});

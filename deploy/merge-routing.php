@@ -7,6 +7,51 @@ $text = file_get_contents($baseline);
 if ($argc === 6) {
     $manifest = json_decode(file_get_contents($argv[5]), true, 512, JSON_THROW_ON_ERROR);
     $rules = $manifest['codeOnly']['routingRedirects'] ?? [];
+    if (($manifest['codeOnly']['uxRouting'] ?? false) === true) {
+        // Выпуск UX-аудита: те же правки, что в scripts/storefront-release-mode.mjs (applyUxRouting).
+        if ($rules !== [] || ($manifest['codeOnly']['seoRouting'] ?? false) === true) {
+            throw new RuntimeException('UX routing cannot be combined with other routing updates');
+        }
+        $filters = 'page|sort|priceMin|priceMax|priceFrom|priceTo|expand|gender|brand|shape|material|color|size|discount|templeLength|bridgeWidth|rimWidth|construction|availability';
+        $frames = 'zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo';
+        $shell = ' /o100_frontend_current/_shell.html [END]';
+        $edits = [
+            ['after', 'RewriteRule ^o100_frontend_ - [R=404,END]', ['RewriteRule ^404(?:\.html|\.php)?/?$ - [R=404,END]']],
+            ['before', '# Фильтры загружают своё состояние без гидратации чужого статического снимка.', [
+                '# Ссылка из регионального раздела устанавливает его город при первом открытии каталога.',
+                'RewriteCond %{QUERY_STRING} (^|&)city=nvk(&|$)',
+                'RewriteRule ^katalog/?$'.$shell,
+                '',
+            ]],
+            ['replace', 'RewriteCond %{QUERY_STRING} (^|&)('.$filters.')= [NC]', [
+                'RewriteCond %{QUERY_STRING} (^|&)('.$filters.'|design|wearMode|wearingMode|sphere|cylinder|axis|addition|bc)= [NC]',
+            ]],
+            ['replace', 'RewriteRule ^catalog_s/opravy(?:/('.$frames.'))?/?$'.$shell, [
+                'RewriteRule ^(?:catalog_[sn]/(?:opravy|solntsezashchitnye_ochki|soputstvuyushchie_tovary)|catalog_s/opravy/(?:'.$frames.')|(?:catalog_s/kontaktnye_linzy_|catalog_n/kontaktnye_linzy)(?:/(?:prozrachnye|toricheskie|tsvetnye|multifokalnye|dlya_kontrolya_miopii))?)/?$'.$shell,
+            ]],
+            ['after', 'RewriteRule ^catalog_(s|n)/(opravy|solntsezashchitnye_ochki|kontaktnye_linzy_)/?$'.$shell, [
+                '',
+                'RewriteCond %{QUERY_STRING} (^|&)(lensType|design|purpose|brand)= [NC]',
+                'RewriteRule ^catalog_s/linzy_dlya_ochkov/?$'.$shell,
+            ]],
+        ];
+        $template = explode("\n", str_replace("\r\n", "\n", file_get_contents($templateDir.'/production.htaccess')));
+        $eol = str_contains($text, "\r\n") ? "\r\n" : "\n";
+        $lines = explode($eol, $text);
+        foreach ($edits as [$mode, $anchor, $insert]) {
+            $found = array_keys($lines, $anchor, true);
+            if (count($found) !== 1) throw new RuntimeException('UX routing baseline changed');
+            foreach ($insert as $line) {
+                // Новая строка обязана быть в шаблоне выпуска и отсутствовать в действующем файле.
+                if ($line !== '' && (in_array($line, $lines, true) || count(array_keys($template, $line, true)) !== 1)) {
+                    throw new RuntimeException('Invalid UX routing update');
+                }
+            }
+            array_splice($lines, $found[0] + ($mode === 'after' ? 1 : 0), $mode === 'replace' ? 1 : 0, $insert);
+        }
+        if (file_put_contents($output, implode($eol, $lines)) === false) throw new RuntimeException('Cannot write UX routing');
+        exit;
+    }
     if (!is_array($rules) || !array_is_list($rules) || !$rules) throw new RuntimeException('Exact redirect list required');
     $multifocal = 'RedirectMatch 301 ^/catalog_n/multifokalnye/?$ https://optika100.com/catalog_n/kontaktnye_linzy/multifokalnye/';
     if (($manifest['codeOnly']['seoRouting'] ?? false) === true) {

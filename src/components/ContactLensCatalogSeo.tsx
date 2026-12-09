@@ -26,7 +26,7 @@ export function ContactLensCatalogIntro({
         <span>{data.total.toLocaleString("ru-RU")} позиций в каталоге</span>
         {price && <span>{price}</span>}
       </div>
-      <p className="text-base leading-7 text-foreground/80">
+      <p className="text-base leading-7 text-foreground">
         {variant === "root"
           ? "Сравните однодневные, двухнедельные и месячные контактные линзы, а также торические, мультифокальные, цветные модели и линзы для контроля миопии. В карточках указаны доступные оптические параметры; для первичного подбора и оценки посадки можно записаться в салон на Кирочной, 17."
           : "Сравните оттеночные и непрозрачные цветные линзы, модели с диоптриями и варианты плановой замены. Итоговый цвет зависит от рисунка линзы и собственной радужки; перед первой покупкой специалист в салоне на Кирочной, 17 проверит параметры и посадку."}
@@ -61,7 +61,7 @@ export function ContactLensCatalogGuide({ total }: { total: number }) {
 
   return (
     <section
-      className="mx-auto max-w-7xl space-y-10 px-6 pb-4 pt-12 text-[15px] leading-7 text-foreground/85"
+      className="storefront-container space-y-10 pb-4 pt-12 text-[15px] leading-7 text-foreground"
       aria-label="О контактных линзах и подборе"
     >
       <div className="grid gap-7 lg:grid-cols-[1.35fr_0.65fr] lg:items-center">
@@ -116,11 +116,26 @@ export function ContactLensCatalogGuide({ total }: { total: number }) {
   );
 }
 
+export function ContactLensCare() {
+  return (
+    <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <h3 className="text-lg font-semibold">Однодневные</h3>
+        <p className="mt-2">Новую пару надевают утром и выбрасывают вечером. Раствор и контейнер не нужны; такой режим удобен при редком ношении, поездках и повышенных требованиях к гигиене.</p>
+      </div>
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <h3 className="text-lg font-semibold">Двухнедельные и месячные</h3>
+        <p className="mt-2">После снятия линзы очищают и промывают рекомендованным раствором, затем хранят в свежем растворе. Нельзя доливать новый раствор к использованному; контейнер меняют по инструкции, не реже рекомендованного срока.</p>
+      </div>
+    </div>
+  );
+}
+
 export function ContactLensCatalogFooter() {
   const contact = useStorefrontContact("spb");
   return (
-    <section className="mx-auto max-w-7xl px-6 pb-16 pt-12" aria-label="Как выбрать и носить контактные линзы">
-      <article className="max-w-5xl space-y-8 text-[15px] leading-7 text-foreground/85 [&_a]:text-brand [&_a]:underline-offset-4 [&_a:hover]:underline [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:leading-tight [&_h3]:text-lg [&_h3]:font-semibold">
+    <section className="storefront-container pb-16 pt-12" aria-label="Как выбрать и носить контактные линзы">
+      <article className="max-w-5xl space-y-8 text-[15px] leading-7 text-foreground [&_a]:text-brand [&_a]:underline-offset-4 [&_a:hover]:underline [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:leading-tight [&_h3]:text-lg [&_h3]:font-semibold">
         <section>
           <h2>Как подобрать линзы правильно</h2>
           <p className="mt-4">
@@ -132,16 +147,7 @@ export function ContactLensCatalogFooter() {
 
         <section>
           <h2>Однодневные и линзы плановой замены</h2>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <h3>Однодневные</h3>
-              <p className="mt-2">Новую пару надевают утром и выбрасывают вечером. Раствор и контейнер не нужны; такой режим удобен при редком ношении, поездках и повышенных требованиях к гигиене.</p>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <h3>Двухнедельные и месячные</h3>
-              <p className="mt-2">После снятия линзы очищают и промывают рекомендованным раствором, затем хранят в свежем растворе. Нельзя доливать новый раствор к использованному; контейнер меняют по инструкции, не реже рекомендованного срока.</p>
-            </div>
-          </div>
+          <ContactLensCare />
         </section>
 
         <aside className="rounded-2xl border border-red-200 bg-red-50/60 p-6 text-red-950">

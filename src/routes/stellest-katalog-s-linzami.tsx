@@ -19,9 +19,9 @@ import stellestCss from "@/content/stellest-katalog-s-linzami.css?raw";
 import stellestHtml from "@/content/stellest-katalog-s-linzami.html?raw";
 
 const [stellestIntro, stellestDetails] = stellestHtml.split("<!-- STELLEST_CATALOG -->");
-// Стабильные объекты сохраняют узлы с обработчиками, наблюдателями и порталом при повторном рендере.
-const stellestIntroHtml = { __html: stellestIntro };
-const stellestDetailsHtml = { __html: stellestDetails };
+// Постоянные объекты: иначе React 19 при перерисовке заменит разметку и отвяжет обработчики.
+const STELLEST_INTRO_HTML = { __html: stellestIntro };
+const STELLEST_DETAILS_HTML = { __html: stellestDetails };
 const myopiaContactSkus = new Set(contactMyopiaModels.map((model) => model.catalogSlug));
 const prevenciaOffers = [
   { line: "AS Stellest Airwear", slug: "as_stellest_crizal_prevencia" },
@@ -276,7 +276,7 @@ function StellestCatalogPage() {
     <>
       <style>{stellestCss}</style>
       <div ref={rootRef} className="stellest-page">
-        <div className="contents" dangerouslySetInnerHTML={stellestIntroHtml} />
+        <div className="contents" dangerouslySetInnerHTML={STELLEST_INTRO_HTML} />
         <section ref={offersRef} className="section section-cream scroll-mt-28" id="stellest-offers">
           <div className="container">
             <div className="section-head">
@@ -291,7 +291,7 @@ function StellestCatalogPage() {
             />
           </div>
         </section>
-        <div className="contents" dangerouslySetInnerHTML={stellestDetailsHtml} />
+        <div className="contents" dangerouslySetInnerHTML={STELLEST_DETAILS_HTML} />
       </div>
       {liveLensTarget && myopiaContactLenses.length > 0 && createPortal(
         <StellestContactLenses products={myopiaContactLenses} />,

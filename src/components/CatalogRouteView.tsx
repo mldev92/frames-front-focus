@@ -69,7 +69,7 @@ function CatalogMessage({
 }) {
   return (
     <div className="w-full py-24 text-center">
-      <div className="font-serif text-2xl text-foreground/70 mb-3">{title}</div>
+      <div className="font-serif text-2xl text-foreground mb-3">{title}</div>
       <p className="text-sm text-muted-foreground mb-6">{text}</p>
       <button
         onClick={onRetry}
@@ -130,10 +130,10 @@ export function CatalogRouteView({
     <>
       <CatalogBreadcrumbs city={city} items={crumbs} />
       <CatalogCategoryNav city={city} category={category} />
-      {city === "spb" && <NovokuznetskCatalogLink section={normalizedSectionPath} />}
       {isContactLensRoot && <ContactLensSubcategoryNav />}
     </>
   );
+  const regionLink = city === "spb" && <NovokuznetskCatalogLink section={normalizedSectionPath} />;
 
   if (isLensRoot || isProgressive) {
     const appliedFilters = searchToFilters(search);
@@ -144,9 +144,10 @@ export function CatalogRouteView({
       isLensRoot && city === "spb" ? (subtitle?.indexOf(progressiveWord) ?? -1) : -1;
     return (
       <>
-        <div className="w-full py-10" style={{ paddingLeft: "24px", paddingRight: "24px" }}>
+        <div className="storefront-container py-10">
           {navigation}
           {isProgressive && <CatalogAdminActions sectionPath={normalizedSectionPath} city={city} />}
+          {regionLink}
           <div className="mb-8">
             <h1 className="font-serif text-4xl lg:text-5xl">{sectionTitle}</h1>
             {isProgressive ? (
@@ -218,7 +219,7 @@ export function CatalogRouteView({
   }
 
   const supportsFacetFiltering = Object.keys(result.data.facets ?? {}).length > 0;
-  const landingData = result.landingData ?? result.data;
+  const landingData = result.landingData;
 
   return (
     <>
@@ -248,7 +249,12 @@ export function CatalogRouteView({
             />
           ) : undefined
         }
-        headerBeforeTitle={navigation}
+        headerBeforeTitle={
+          <>
+            {navigation}
+            {regionLink}
+          </>
+        }
         catalogId={
           isContactLensRoot || isColoredContactLens || landing ? "catalog-products" : undefined
         }

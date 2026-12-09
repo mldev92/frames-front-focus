@@ -2,7 +2,7 @@
    ОПТИКА 100% — Контроль миопии / Stellest page
    Tokens lifted 1:1 from src/styles.css (the live design system):
    Inter + Fraunces + JetBrains Mono, cream editorial palette,
-   signature brand red #c94040, 16/20px radii, pill buttons.
+   signature brand red #c63d3d, 16/20px radii, pill buttons.
    ═══════════════════════════════════════════════════════════ */
 
 .stellest-page {
@@ -12,10 +12,10 @@
   --cream:      oklch(0.965 0.015 85);
   --card:       oklch(1 0 0);
   --ink:        oklch(0.18 0.01 250);
-  --muted-foreground: oklch(0.5 0.015 250);
+  --muted-foreground: oklch(0.18 0.01 250);
   --border:     oklch(0.9 0.008 80);
 
-  --brand:      #c94040;
+  --brand:      #c63d3d;
   --brand-50:   oklch(0.97 0.018 28);
   --brand-100:  oklch(0.94 0.038 28);
   --brand-200:  oklch(0.88 0.075 28);
@@ -35,7 +35,7 @@
   --duration-snap:  200ms;
   --duration-flow:  360ms;
 
-  --container: 1280px;
+  --container: 1440px;
 }
 
 .stellest-page *, .stellest-page *::before, .stellest-page *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -53,7 +53,7 @@
 .stellest-page :where(img) { display: block; max-width: 100%; }
 .stellest-page :where(em) { font-style: italic; }
 
-.container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
+.container { max-width: var(--container); margin: 0 auto; padding: 0 16px; }
 @media (min-width: 1024px) { .container { padding: 0 32px; } }
 
 .eyebrow {
@@ -181,7 +181,7 @@
    ═══════════════════════════════════════════════════════════ */
 .hero { background: var(--cream); overflow: hidden; }
 .hero-grid {
-  max-width: var(--container); margin: 0 auto; padding: 0 24px;
+  max-width: var(--container); margin: 0 auto; padding: 0 16px;
   display: grid; grid-template-columns: 1fr; align-items: center; gap: 40px;
 }
 @media (min-width: 1024px) {
@@ -250,12 +250,12 @@
 }
 .center-band .eyebrow { color: oklch(0.78 0.1 30); }
 .center-band h2 { color: #fff; font-size: clamp(26px, 3.2vw, 40px); font-weight: 600; margin: 14px 0 18px; line-height: 1.08; }
-.center-band p { color: rgba(255,255,255,0.72); font-size: 16px; line-height: 1.65; max-width: 520px; }
+.center-band p { color: #fff; font-size: 16px; line-height: 1.65; max-width: 520px; }
 .center-band .essilor-mark {
   display: inline-flex; align-items: baseline; gap: 8px; margin-top: 26px;
   font-family: var(--font-serif); font-size: 22px; font-weight: 500; color: #fff;
 }
-.center-band .essilor-mark span { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.5); letter-spacing: 0.06em; text-transform: uppercase; }
+.center-band .essilor-mark span { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: #fff; letter-spacing: 0.06em; text-transform: uppercase; }
 .cert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; position: relative; z-index: 2; }
 .cert-card {
   background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
@@ -269,9 +269,9 @@
   border: 1px dashed rgba(255,255,255,0.22);
   display: grid; place-items: center; text-align: center; padding: 10px;
 }
-.cert-thumb span { font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,0.55); line-height: 1.4; letter-spacing: 0.03em; }
+.cert-thumb span { font-family: var(--font-mono); font-size: 10px; color: #fff; line-height: 1.4; letter-spacing: 0.03em; }
 .cert-card .cert-name { font-size: 13px; font-weight: 600; color: #fff; line-height: 1.3; }
-.cert-card .cert-issuer { font-size: 11.5px; color: rgba(255,255,255,0.5); margin-top: -6px; }
+.cert-card .cert-issuer { font-size: 11.5px; color: #fff; margin-top: -6px; }
 
 /* Single real certificate → carousel */
 .cert-carousel { position: relative; z-index: 2; }
@@ -287,11 +287,11 @@
   aspect-ratio: 1.42 / 1; display: grid; place-items: center;
   background: rgba(255,255,255,0.08); border: 2px dashed rgba(255,255,255,0.2);
 }
-.cert-placeholder span { font-size: 15px; color: rgba(255,255,255,0.35); font-weight: 500; }
+.cert-placeholder span { font-size: 15px; color: #fff; font-weight: 500; }
 .cert-controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
 .cert-arrow {
   width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
-  background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7); cursor: pointer;
+  background: rgba(255,255,255,0.06); color: #fff; cursor: pointer;
   display: grid; place-items: center; transition: all 0.2s;
 }
 .cert-arrow:hover { background: rgba(255,255,255,0.12); color: #fff; }
@@ -309,7 +309,7 @@
   display: grid; place-items: center;
 }
 .cert-caption .cert-verify svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.cert-caption .cert-txt { font-size: 12.5px; color: rgba(255,255,255,0.75); line-height: 1.4; }
+.cert-caption .cert-txt { font-size: 12.5px; color: #fff; line-height: 1.4; }
 .cert-caption .cert-txt strong { color: #fff; font-weight: 600; }
 
 /* ═══════════════════════════════════════════════════════════
@@ -333,7 +333,7 @@
   width: 100%; height: 100%; display: grid; place-items: center; padding: 16px;
   background-image: repeating-linear-gradient(135deg, oklch(0.96 0.006 80) 0 8px, oklch(0.985 0.004 80) 8px 16px);
 }
-.prod-photo .ph span { font-family: var(--font-mono); font-size: 10.5px; color: oklch(0.5 0.01 80); background: rgba(255,255,255,0.85); padding: 4px 9px; border-radius: 4px; letter-spacing: 0.03em; text-align: center; }
+.prod-photo .ph span { font-family: var(--font-mono); font-size: 10.5px; color: var(--foreground); background: rgba(255,255,255,0.85); padding: 4px 9px; border-radius: 4px; letter-spacing: 0.03em; text-align: center; }
 .prod-pill {
   position: absolute; top: 12px; left: 12px; z-index: 2;
   background: var(--brand); color: #fff; font-size: 10.5px; font-weight: 700;
@@ -415,7 +415,7 @@
 .glance-item:last-child { border-bottom: none; }
 .glance-num {
   flex-shrink: 0; font-family: var(--font-serif); font-size: 17px; font-weight: 600;
-  color: var(--brand); width: 38px; height: 38px; border-radius: 50%;
+  color: var(--brand-600); width: 38px; height: 38px; border-radius: 50%;
   background: color-mix(in oklab, var(--brand) 10%, transparent);
   display: grid; place-items: center;
 }
@@ -500,7 +500,7 @@
 }
 .qr-low { background: color-mix(in oklab, var(--success) 14%, transparent); color: var(--success); }
 .qr-mid { background: color-mix(in oklab, oklch(0.7 0.16 80) 14%, transparent); color: oklch(0.55 0.16 70); }
-.qr-high { background: color-mix(in oklab, var(--brand) 14%, transparent); color: var(--brand); }
+.qr-high { background: color-mix(in oklab, var(--brand) 14%, transparent); color: var(--brand-600); }
 .quiz-result h3 { font-size: clamp(24px, 3vw, 34px); font-weight: 600; line-height: 1.12; margin-bottom: 18px; }
 .quiz-result p { font-size: 16px; color: var(--muted-foreground); line-height: 1.6; max-width: 520px; margin: 0 auto 28px; }
 .quiz-result .qr-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -558,19 +558,19 @@
 @media (min-width: 900px) { .halt-grid { grid-template-columns: 0.95fr 1.05fr; gap: 56px; } }
 .halt-band .eyebrow { color: oklch(0.78 0.1 30); }
 .halt-band h2 { color: #fff; font-size: clamp(26px, 3.2vw, 40px); font-weight: 600; margin: 14px 0 16px; }
-.halt-band > .halt-grid > div > p { color: rgba(255,255,255,0.72); font-size: 16px; line-height: 1.65; }
+.halt-band > .halt-grid > div > p { color: #fff; font-size: 16px; line-height: 1.65; }
 .halt-bigstat { display: flex; align-items: baseline; gap: 14px; margin: 28px 0 6px; }
 .halt-bigstat .num { font-family: var(--font-serif); font-size: clamp(56px, 8vw, 86px); font-weight: 600; color: var(--brand); line-height: 0.9; }
 .halt-bigstat .num em { font-style: normal; font-size: 0.5em; }
-.halt-bigstat .lbl { font-size: 14px; color: rgba(255,255,255,0.75); line-height: 1.4; max-width: 220px; margin-left: 4px; align-self: center; }
-.halt-note { font-size: 11.5px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+.halt-bigstat .lbl { font-size: 14px; color: #fff; line-height: 1.4; max-width: 220px; margin-left: 4px; align-self: center; }
+.halt-note { font-size: 11.5px; color: #fff; margin-top: 4px; }
 .halt-features { display: flex; flex-direction: column; gap: 2px; }
 .halt-feature { display: flex; gap: 16px; padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
 .halt-feature:last-child { border-bottom: none; }
 .halt-feature .hf-ic { flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,0.07); display: grid; place-items: center; color: oklch(0.8 0.1 30); }
 .halt-feature .hf-ic svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .halt-feature h4 { font-family: var(--font-sans); font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
-.halt-feature p { font-size: 13.5px; color: rgba(255,255,255,0.6); line-height: 1.5; }
+.halt-feature p { font-size: 13.5px; color: #fff; line-height: 1.5; }
 
 /* microlens motif */
 .lens-motif { display: grid; place-items: center; }
