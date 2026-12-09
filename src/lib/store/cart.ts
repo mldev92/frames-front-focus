@@ -1,5 +1,5 @@
 import { mergeLegacy, consumeAttemptOnce } from "@/lib/cart-migration";
-import { mergePersistedCart } from "@/lib/cart-persistence";
+import { mergePersistedCart, persistedCartState } from "@/lib/cart-persistence";
 import { mergeRepeatedOrder } from "@/lib/order-repeat";
 import { cartTotals } from "@/lib/cart-totals";
 import { applyCartPrices, type CartPriceUpdate } from "@/lib/cart-prices";
@@ -312,7 +312,7 @@ export const useCart = create<CartState>()(
         ...mergePersistedCart(persisted, current),
         legacySyncStatus: current.legacySyncStatus,
       }),
-      partialize: ({ legacySyncStatus: _legacySyncStatus, accessorySource: _accessorySource, ...state }) => state,
+      partialize: persistedCartState,
       migrate: (persisted, version) => {
         const state = persisted as Partial<CartState>;
         return {
