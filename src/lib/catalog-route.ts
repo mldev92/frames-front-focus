@@ -162,7 +162,26 @@ export function normalizeCatalogSearch(search: CatalogSearchWithLegacyPrice): Ca
  * В ключ входят только параметры каталога, в том же виде, что после validateSearch.
  */
 export function catalogLoaderDeps(search: Record<string, unknown>): CatalogSearch {
+  if (prerenderedProductPath !== undefined && window.location.pathname === prerenderedProductPath) return {};
   return normalizeCatalogSearch(catalogSearchSchema.parse(search));
+}
+
+let prerenderedProductPath: string | undefined;
+
+/**
+ * Запоминает адрес товара, пришедшего готовой разметкой; вызывается в браузере до гидратации.
+ * Маршрут товара общий с подразделами каталога, поэтому ?color= попадал в ключ загрузчика,
+ * хотя загрузчик товара параметры адреса не читает. Если сервер собрал товар с пустым ключом,
+ * ключ остаётся пустым, пока открыт этот товар. Сервер разработки собирает страницу для
+ * полного адреса: там ключ уже содержит параметры и совпадает без этого.
+ */
+export function rememberPrerenderedProduct(): void {
+  if (typeof window === "undefined") return;
+  type Served = { i?: string; l?: { kind?: string } };
+  const served = (window as { $_TSR?: { router?: { matches?: Served[] } } }).$_TSR?.router?.matches?.at(-1);
+  if (served?.l?.kind === "product" && served.i?.endsWith("{}")) {
+    prerenderedProductPath = window.location.pathname;
+  }
 }
 
 export function searchToFilters(search: CatalogSearch): Partial<Record<FacetKey, string[]>> {

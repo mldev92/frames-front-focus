@@ -1,4 +1,5 @@
 import type { Product, ProductColor } from "@/data/types";
+import { hasProductPrice } from "@/lib/product-price";
 
 const packInName = /\(\s*(\d+)\s*шт\.?\s*\)\.?|\b(\d+)\s*шт(?!\p{L})\.?/giu;
 const replacementPeriods = [
@@ -77,6 +78,16 @@ export function productColorLabel(color: ProductColor, choices: ProductColor[]):
   return color.offerId && choices.some((item) => item !== color && item.name === color.name)
     ? `${color.offerName ?? color.name} · № ${color.offerId}`
     : color.name;
+}
+
+/** Вариант, запрошенный в адресе товара: ?offer= для предложений, ?color= для цвета карточки. */
+export function requestedProductColor(choices: ProductColor[], search: string): ProductColor | undefined {
+  const requested = new URLSearchParams(search);
+  return choices.find((item) =>
+    item.inStock !== false && (item.offerId
+      ? String(item.offerId) === requested.get("offer") && item.inStock && hasProductPrice(item.price)
+      : item.name === requested.get("color")),
+  );
 }
 
 export function productColorHref(href: string, color: ProductColor): string {
