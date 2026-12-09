@@ -60,6 +60,18 @@ try {
             }
         }
     }
+    if (($manifest['codeOnly']['uxRouting'] ?? false) === true) {
+        // Ссылки с городом и фильтрами открывают оболочку, служебный адрес 404 не отдаёт страницу.
+        foreach (['/katalog/?city=nvk', '/catalog_s/kontaktnye_linzy_/?design=probe',
+            '/catalog_n/kontaktnye_linzy/?wearMode=probe', '/catalog_s/linzy_dlya_ochkov/?lensType=probe'] as $path) {
+            [$status, $body] = $request($path);
+            if ($status !== 200 || hash('sha256', $body) !== ($manifest['files']['_shell.html'] ?? '')) {
+                throw new RuntimeException('UX routing shell mismatch: '.$path);
+            }
+        }
+        [$status] = $request('/404/');
+        if ($status !== 404) throw new RuntimeException('UX routing 404 failed');
+    }
     // Контроль источника после HTTP-проверок исключает публикацию устаревшего снимка.
     if ($toolbarOnly) {
         $asset = $manifest['adminToolbar']['asset'] ?? '';
