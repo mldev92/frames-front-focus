@@ -6,9 +6,9 @@
   --cream: oklch(0.965 0.015 85);
   --card: oklch(1 0 0);
   --ink: oklch(0.18 0.01 250);
-  --muted-foreground: oklch(0.5 0.015 250);
+  --muted-foreground: oklch(0.18 0.01 250);
   --border: oklch(0.9 0.008 80);
-  --brand: #c94040;
+  --brand: #c63d3d;
   --brand-50: oklch(0.97 0.018 28);
   --brand-100: oklch(0.94 0.038 28);
   --brand-200: oklch(0.88 0.075 28);
@@ -24,7 +24,7 @@
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-snap: 200ms;
   --duration-flow: 360ms;
-  --container: 1280px;
+  --container: 1440px;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -51,7 +51,7 @@
 .lens-coatings-page :where(img) { display: block; max-width: 100%; }
 .lens-coatings-page :where(em) { font-style: italic; }
 
-.lens-coatings-page .container { max-width: var(--container); margin: 0 auto; padding: 0 24px; }
+.lens-coatings-page .container { max-width: var(--container); margin: 0 auto; padding: 0 16px; }
 @media (min-width: 1024px) { .lens-coatings-page .container { padding: 0 32px; } }
 
 .lens-coatings-page .eyebrow {
@@ -192,7 +192,7 @@
 
 /* Breadcrumb */
 .lens-coatings-page .breadcrumb {
-  max-width: var(--container); margin: 0 auto; padding: 16px 24px;
+  max-width: var(--container); margin: 0 auto; padding: 16px 16px;
   display: flex; align-items: center; gap: 6px;
   font-size: 13px; color: var(--muted-foreground);
 }
@@ -212,7 +212,9 @@
 
 /* Full-bleed photo on the right */
 .lens-coatings-page .art-hero-visual {
-  position: absolute; top: 0; right: 0; bottom: 0;
+  position: absolute; top: 0; bottom: 0;
+  /* На широких экранах край фото совпадает с краем общего контейнера. */
+  right: clamp(0px, calc((100vw - var(--container)) / 2), 32px);
   width: 60%; overflow: hidden;
 }
 @media (max-width: 1023px) {
@@ -247,7 +249,7 @@
 /* Text over the left side */
 .lens-coatings-page .art-hero-copy {
   position: relative; z-index: 2;
-  padding: 56px 24px 48px; max-width: 480px;
+  padding: 56px 16px 48px; max-width: 480px;
 }
 @media (min-width: 1024px) { .lens-coatings-page .art-hero-copy { padding: 80px 32px 72px; } }
 .lens-coatings-page .art-hero h1 {
@@ -484,7 +486,7 @@
   color: white; margin-bottom: 20px;
 }
 .lens-coatings-page .conclusion-band p {
-  font-size: 15.5px; line-height: 1.7; color: oklch(0.82 0 0);
+  font-size: 15.5px; line-height: 1.7; color: #fff;
   max-width: 700px; margin-bottom: 14px;
 }
 .lens-coatings-page .conclusion-band p:last-of-type { margin-bottom: 0; }

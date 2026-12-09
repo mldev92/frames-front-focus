@@ -4,10 +4,11 @@ import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
 import { Heart, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { catalogSectionTitle, categoryForCatalogPath, productCatalogHref } from "@/data/categories";
-import { isMisightPromoProduct, MISIGHT_PROMO } from "@/data/promotions";
+import { isMisightPromoProduct, MISIGHT_PROMO, PACK_CHOICES, packLabel, requestedPackQty } from "@/data/promotions";
 import type { Product } from "@/data/types";
 import { useCart, formatPrice } from "@/lib/store/cart";
 import { ProductCard } from "@/components/ProductCard";
+import { PromoBadge } from "@/components/PromoBadge";
 import { AdminProductAction } from "@/components/AdminProductAction";
 import { missingProductPhoto, ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
@@ -16,6 +17,7 @@ import { productColorChoices, productColorHex, productColorLabel } from "@/lib/p
 import { LensWizard } from "@/components/LensWizard/LensWizard";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
+import { useStorefrontContact } from "@/lib/storefront-content";
 import { TBankWidget } from "@/components/TBankWidget";
 import { cn } from "@/lib/utils";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
@@ -167,6 +169,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const displayBrand = getProductDisplayBrand(product);
   const article = getProductArticle(product);
   const { add, toggleSaved, saved } = useCart();
+  const contact = useStorefrontContact(city);
   const isSaved = saved.includes(product.slug);
   const isLens = product.category === "kontaktnye-linzy";
   const search = useLocation({ select: (location) => location.searchStr });
@@ -188,7 +191,12 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [vtoOpen, setVtoOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
-  const [sameEyePackQty, setSameEyePackQty] = useState<1 | 2>(1);
+  const [sameEyePackQty, setSameEyePackQty] = useState(1);
+  // После монтирования: в готовом HTML параметров адреса нет.
+  useEffect(() => {
+    const qty = requestedPackQty(search);
+    if (qty) setSameEyePackQty(qty);
+  }, [search]);
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
   const hasOffers = !isLens && colorChoices.some((item) => item.offerId !== undefined);
   const selectedColor = colorChoices.find((item) =>
@@ -345,6 +353,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 {inStock === true ? "В наличии" : inStock === false ? "Нет в наличии" : "Наличие уточняйте"}
               </span>
               {article && <span className="min-w-0 break-words text-muted-foreground">Арт. {article}</span>}
+              {isMisightPromo && <PromoBadge />}
             </div>
 
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -358,7 +367,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             </div>
             {hasPrice && isLens && lensQty > 1 && (
               <div className="mt-1 text-xs text-muted-foreground">
-                {formatPrice(price)} × 2 упаковки
+                {formatPrice(price)} × {packLabel(lensQty)}
               </div>
             )}
 
@@ -439,11 +448,10 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 Количество упаковок
                 <select
                   value={sameEyePackQty}
-                  onChange={(event) => setSameEyePackQty(event.target.value === "2" ? 2 : 1)}
+                  onChange={(event) => setSameEyePackQty(Number(event.target.value))}
                   className="min-h-11 rounded-lg border border-border bg-card px-3"
                 >
-                  <option value="1">1 упаковка</option>
-                  <option value="2">2 упаковки</option>
+                  {PACK_CHOICES.map((qty) => <option key={qty} value={qty}>{packLabel(qty)}</option>)}
                 </select>
               </label>
             )}
@@ -496,6 +504,22 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 <p className="mt-2 text-sm leading-snug text-foreground">
                   {MISIGHT_PROMO.note}
                 </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {[
+                    { name: "Telegram", href: contact.telegram.href },
+                    { name: "MAX", href: contact.max.href },
+                  ].map((messenger) => (
+                    <a
+                      key={messenger.name}
+                      href={messenger.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="grid min-h-11 place-items-center rounded-full border border-foreground text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+                    >
+                      {messenger.name}
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
 

@@ -121,7 +121,7 @@ export function ProgressiveCatalogGuide() {
       aria-labelledby="progressive-guide-title"
       className="scroll-mt-24 border-t border-border bg-cream"
     >
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-8 lg:space-y-12 lg:py-14">
+      <div className="storefront-container space-y-10 py-10 lg:space-y-12 lg:py-14">
         <div className="space-y-4">
           <h2 id="progressive-guide-title" className="font-serif text-3xl">
             Что такое прогрессивные линзы

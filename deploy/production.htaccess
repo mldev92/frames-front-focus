@@ -26,6 +26,16 @@ RewriteCond %{QUERY_STRING} (^|&)legacy=1(&|$)
 RewriteRule ^basket/?$ /basket/index.php [END]
 RewriteCond %{DOCUMENT_ROOT}/o100_frontend_assets/$1 -f
 RewriteRule ^assets/(.+)$ /o100_frontend_assets/$1 [END]
+
+# BEGIN O100 PUBLIC SLASH
+# Для опубликованных страниц витрины закрепляем URL со слешем.
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond $1 !^(?:assets|basket|checkout|katalog|personal|search)(?:/|$)
+RewriteCond $1 !^catalog_[sn]$
+RewriteCond %{DOCUMENT_ROOT}/o100_frontend_current/$1/index.html -f
+RewriteRule ^([A-Za-z0-9_-]+(?:/[A-Za-z0-9_\x20-]+)*)$ https://optika100.com/$1/ [R=301,END]
+# END O100 PUBLIC SLASH
+
 # Служебный поиск не использует статический снимок пустой выдачи.
 RewriteRule ^search/?$ /o100_frontend_current/_shell.html [END]
 

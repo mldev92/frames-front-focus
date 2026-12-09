@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -13,6 +12,7 @@ import {
 import { SalonsSection } from "@/components/SalonsSection";
 import { AdminEditAction, AdminEditableArea } from "@/components/AdminEditableArea";
 import { ProductCard } from "@/components/ProductCard";
+import { CityCatalogNav } from "@/components/NovokuznetskCatalogNav";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
@@ -23,7 +23,7 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Users, Award } from "lucide-react";
-import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, matchesMisightHomepagePromo, promotions } from "@/data/promotions";
+import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, promotions } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
 import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
@@ -474,6 +474,7 @@ function MainV2Page() {
             </Reveal>
           </div>
 
+          <CityCatalogNav className="mt-6" />
         </div>
       </section>
 
@@ -808,7 +809,6 @@ function MainV2ContactLensCarousel({
   // Проверенные условия MiSight показаны в спецпредложениях, без дублирования старой записи из админки.
   const activePromo = city === "spb" && promo && !checkedPromo?.expired &&
     !isLegacyEyewearOffer(promo.title) && !isMisightOffer(promo.title, promo.href) ? promo : null;
-  const productPromoHref = checkedPromo && activePromo?.href;
   const lensPromo = activePromo ?? DEFAULT_LENS_PROMO;
   const scrollBy = (dir: 1 | -1) => {
     const el = scroller.current;
@@ -938,8 +938,7 @@ function MainV2ContactLensCarousel({
                 key={product.slug}
                 className="snap-start shrink-0 w-[72%] first:ml-2 last:mr-2 sm:w-[44%] md:w-[31%] lg:w-[23.5%] lg:first:ml-6 lg:last:mr-6"
               >
-                <ProductCard product={product} city={city} compactLensPreview showPurchase
-                  showPromotion={matchesMisightHomepagePromo(product, productPromoHref)} />
+                <ProductCard product={product} city={city} compactLensPreview showPurchase />
               </div>
             ))}
           </div>
@@ -1021,25 +1020,16 @@ function MainV2PromoBlock() {
               −20%
             </p>
             <h3 className="mt-3 font-serif text-[clamp(1.6rem,2.8vw,2.25rem)] leading-[1.12]">
-              Скидка на повторный заказ очков
+              {EYEWEAR_PROMO.offer.title}
             </h3>
-            <p className="mt-3 text-sm leading-relaxed text-foreground sm:max-lg:text-base xl:text-base">
-              {EYEWEAR_PROMO.qualifyingOrder}
-            </p>
-            <ul className="mt-5 space-y-2.5 border-t border-border pt-4 text-sm font-medium leading-snug text-foreground sm:max-lg:text-base xl:text-base">
-              <li className="flex items-start gap-2.5">
-                <CalendarDays aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-brand" />
-                <span>{EYEWEAR_PROMO.validity}</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Users aria-hidden="true" className="mt-0.5 size-[18px] shrink-0 text-brand" />
-                <span>{EYEWEAR_PROMO.recipients}</span>
-              </li>
-            </ul>
-            <div className="mt-4 space-y-1 text-sm leading-relaxed text-muted-foreground">
-              <p>{EYEWEAR_PROMO.redemption}</p>
-              <p>{EYEWEAR_PROMO.availability}</p>
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground sm:max-lg:text-base xl:text-base">
+              <p>{EYEWEAR_PROMO.offer.text}</p>
+              <p>{EYEWEAR_PROMO.offer.note}</p>
             </div>
+            {/* Условия владельца, которых нет в тексте дизайнера. */}
+            <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
+              {EYEWEAR_PROMO.qualifyingOrder} {EYEWEAR_PROMO.availability}
+            </p>
             <a
               href="/contacts/"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand px-5 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none sm:w-fit sm:px-6"

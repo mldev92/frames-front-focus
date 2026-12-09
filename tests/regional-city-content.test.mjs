@@ -61,7 +61,7 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   const homepageRoute = await read("../src/routes/index.tsx");
   assert.doesNotMatch(header, /NVK_PROMOS/);
   assert.match(header, /\.filter\(\(\[title, href\]\) => !isLegacyEyewearOffer\(title\) && \(cityCode === "spb" \|\| !isSpbHeaderOffer\(title, href\)\)\)/);
-  assert.match(header, /\[MISIGHT_PROMO\.headerTitle, MISIGHT_PROMO\.productHref\]/);
+  assert.match(header, /\[MISIGHT_PROMO\.headerTitle, MISIGHT_PROMO\.promoHref\]/);
   assert.match(header, /href=\{currentPromo\[1\]\}/);
   assert.doesNotMatch(routing, /"\/#promotions"/);
   const promoBlock = homepageRoute.slice(homepageRoute.indexOf("function MainV2PromoBlock"));
@@ -106,6 +106,19 @@ test("region selector restores All Russia while retaining the SPb catalog contra
   assert.doesNotMatch(header, /АКЦИИ В САЛОНАХ НОВОКУЗНЕЦКА/);
 });
 
+// Аудит № 51: на главной и в корзине с оправой стоит текст дизайнера об акции.
+test("homepage and eyewear basket share the designer's repeat-order offer", async () => {
+  const basket = await read("../src/routes/basket.tsx");
+  const promotions = await read("../src/data/promotions.ts");
+  const homepage = await read("../src/routes/index.tsx");
+
+  assert.match(homepage, /offer\.title[\s\S]*?offer\.text[\s\S]*?offer\.note[\s\S]*?qualifyingOrder[\s\S]*?availability/);
+  assert.match(promotions, /title: "Покупайте вместе и экономьте"/);
+  assert.match(promotions, /Дарим скидку 20% на следующие очки!/);
+  assert.match(promotions, /Подробности акции уточняйте у консультанта\./);
+  assert.match(basket, /\{hasEyewear && \([\s\S]*?offer\.title[\s\S]*?offer\.text[\s\S]*?offer\.note/);
+});
+
 test("shared pages derive regional text and links from the selected city", async () => {
   const homepage = await read("../src/routes/index.tsx");
   const footer = await read("../src/components/layout/Footer.tsx");
@@ -119,7 +132,7 @@ test("shared pages derive regional text and links from the selected city", async
   assert.match(homepage, /catalogHref\("opravy", city\)/);
   assert.match(homepage, /href=\{serviceHref\(slug, city\)\}/);
   assert.match(homepage, /region === "spb" && \(\s*<section id="lens-selection"/);
-  assert.match(homepage, /id=\{EYEWEAR_PROMO\.id\}[\s\S]*?EYEWEAR_PROMO\.redemption[\s\S]*?href="\/contacts\/"/);
+  assert.match(homepage, /id=\{EYEWEAR_PROMO\.id\}[\s\S]*?EYEWEAR_PROMO\.offer\.note[\s\S]*?href="\/contacts\/"/);
   assert.match(repair, /city === "nvk" \? NK_SALONS\[0\] : SPB_SALONS\[0\]/);
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
   assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);
@@ -212,4 +225,18 @@ test("about page uses current company figures and footer exposes one about link"
   assert.match(about, /5 салонов/);
   assert.match(about, /1 в СПБ и 4 в Новокузнецке/);
   assert.doesNotMatch(footer, /Почему мы\?|\/o-nas\/#pochemu-my/);
+});
+
+test("footer and homepage list catalogs of both cities in every region", async () => {
+  const footer = await read("../src/components/layout/Footer.tsx");
+  const homepage = await read("../src/routes/index.tsx");
+  const nav = await read("../src/components/NovokuznetskCatalogNav.tsx");
+
+  assert.match(footer, /<CityCatalogNav\b/);
+  assert.match(homepage, /<CityCatalogNav\b/);
+  assert.match(nav, /Каталог по городам/);
+  assert.doesNotMatch(nav, />Каталог в Новокузнецке</);
+  assert.match(nav, /\["spb", "nvk"\]/);
+  // Блок не зависит от выбранного региона: робот получает ссылки обоих городов в готовом HTML.
+  assert.doesNotMatch(nav, /useCityStore/);
 });

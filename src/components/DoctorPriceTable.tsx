@@ -6,7 +6,7 @@ export function DoctorPriceTable({ city }: { city: CityCode }) {
   const rows = doctorPricesFor(city);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8" aria-labelledby="doctor-prices-title">
+    <section className="storefront-container py-16" aria-labelledby="doctor-prices-title">
       <h2 id="doctor-prices-title" className="mb-8 font-serif text-3xl lg:text-4xl">
         Стоимость услуг врача
       </h2>

@@ -19,6 +19,9 @@ import stellestCss from "@/content/stellest-katalog-s-linzami.css?raw";
 import stellestHtml from "@/content/stellest-katalog-s-linzami.html?raw";
 
 const [stellestIntro, stellestDetails] = stellestHtml.split("<!-- STELLEST_CATALOG -->");
+// Постоянные объекты: иначе React 19 при перерисовке заменит разметку и отвяжет обработчики.
+const STELLEST_INTRO_HTML = { __html: stellestIntro };
+const STELLEST_DETAILS_HTML = { __html: stellestDetails };
 const myopiaContactSkus = new Set(contactMyopiaModels.map((model) => model.catalogSlug));
 const prevenciaOffers = [
   { line: "AS Stellest Airwear", slug: "as_stellest_crizal_prevencia" },
@@ -44,6 +47,27 @@ async function loadStellestOffers(city: CityCode, signal?: AbortSignal) {
     .sort((a, b) => prevenciaRank(a) - prevenciaRank(b)
       || (a.priceRub ?? Infinity) - (b.priceRub ?? Infinity)
       || a.line.localeCompare(b.line, "ru"));
+}
+
+const stellestOfferOrder = [
+  "AS Stellest Airwear Crizal Rock",
+  "AS Stellest Airwear Crizal Prevencia",
+  "AS Stellest Airwear Plano Crizal Prevencia",
+  "AS Stellest 2.0 Airwear Crizal Rock",
+  "AS Stellest 2.0 Airwear Crizal Prevencia",
+  "AS Stellest Airwear Tint Crizal Sun Xprotect",
+  "AS Stellest 2.0 Airwear Tint Crizal Sun Xprotect",
+];
+
+function sortStellestOffers(offers: LensRecommendCard[]) {
+  const rank = (offer: LensRecommendCard) => {
+    const index = stellestOfferOrder.indexOf(`${offer.line} ${offer.coating}`);
+    return index === -1 ? stellestOfferOrder.length : index;
+  };
+
+  return [...offers].sort((a, b) => rank(a) - rank(b)
+    || (a.priceRub ?? Infinity) - (b.priceRub ?? Infinity)
+    || a.line.localeCompare(b.line, "ru"));
 }
 
 const stellestTitle = "Линзы Essilor Stellest для детей в СПб — цены и подбор · ОПТИКА 100%";
@@ -252,7 +276,7 @@ function StellestCatalogPage() {
     <>
       <style>{stellestCss}</style>
       <div ref={rootRef} className="stellest-page">
-        <div className="contents" dangerouslySetInnerHTML={{ __html: stellestIntro }} />
+        <div className="contents" dangerouslySetInnerHTML={STELLEST_INTRO_HTML} />
         <section ref={offersRef} className="section section-cream scroll-mt-28" id="stellest-offers">
           <div className="container">
             <div className="section-head">
@@ -267,7 +291,7 @@ function StellestCatalogPage() {
             />
           </div>
         </section>
-        <div className="contents" dangerouslySetInnerHTML={{ __html: stellestDetails }} />
+        <div className="contents" dangerouslySetInnerHTML={STELLEST_DETAILS_HTML} />
       </div>
       {liveLensTarget && myopiaContactLenses.length > 0 && createPortal(
         <StellestContactLenses products={myopiaContactLenses} />,
@@ -319,8 +343,8 @@ function StellestLensCatalog({
   const { data: offers, isError } = useQuery({
     queryKey: ["stellest-spectacle-lenses", city],
     queryFn: ({ signal }) => loadStellestOffers(city, signal),
-    initialData: () => initialOffers && [...initialOffers]
-      .sort((a, b) => prevenciaRank(a) - prevenciaRank(b)),
+    initialData: initialOffers,
+    select: sortStellestOffers,
   });
 
   if (isError && !offers) return <p className="text-center">Каталог временно недоступен. Уточните варианты в салоне.</p>;

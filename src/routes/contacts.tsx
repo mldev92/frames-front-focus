@@ -358,7 +358,7 @@ function ContactsPage() {
     <div>
       {/* HERO */}
       <section style={{ background: "var(--surface)" }}>
-        <div style={{ maxWidth: 1280, margin: "0 auto", padding: "64px 32px 56px" }}>
+        <div className="storefront-container" style={{ paddingTop: 64, paddingBottom: 56 }}>
           <p
             style={{
               fontSize: 11,
@@ -396,7 +396,7 @@ function ContactsPage() {
       </section>
 
       {/* CONTACT BAR */}
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 32px" }}>
+      <div className="storefront-container">
         <AdminEditAction className="mb-2 mr-2" href={siteContentEditor("phone")} label="Редактировать общий телефон" action="Редактировать телефон" />
         <AdminEditAction className="mb-2" href={siteContentEditor(`contact_${contactCity}`)} label="Редактировать контакты региона" action="Редактировать контакты" />
         <div
@@ -468,7 +468,7 @@ function ContactsPage() {
       </div>
 
       {/* CITY SELECTOR + SALONS */}
-      <section style={{ maxWidth: 1280, margin: "0 auto", padding: "48px 32px 64px" }}>
+      <section className="storefront-container" style={{ paddingTop: 48, paddingBottom: 64 }}>
         {/* City tabs */}
         <div className="flex" style={{ gap: 10, marginBottom: 40 }}>
           <button
@@ -562,7 +562,8 @@ function ContactsPage() {
       {/* CTA BANNER */}
       <section style={{ background: "var(--surface)" }}>
         <div
-          style={{ maxWidth: 1280, margin: "0 auto", padding: "56px 32px", textAlign: "center" }}
+          className="storefront-container"
+          style={{ paddingTop: 56, paddingBottom: 56, textAlign: "center" }}
         >
           <h2 className="font-serif" style={{ fontSize: 32, fontWeight: 500, margin: "0 0 12px" }}>
             Записаться на диагностику

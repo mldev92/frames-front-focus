@@ -38,6 +38,33 @@ test("homepage promo block takes button and end date from the admin", async () =
   assert.match(home, /T23:59:59\+03:00/);
 });
 
+test("«Акция» badge follows the product everywhere, not the admin promo record (audit № 56)", async () => {
+  const home = await read("../src/routes/index.tsx");
+  const card = await read("../src/components/ProductCard.tsx");
+  const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
+  const basket = await read("../src/routes/basket.tsx");
+  const drawer = await read("../src/components/layout/CartDrawer.tsx");
+  const badge = await read("../src/components/PromoBadge.tsx");
+  // запись акции в админке бывает пустой или просроченной: значок от неё не зависит
+  assert.doesNotMatch(home, /showPromotion|productPromoHref/);
+  assert.doesNotMatch(card, /showPromotion/);
+  assert.match(card, /hasProductPromo\(product, city\) && <PromoBadge \/>/);
+  assert.match(page, /isMisightPromo && <PromoBadge \/>/);
+  for (const source of [basket, drawer]) {
+    assert.match(source, /hasProductPromo\(l, l\.catalogNamespace === "catalog_n" \? "nvk" : "spb"\)/);
+    assert.match(source, /<PromoBadge \/>/);
+  }
+  assert.match(badge, /Акция/);
+
+  const { hasProductPromo } = await import("../src/data/promotions.ts").catch(() => ({}));
+  if (!hasProductPromo) return; // node без strip-types — достаточно проверок по тексту
+  const misight = { slug: "misight_1_day_90sht_", name: "MiSight 1 day (90шт.)" };
+  assert.equal(hasProductPromo(misight, "spb"), true);
+  // акция только в Санкт-Петербурге
+  assert.equal(hasProductPromo({ ...misight, slug: "misight_1_day_90sht_8359" }, "nvk"), false);
+  assert.equal(hasProductPromo({ slug: "seed_1_day_pure_edof_32sht_1", name: "SEED 1 DAY Pure EDOF (32шт.)" }, "spb"), false);
+});
+
 test("checkout sends only an applied promo code and shows the discount", async () => {
   const checkout = await read("../src/routes/checkout.tsx");
   const api = await read("../src/lib/api/bitrix.ts");
@@ -71,4 +98,44 @@ test("header heart opens the favorites page and the route ships to production", 
   assert.match(manifest, /"\/personal\/favorites\/"/);
   // отложенный товар помнит город каталога
   assert.match(cart, /savedCities: \{ \.\.\.savedCities, \[slug\]: useCityStore\.getState\(\)\.city \}/);
+});
+
+test("MiSight: ссылки с акции открывают карточку с двумя упаковками, выбор до 20", async () => {
+  const { MISIGHT_PROMO, PACK_CHOICES, packLabel, promotions, requestedPackQty } = await import("../src/data/promotions.ts");
+  const header = await read("../src/components/layout/Header.tsx");
+  const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
+
+  assert.equal(MISIGHT_PROMO.promoHref, `${MISIGHT_PROMO.productHref}?packs=2`);
+  assert.equal(promotions.find((promo) => promo.id === "misight-spb").href, MISIGHT_PROMO.promoHref);
+  assert.match(header, /\[MISIGHT_PROMO\.headerTitle, MISIGHT_PROMO\.promoHref\]/);
+
+  // верхняя граница та же, что в корзине
+  assert.deepEqual(PACK_CHOICES, Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.equal(requestedPackQty("?packs=2"), 2);
+  assert.equal(requestedPackQty(""), undefined);
+  assert.equal(requestedPackQty("?packs=0"), undefined);
+  assert.equal(requestedPackQty("?packs=21"), undefined);
+  assert.equal(requestedPackQty("?packs=2.5"), undefined);
+
+  assert.deepEqual([1, 2, 5, 11, 20].map(packLabel),
+    ["1 упаковка", "2 упаковки", "5 упаковок", "11 упаковок", "20 упаковок"]);
+  assert.match(page, /PACK_CHOICES\.map/);
+  assert.match(page, /requestedPackQty\(search\)/);
+  assert.doesNotMatch(page, /× 2 упаковки/);
+});
+
+test("MiSight: текст дизайнера и кнопки мессенджеров в блоке акции (№ 54)", async () => {
+  const { MISIGHT_PROMO } = await import("../src/data/promotions.ts");
+  const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
+
+  assert.equal(MISIGHT_PROMO.note,
+    "Для получения скидки Вам нужно нажать кнопку «Участвовать в акции», сохранить QR код " +
+    "на сайте производителя и отправить нам его в мессенджер. " +
+    // фраза владельца о купоне (27.10)
+    "Мы активируем для Вас персональный купон на скидку к заказу.");
+  // порядок: кнопка производителя, текст, мессенджеры
+  const block = page.slice(page.indexOf("{isMisightPromo && ("), page.indexOf("Получение и обслуживание"));
+  const order = ["MISIGHT_PROMO.ctaHref", "MISIGHT_PROMO.note", "contact.telegram.href", "contact.max.href"]
+    .map((part) => block.indexOf(part));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
 });

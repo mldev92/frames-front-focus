@@ -3,6 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CatalogListing, type CatalogStateChange } from "@/components/CatalogListing";
 import { CatalogBreadcrumbs, CatalogCategoryNav } from "@/components/CatalogNavigation";
 import { CatalogSeoContent } from "@/components/CatalogSeoContent";
+import { NovokuznetskCatalogLink } from "@/components/NovokuznetskCatalogNav";
 import {
   ProgressiveCatalogGuide,
   ProgressiveCatalogIntro,
@@ -68,7 +69,7 @@ function CatalogMessage({
 }) {
   return (
     <div className="w-full py-24 text-center">
-      <div className="font-serif text-2xl text-foreground/70 mb-3">{title}</div>
+      <div className="font-serif text-2xl text-foreground mb-3">{title}</div>
       <p className="text-sm text-muted-foreground mb-6">{text}</p>
       <button
         onClick={onRetry}
@@ -132,6 +133,7 @@ export function CatalogRouteView({
       {isContactLensRoot && <ContactLensSubcategoryNav />}
     </>
   );
+  const regionLink = city === "spb" && <NovokuznetskCatalogLink section={normalizedSectionPath} />;
 
   if (isLensRoot || isProgressive) {
     const appliedFilters = searchToFilters(search);
@@ -145,6 +147,7 @@ export function CatalogRouteView({
         <div className="storefront-container py-10">
           {navigation}
           {isProgressive && <CatalogAdminActions sectionPath={normalizedSectionPath} city={city} />}
+          {regionLink}
           <div className="mb-8">
             <h1 className="font-serif text-4xl lg:text-5xl">{sectionTitle}</h1>
             {isProgressive ? (
@@ -246,7 +249,12 @@ export function CatalogRouteView({
             />
           ) : undefined
         }
-        headerBeforeTitle={navigation}
+        headerBeforeTitle={
+          <>
+            {navigation}
+            {regionLink}
+          </>
+        }
         catalogId={
           isContactLensRoot || isColoredContactLens || landing ? "catalog-products" : undefined
         }

@@ -169,7 +169,7 @@ export function PodborOchkovPage() {
 
   return (
     <div className="bg-background">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-0 pt-6 lg:px-8 lg:pt-7">
+      <div className="storefront-container flex flex-col gap-6 pb-0 pt-6 lg:pt-7">
         <section className={`${cardClass} grid p-0 lg:grid-cols-[0.92fr_1.08fr]`}>
           <Reveal className="self-center p-8 sm:p-10 lg:p-14">
             <h1 className="font-serif text-4xl font-medium leading-[1.05] tracking-[-0.02em] text-foreground sm:text-5xl lg:text-[3.25rem]">
@@ -497,7 +497,7 @@ export function PodborOchkovPage() {
       </div>
 
       <section className="mt-7 bg-brand-700 text-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-4 py-6 lg:grid-cols-4 lg:px-8">
+        <div className="storefront-container grid grid-cols-2 gap-5 py-6 lg:grid-cols-4">
           {badges.map(({ Icon, title }) => (
             <div key={title} className="flex items-center justify-center gap-3">
               <Icon className="h-7 w-7 shrink-0 opacity-90" strokeWidth={1.5} />

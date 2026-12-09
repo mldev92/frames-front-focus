@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -98,7 +98,7 @@ type RxMode = "has" | "none" | null;
 
 const PRELIMINARY_NOTICE =
   "Подбор предварительный. Точную модель, совместимость и стоимость линз подтвердит менеджер перед оформлением заказа.";
-const WIZARD_CONTAINER = "mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-8";
+const WIZARD_CONTAINER = "storefront-container";
 const OPTION_GRID = "grid gap-3 md:grid-cols-2";
 const LENS_TYPE_ICONS = { clear: Glasses, photochromic: SunMoon, sun: Sun };
 const DESIGN_ICONS = {
@@ -138,6 +138,9 @@ const RECOMMENDATION_REASON: Record<string, string> = {
  * полю `index`: у 1.74 его нет, но это всё равно индексная линза.
  */
 const MATERIAL_IDS = new Set(["trivex-153", "poly-159", "mineral"]);
+
+/** Встроенный на главной подбор не должен добавлять странице второй H1. */
+const QuestionHeading = createContext<"h1" | "h3">("h1");
 
 export function LensWizard({
   open,
@@ -517,6 +520,7 @@ export function LensWizard({
 
       <div className="relative min-h-0 flex-1">
         <div ref={scrollRef} className={cn(!inline && "h-full overflow-y-auto overscroll-contain")}>
+          <QuestionHeading.Provider value={inline ? "h3" : "h1"}>
           <Content className={cn(WIZARD_CONTAINER, "min-w-0 py-5 sm:py-6 lg:py-7")}>
             {frame && (
               <div className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 text-sm">
@@ -745,6 +749,7 @@ export function LensWizard({
               />
             )}
           </Content>
+          </QuestionHeading.Provider>
         </div>
         {!inline && <ScrollHorizon scrollRef={scrollRef} />}
       </div>
@@ -775,14 +780,14 @@ export function LensWizard({
               onClick={goNext}
               disabled={!canProceed}
               aria-describedby={blockedReason ? "wizard-block-hint" : undefined}
-              className="col-start-3 row-start-2 min-h-11 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:bg-surface disabled:text-muted-foreground sm:row-start-1 sm:px-8"
+              className="col-start-3 row-start-2 min-h-11 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:bg-surface disabled:text-inactive sm:row-start-1 sm:px-8"
             >
               Далее
             </button>
           ) : requestSaved ? (
             <span
               role="status"
-              className="col-start-3 row-start-2 flex min-h-11 items-center gap-2 rounded-full bg-brand/10 px-4 py-2 text-sm font-semibold text-brand sm:row-start-1 sm:px-6"
+              className="col-start-3 row-start-2 flex min-h-11 items-center gap-2 rounded-full bg-brand/10 px-4 py-2 text-sm font-semibold text-brand-600 sm:row-start-1 sm:px-6"
             >
               <Check className="size-4" aria-hidden />
               Заявка сохранена
@@ -812,10 +817,11 @@ function StepHeader({
   subtitle?: string;
   count?: number;
 }) {
+  const Heading = useContext(QuestionHeading);
   return (
     <div className="mb-4 sm:mb-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h1 data-wizard-question tabIndex={-1} className="font-serif text-2xl leading-tight focus:outline-none sm:text-[28px] lg:text-[32px]">{title}</h1>
+        <Heading data-wizard-question tabIndex={-1} className="font-serif text-2xl leading-tight focus:outline-none sm:text-[28px] lg:text-[32px]">{title}</Heading>
         {count != null && (
           <span className="text-xs tabular-nums text-muted-foreground">
             {count} {pluralOptions(count)}
@@ -968,7 +974,7 @@ function RxSelect({
       onChange={(e) => onChange(e.target.value)}
       className={cn(
         "min-h-11 w-full min-w-0 scroll-mb-24 rounded-lg border border-border bg-background px-2.5 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand sm:px-3 sm:text-sm",
-        disabled && "cursor-not-allowed bg-surface text-muted-foreground",
+        disabled && "cursor-not-allowed bg-surface text-inactive",
       )}
     >
       {zeroIndex < 0 && <option value="">{placeholder}</option>}
@@ -1471,7 +1477,7 @@ function DecidedCard({
         {eyebrow}
       </div>
       <h3 className="mt-1.5 pr-8 font-serif text-lg">{title}</h3>
-      {reason && <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/75">{reason}</p>}
+      {reason && <p className="mt-1.5 text-[13px] leading-relaxed text-foreground">{reason}</p>}
       {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
       {description && <p className="mt-3 text-sm text-muted-foreground">{description}</p>}
     </div>
@@ -1624,7 +1630,7 @@ function StepThickness({
               aria-expanded={false}
               aria-controls="thickness-options"
               onClick={() => setShowAll(true)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 py-3 text-[13px] font-medium text-foreground/70 transition-colors hover:border-foreground/30 hover:text-foreground"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 py-3 text-[13px] font-medium text-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
               style={{ transitionDuration: "var(--duration-snap)" }}
             >
               Другие варианты · {visible.length - 1}
@@ -1648,7 +1654,7 @@ function StepThickness({
             aria-expanded
             aria-controls="thickness-options"
             onClick={() => setShowAll(false)}
-            className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground/60 transition-colors hover:text-foreground lg:hidden"
+            className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground transition-colors hover:text-foreground lg:hidden"
             style={{ transitionDuration: "var(--duration-snap)" }}
           >
             <ChevronUp className="h-4 w-4" /> Свернуть

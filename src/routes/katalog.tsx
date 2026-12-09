@@ -41,7 +41,7 @@ function CatalogHome() {
   }, [hydrated, linkedCity, navigate, setCity]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    <div className="storefront-container py-8 lg:py-12">
       <CatalogBreadcrumbs />
       <h1 className="mb-6 font-serif text-4xl lg:mb-8 lg:text-5xl">Каталог</h1>
       <nav aria-label="Категории каталога">

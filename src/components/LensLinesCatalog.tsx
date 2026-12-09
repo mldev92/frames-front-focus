@@ -447,7 +447,7 @@ export function LensLinesCatalog({
           </div>
         ) : (
           <div className="py-16 text-center text-sm text-muted-foreground">
-            <div className="mb-3 font-serif text-2xl text-foreground/60">Ничего не найдено</div>
+            <div className="mb-3 font-serif text-2xl text-foreground">Ничего не найдено</div>
             <p className="mb-5">Измените параметры фильтрации.</p>
             <button
               type="button"

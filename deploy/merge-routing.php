@@ -8,6 +8,29 @@ if ($argc === 6) {
     $manifest = json_decode(file_get_contents($argv[5]), true, 512, JSON_THROW_ON_ERROR);
     $rules = $manifest['codeOnly']['routingRedirects'] ?? [];
     if (!is_array($rules) || !array_is_list($rules) || !$rules) throw new RuntimeException('Exact redirect list required');
+    $multifocal = 'RedirectMatch 301 ^/catalog_n/multifokalnye/?$ https://optika100.com/catalog_n/kontaktnye_linzy/multifokalnye/';
+    if (($manifest['codeOnly']['seoRouting'] ?? false) === true) {
+        $template = str_replace("\r\n", "\n", file_get_contents($templateDir.'/production.htaccess'));
+        if (preg_match_all('/^# BEGIN O100 PUBLIC SLASH\n.*?^# END O100 PUBLIC SLASH\n/ms', $template, $blocks) !== 1
+            || hash('sha256', $blocks[0][0]) !== 'ae937f854cfdd5069ae07c2bc4987978b398d6c79efd535a76e10933dab0eb2e'
+            || $rules !== [$multifocal] || str_contains($text, '# BEGIN O100 PUBLIC SLASH')
+            || str_contains($text, $multifocal) || isset($manifest['files']['catalog_n/multifokalnye/index.html'])
+            || !isset($manifest['files']['catalog_n/kontaktnye_linzy/multifokalnye/index.html'])) {
+            throw new RuntimeException('Invalid SEO routing update');
+        }
+        $anchor = '/^# BEGIN O100 FRONTEND\R(?:(?!^# END O100 FRONTEND).)*?^'
+            .preg_quote('RewriteRule ^assets/(.+)$ /o100_frontend_assets/$1 [END]', '/').'\R/ms';
+        $redirects = '/^# BEGIN O100 REDIRECTS\R/m';
+        if (preg_match_all($anchor, $text) !== 1 || preg_match_all($redirects, $text) !== 1) {
+            throw new RuntimeException('SEO routing baseline changed');
+        }
+        $eol = str_contains($text, "\r\n") ? "\r\n" : "\n";
+        $block = str_replace("\n", $eol, $blocks[0][0]);
+        $text = preg_replace_callback($anchor, static fn($m) => $m[0].$eol.$block.$eol, $text, 1);
+        $text = preg_replace_callback($redirects, static fn($m) => $m[0].$multifocal.$eol, $text, 1);
+        if (file_put_contents($output, $text) === false) throw new RuntimeException('Cannot write SEO routing');
+        exit;
+    }
     $pattern = <<<'REGEX'
 ~^RewriteRule \^(catalog_[sn]/(?:[a-z0-9_-]+(?:\\x20[a-z0-9_-]+)*/)*[a-z0-9_-]+(?:\\x20[a-z0-9_-]+)*)/\?\$ https://optika100\.com(/(?:[a-z0-9_-]+/)+) \[R=301,END\]$~D
 REGEX;

@@ -133,7 +133,7 @@ export function Header() {
   const cityPromos = content.header_promos.links
     .filter(([title, href]) => !isLegacyEyewearOffer(title) && (cityCode === "spb" || !isSpbHeaderOffer(title, href)))
     .map(([title, href]) => isMisightOffer(title, href)
-      ? [MISIGHT_PROMO.headerTitle, MISIGHT_PROMO.productHref]
+      ? [MISIGHT_PROMO.headerTitle, MISIGHT_PROMO.promoHref]
       : [title, href]);
   const currentPromo = cityPromos[promoIdx % cityPromos.length];
   const navigationItems: HeaderNavItem[] = content.header.links

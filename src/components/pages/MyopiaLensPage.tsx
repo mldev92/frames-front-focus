@@ -37,7 +37,7 @@ import { formatPrice } from "@/lib/store/cart";
 
 const childExamPath = "/detskaya-diagnostika-spb/";
 const biometryPath = "/biometriya-glaza/";
-const contentWidth = "mx-auto w-full max-w-6xl px-4 sm:px-8";
+const contentWidth = "storefront-container";
 const sections = [
   ["Линзы для очков", "myopia-spectacles"],
   ["Контактные линзы", "myopia-contacts"],

@@ -4,6 +4,9 @@ import { AppointmentModal } from "@/components/AppointmentModal";
 import lensCoatingsCss from "@/content/pokrytiya-linz-dlya-ochkov.css?raw";
 import lensCoatingsHtml from "@/content/pokrytiya-linz-dlya-ochkov.html?raw";
 
+// Постоянный объект: иначе React 19 при перерисовке заменит разметку и отвяжет обработчики.
+const LENS_COATINGS_HTML = { __html: lensCoatingsHtml };
+
 export function LensCoatingsArticlePage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [appointmentOpen, setAppointmentOpen] = useState(false);
@@ -72,7 +75,7 @@ export function LensCoatingsArticlePage() {
       <article
         ref={rootRef}
         className="lens-coatings-page"
-        dangerouslySetInnerHTML={{ __html: lensCoatingsHtml }}
+        dangerouslySetInnerHTML={LENS_COATINGS_HTML}
       />
       <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} />
     </>

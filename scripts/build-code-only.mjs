@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { publishedMatches } from "./published-page.mjs";
-import { exactReleaseRedirect, releaseMode } from "./storefront-release-mode.mjs";
+import { exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
 import { appendStandaloneSitemap } from "./standalone-pages.mjs";
 import { redirectPaths } from "./catalog-link-check.mjs";
 import { robotsAllows } from "./seo-inventory.mjs";
@@ -77,6 +77,25 @@ if (pageFiles.length !== baseline.routeCount || !pageFiles.includes("index.html"
   throw Error("Published route count mismatch");
 const routes = pageFiles.map((f) => "/" + f.slice(0, -"index.html".length));
 const { standalonePaths, routingRedirects = [] } = decision;
+let sitemap = (await readPublished("sitemap.xml")).toString();
+const removedPage = decision.seoRouting ? multifocalSource.slice(1) + "index.html" : null;
+if (removedPage) {
+  const sourceEntry = `  <url><loc>https://optika100.com${multifocalSource}</loc></url>\n`;
+  if (!routes.includes(multifocalSource) || !routes.includes(multifocalTarget) ||
+    sitemap.split(sourceEntry).length !== 2 ||
+    !sitemap.includes(`<loc>https://optika100.com${multifocalTarget}</loc>`)) {
+    throw Error("Published multifocal routes differ from the reviewed pair");
+  }
+  const productIds = async (route) =>
+    [...new Set([...(await readPublished(route.slice(1) + "index.html")).toString()
+      .matchAll(/data-product-id="(\d+)"/g)].map((match) => match[1]))].sort();
+  const sourceIds = await productIds(multifocalSource);
+  if (!sourceIds.length || !isDeepStrictEqual(sourceIds, await productIds(multifocalTarget))) {
+    throw Error("Published multifocal pages have different products");
+  }
+  routes.splice(routes.indexOf(multifocalSource), 1);
+  sitemap = sitemap.replace(sourceEntry, "");
+}
 let robots = (await readPublished("robots.txt")).toString();
 const additionalCatalogPaths = [];
 async function checkPublishedStellest({ id, path }) {
@@ -124,9 +143,10 @@ for (const route of standalonePaths) {
 }
 for (const line of routingRedirects) {
   const { source, target, retarget = false } = exactReleaseRedirect(line);
+  const replacesListedSource = decision.seoRouting && source === multifocalSource;
   if (
     routes.includes(source) ||
-    redirects.has(source) !== retarget ||
+    redirects.has(source) !== (retarget || replacesListedSource) ||
     baseline.retiredPaths.includes(source) ||
     !routes.includes(target)
   ) {
@@ -168,7 +188,7 @@ const client = "dist/client";
 await writeFile(path.join(client, "robots.txt"), robots);
 await writeFile(
   path.join(client, "sitemap.xml"),
-  appendStandaloneSitemap((await readPublished("sitemap.xml")).toString(), standalonePaths, additionalCatalogPaths),
+  appendStandaloneSitemap(sitemap, standalonePaths, additionalCatalogPaths),
 );
 
 const files = {};
@@ -223,7 +243,7 @@ const outputPages = Object.keys(files).filter(
   (f) => f === "index.html" || f.endsWith("/index.html"),
 );
 const expectedPages = new Set([
-  ...pageFiles,
+  ...pageFiles.filter((file) => file !== removedPage),
   ...standalonePaths.map((route) => route.slice(1) + "index.html"),
 ]);
 if (outputPages.length !== expectedPages.size || outputPages.some((f) => !expectedPages.has(f)))
@@ -251,7 +271,10 @@ const manifest = {
   backendFiles,
   routingBaseline: process.env.O100_ROUTING_SHA256,
   routeCount: routes.length,
-  acceptancePaths: [...baseline.acceptancePaths, ...standalonePaths],
+  acceptancePaths: [
+    ...baseline.acceptancePaths.filter((route) => !removedPage || route !== multifocalSource),
+    ...standalonePaths,
+  ],
   files,
   templateFiles,
   builtAt: new Date().toISOString(),
@@ -263,6 +286,7 @@ const manifest = {
     ...(decision.stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(decision.progressiveCatalog ? { progressiveCatalogSha256: digest(await readFile(progressiveDataFile)) } : {}),
     ...(routingRedirects.length ? { routingRedirects } : {}),
+    ...(decision.seoRouting ? { seoRouting: true } : {}),
   },
 };
 // Панель из React-компонента теперь входит в обычный бандл.

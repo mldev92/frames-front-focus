@@ -91,7 +91,7 @@ function PaymentPage() {
 
   return (
     <div className="bg-background">
-      <nav className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-4 text-[13px] text-muted-foreground lg:px-8">
+      <nav className="storefront-container flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
           Главная
         </Link>
@@ -124,7 +124,7 @@ function PaymentPage() {
           />
         </Reveal>
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 md:min-h-[520px] md:py-20 lg:px-8">
+        <div className="storefront-container relative z-10 py-12 md:min-h-[520px] md:py-20">
           <Reveal className="max-w-[480px]">
             <div className="text-xs font-semibold uppercase text-brand">Доставка и оплата</div>
             <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.06] text-foreground sm:text-5xl lg:text-6xl">
@@ -158,7 +158,7 @@ function PaymentPage() {
           <Truck className="h-[18px] w-[18px]" strokeWidth={1.75} />
           <span>
             Доставка по всей России
-            <small className="hidden text-[10px] font-normal uppercase opacity-75 sm:block">
+            <small className="hidden text-[10px] font-normal uppercase sm:block">
               Стоимость рассчитывается при оформлении
             </small>
           </span>
@@ -178,7 +178,7 @@ function PaymentPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 lg:px-8 lg:py-20">
+      <section className="storefront-container py-14 lg:py-20">
         <Reveal className="mb-10">
           <div className="text-xs font-semibold uppercase text-brand">Способы доставки</div>
           <h2 className="mt-4 border-b border-border pb-5 font-serif text-3xl font-semibold leading-tight text-foreground lg:text-5xl">
@@ -231,7 +231,7 @@ function PaymentPage() {
       </section>
 
       <section className="border-y border-border bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+        <div className="storefront-container flex flex-col gap-5 py-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs font-semibold uppercase text-brand">Готовы оформить заказ?</div>
             <h2 className="mt-2 font-serif text-2xl font-semibold text-foreground">

@@ -108,7 +108,7 @@ export function RepairPage() {
 
   return (
     <div className="bg-background">
-      <nav className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-4 text-[13px] text-muted-foreground lg:px-8">
+      <nav className="storefront-container flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
           Главная
         </Link>
@@ -121,7 +121,7 @@ export function RepairPage() {
       </nav>
 
       <section className="overflow-hidden bg-cream">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 lg:grid-cols-[1fr_1.1fr] lg:gap-12 lg:px-8">
+        <div className="storefront-container grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
           <Reveal className="py-12 lg:py-20">
             <div className="mb-4 text-xs font-semibold uppercase text-brand">Услуги мастера</div>
             <h1 className="font-serif text-4xl leading-[1.06] text-foreground sm:text-5xl lg:text-6xl">
@@ -162,7 +162,7 @@ export function RepairPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 lg:px-8 lg:py-20">
+      <section className="storefront-container py-14 lg:py-20">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {serviceCards.map(({ Icon, text }, index) => (
             <Reveal
@@ -179,7 +179,7 @@ export function RepairPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-14 lg:px-8 lg:pb-20">
+      <section className="storefront-container pb-14 lg:pb-20">
         <Reveal>
           <h2 className="max-w-3xl font-serif text-3xl leading-tight text-foreground lg:text-4xl">
             Прейскурант на услуги мастера Оптика&nbsp;100%
@@ -217,7 +217,7 @@ export function RepairPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 lg:px-8 lg:py-20">
+      <section className="storefront-container py-14 lg:py-20">
         <Reveal>
           <h2 className="font-serif text-3xl leading-tight text-foreground lg:text-4xl">
             {city === "nvk" ? "Адрес одного из наших салонов" : "Адрес нашего салона"}
@@ -285,7 +285,7 @@ export function RepairPage() {
       </section>
 
       <section className="border-y border-border bg-cream">
-        <div className="mx-auto flex max-w-7xl flex-col gap-9 px-4 py-10 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+        <div className="storefront-container flex flex-col gap-9 py-10 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap justify-center gap-8 lg:justify-start">
             {ctaBadges.map(({ title, text, Icon }) => (
               <div

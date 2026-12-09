@@ -14,11 +14,6 @@ const variantClasses: Record<
   CatalogBannerData["variant"],
   { eyebrow: string; dot: string; cta: string }
 > = {
-  category: {
-    eyebrow: "text-cream",
-    dot: "bg-brand",
-    cta: "bg-background text-ink",
-  },
   service: {
     eyebrow: "text-cream",
     dot: "bg-brand",
@@ -47,7 +42,7 @@ export function CatalogBanner({ banner, className, style }: CatalogBannerProps) 
     <div className={cn("h-full min-h-0 min-w-0", className)} style={style}>
       <BannerTag
         {...(isInteractive ? { href } : {})}
-        className="catalog-banner group/banner relative isolate block h-full min-h-[260px] overflow-hidden rounded-md bg-ink text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="catalog-banner group/banner relative isolate block [container-type:inline-size] h-full min-h-[260px] overflow-hidden rounded-md bg-ink text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         {...(isInteractive ? { "aria-label": `${banner.title}: ${banner.cta}` } : {})}
       >
         <img
@@ -68,7 +63,7 @@ export function CatalogBanner({ banner, className, style }: CatalogBannerProps) 
           </span>
         )}
 
-        <span className="absolute inset-x-0 bottom-0 z-[1] flex flex-col items-start p-3.5 sm:p-5 lg:p-6">
+        <span className="absolute inset-x-0 bottom-0 z-[1] flex flex-col items-start p-[clamp(12px,8cqi,24px)]">
           <span
             className={cn(
               "mb-2.5 inline-flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.13em] sm:mb-3 sm:text-[10px] sm:tracking-[0.16em]",
@@ -79,24 +74,24 @@ export function CatalogBanner({ banner, className, style }: CatalogBannerProps) 
             {banner.eyebrow}
           </span>
 
-          <span className="max-w-full font-serif text-[21px] leading-[1.04] tracking-[-0.015em] text-cream [overflow-wrap:anywhere] [text-shadow:0_1px_18px_oklch(0.16_0.012_250/0.35)] sm:text-[25px] lg:text-[28px]">
+          <span className="max-w-full break-words font-serif text-[clamp(21px,10cqi,28px)] leading-[1.04] tracking-[-0.015em] text-cream [text-shadow:0_1px_18px_oklch(0.16_0.012_250/0.35)]">
             {banner.title}
           </span>
 
           {banner.description && (
-            <span className="mt-2 hidden max-w-[26ch] text-[12px] leading-[1.4] text-cream/80 sm:block lg:text-[13px]">
+            <span className="mt-2 hidden max-w-[26ch] text-[12px] leading-[1.4] text-cream sm:block lg:text-[13px]">
               {banner.description}
             </span>
           )}
 
           {banner.meta && (
-            <span className="mt-3 inline-flex max-w-full rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-medium text-cream/90 backdrop-blur-sm sm:mt-4 sm:text-[11px]">
+            <span className="mt-3 inline-flex max-w-full rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-medium text-cream backdrop-blur-sm sm:mt-4 sm:text-[11px]">
               {banner.meta}
             </span>
           )}
 
           {banner.note && (
-            <span className="mt-3 max-w-[34ch] text-[11px] leading-[1.45] text-cream/82 sm:mt-3.5 sm:text-[12px] lg:text-[12.5px]">
+            <span className="mt-3 max-w-[34ch] text-[11px] leading-[1.45] text-cream sm:mt-3.5 sm:text-[12px] lg:text-[12.5px]">
               {banner.note}
             </span>
           )}

@@ -34,7 +34,7 @@ export function FrameLandingIntro({ path, kind, data }: Props) {
           {price && <span>{price}</span>}
         </div>
       )}
-      <p className="text-base leading-7 text-foreground/80">
+      <p className="text-base leading-7 text-foreground">
         {kind === "women"
           ? "Сравните формы, материалы и размеры. Примерьте оправу на Кирочной, 17 в Санкт-Петербурге и подберите линзы по рецепту."
           : (brand?.intro ?? category?.intro)}
@@ -162,7 +162,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
   ];
   if (brand) faq.unshift({ q: brand.question, a: brand.answer });
   return (
-    <div className="mx-auto max-w-7xl space-y-12 px-6 py-12 lg:px-8">
+    <div className="storefront-container space-y-12 py-12">
       {kind !== "brand" && data && <BrandDirectory path={path} data={data} />}
       <section className="max-w-4xl space-y-5 text-[15px] leading-7 [&_a:hover]:underline">
         <h2 className="font-serif text-3xl">
@@ -265,7 +265,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
         {faq.map(({ q, a }) => (
           <details key={q} className="border-b border-border py-4">
             <summary className="cursor-pointer font-medium">{q}</summary>
-            <p className="mt-3 text-sm leading-7 text-foreground/80">{a}</p>
+            <p className="mt-3 text-sm leading-7 text-foreground">{a}</p>
           </details>
         ))}
       </section>

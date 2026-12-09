@@ -71,7 +71,10 @@ export function ProductInfoSections({
       ? product.characteristics
       : product.specs;
   const detailSpecs = sourceSpecs.filter(
-    (spec) => !measurementLabels.has(spec.label) && !HIDDEN_CHARACTERISTIC_LABELS.has(spec.label),
+    (spec) =>
+      String(spec.value ?? "").trim() !== "" &&
+      !measurementLabels.has(spec.label) &&
+      !HIDDEN_CHARACTERISTIC_LABELS.has(spec.label),
   );
   const descriptionHtml = product.descriptionHtml?.trim() ?? "";
   const descriptionText = product.description.trim();

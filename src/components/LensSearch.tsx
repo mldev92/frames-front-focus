@@ -218,7 +218,7 @@ export function LensSearchRow({
         <div
           className={cn(
             "mt-1 text-[11px]",
-            badge.good ? "text-foreground/70" : "text-muted-foreground",
+            badge.good ? "text-foreground" : "text-muted-foreground",
           )}
         >
           {badge.label}

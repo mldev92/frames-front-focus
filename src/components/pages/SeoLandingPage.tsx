@@ -51,7 +51,7 @@ export function SeoLandingPage({
   return (
     <div className="bg-background text-foreground">
       <nav aria-label="Хлебные крошки" className="border-b border-border/60 bg-background">
-        <ol className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-3 text-xs text-muted-foreground lg:px-8">
+        <ol className="storefront-container flex flex-wrap items-center gap-1 py-3 text-xs text-muted-foreground">
           {breadcrumbs.map((crumb, index) => {
             const last = index === breadcrumbs.length - 1;
             return (
@@ -73,7 +73,7 @@ export function SeoLandingPage({
       </nav>
 
       <section className="border-b border-border bg-gradient-to-b from-cream/70 to-background">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-[1.08fr_0.92fr] md:items-center lg:px-8 lg:py-16">
+        <div className="storefront-container grid gap-8 py-10 md:grid-cols-[1.08fr_0.92fr] md:items-center lg:py-16">
           <div>
             {eyebrow && <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand">{eyebrow}</p>}
             <h1 className="max-w-3xl font-serif text-4xl leading-tight md:text-5xl lg:text-6xl">{title}</h1>
@@ -105,7 +105,7 @@ export function SeoLandingPage({
 
       {features.length > 0 && (
         <section className="border-b border-border bg-background">
-          <div className="mx-auto grid max-w-7xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+          <div className="storefront-container grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature) => {
               const Icon = feature.icon;
               const content = (
@@ -135,7 +135,7 @@ export function SeoLandingPage({
       )}
 
       <div className="mx-auto max-w-5xl px-4 py-12 lg:px-8 lg:py-16">
-        <article className="space-y-6 text-[15px] leading-7 text-foreground/85 [&_a]:text-brand [&_a]:underline-offset-4 [&_a:hover]:underline [&_h2]:pt-5 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:leading-tight [&_h3]:pt-2 [&_h3]:text-lg [&_h3]:font-semibold [&_li]:pl-1 [&_p]:max-w-4xl [&_strong]:font-semibold [&_ul]:ml-5 [&_ul]:list-disc [&_ul]:space-y-2">
+        <article className="space-y-6 text-[15px] leading-7 text-foreground [&_a]:text-brand [&_a]:underline-offset-4 [&_a:hover]:underline [&_h2]:pt-5 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:leading-tight [&_h3]:pt-2 [&_h3]:text-lg [&_h3]:font-semibold [&_li]:pl-1 [&_p]:max-w-4xl [&_strong]:font-semibold [&_ul]:ml-5 [&_ul]:list-disc [&_ul]:space-y-2">
           {children}
         </article>
 

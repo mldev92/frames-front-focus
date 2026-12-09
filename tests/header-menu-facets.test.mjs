@@ -193,6 +193,8 @@ test("меню контактных линз оставляет один вхо�
   assert.equal(menu.match(/items=\{menu\.sections\}/g)?.length, 1);
   assert.doesNotMatch(menu, /Торические по дизайну|design: "Торические"/);
   assert.doesNotMatch(menu, /Выбор оси °/);
+  // Аудит № 49: в меню нет входов по показателям зрения.
+  assert.doesNotMatch(menu, /contactFacetLinks\("(sphere|cylinder|axis|addition|bc)"/);
 });
 
 test("список брендов сохраняет значения фасетов по городу и категории", async () => {

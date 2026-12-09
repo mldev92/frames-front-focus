@@ -618,15 +618,7 @@ function Checkout() {
   }
 
   return (
-    <div
-      style={{
-        width: "100%",
-        minWidth: 0,
-        maxWidth: "1200px",
-        margin: "0 auto",
-        padding: isMobile ? "24px 16px" : "40px 32px",
-      }}
-    >
+    <div className="storefront-container min-w-0" style={{ paddingBlock: isMobile ? 24 : 40 }}>
       <h1
         className="font-serif"
         style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 400, marginBottom: "28px" }}

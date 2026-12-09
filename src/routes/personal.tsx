@@ -160,7 +160,7 @@ function PersonalPage() {
 
   return (
     <div className="bg-background">
-      <nav className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-4 text-[13px] text-muted-foreground lg:px-8">
+      <nav className="storefront-container flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
           Главная
         </Link>
@@ -192,7 +192,7 @@ function PersonalPage() {
           />
         </Reveal>
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:pb-14 lg:min-h-[480px] lg:px-8 lg:py-20">
+        <div className="storefront-container relative z-10 pb-12 pt-7 sm:pb-14 lg:min-h-[480px] lg:py-20">
           <Reveal className="max-w-[500px]">
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
               Личный кабинет
@@ -240,7 +240,7 @@ function PersonalPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:px-8 lg:py-20">
+      <section className="storefront-container py-12 sm:py-16 lg:py-20">
         <div className="grid gap-5 md:grid-cols-2">
           {dashboardCards.map(
             (
@@ -265,20 +265,20 @@ function PersonalPage() {
                   />
                   <span className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/35 to-black/80" />
                   {liveBadge ? (
-                    <span className="absolute right-5 top-5 z-10 grid h-9 min-w-9 place-items-center rounded-full bg-brand px-2 text-[15px] font-bold shadow-[0_4px_14px_rgba(201,64,64,0.45)]">
+                    <span className="absolute right-5 top-5 z-10 grid h-9 min-w-9 place-items-center rounded-full bg-brand px-2 text-[15px] font-bold shadow-[0_4px_14px_rgba(198,61,61,0.45)]">
                       {liveBadge}
                     </span>
                   ) : null}
                   <span className="relative z-10 flex w-full flex-col p-7 sm:p-8">
                     <Icon
-                      className="mb-4 h-6 w-6 text-white/80"
+                      className="mb-4 h-6 w-6 text-white"
                       strokeWidth={1.6}
                       aria-hidden="true"
                     />
                     <span className="font-serif text-[28px] font-semibold leading-[1.04] sm:text-[34px]">
                       {title}
                     </span>
-                    <span className="mt-2.5 text-[14.5px] font-medium text-white/85">
+                    <span className="mt-2.5 text-[14.5px] font-medium text-white">
                       {liveSubtitle}
                     </span>
                     <span className="mt-auto inline-flex items-center gap-3.5 pt-7 text-[15px] font-semibold">
@@ -331,20 +331,20 @@ function PersonalPage() {
               />
               <span className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/35 to-black/80" />
               {cartCount > 0 ? (
-                <span className="absolute right-5 top-5 z-10 grid h-9 min-w-9 place-items-center rounded-full bg-brand px-2 text-[15px] font-bold shadow-[0_4px_14px_rgba(201,64,64,0.45)]">
+                <span className="absolute right-5 top-5 z-10 grid h-9 min-w-9 place-items-center rounded-full bg-brand px-2 text-[15px] font-bold shadow-[0_4px_14px_rgba(198,61,61,0.45)]">
                   {cartCount}
                 </span>
               ) : null}
               <span className="relative z-10 flex w-full flex-col p-7 sm:p-8">
                 <ShoppingBag
-                  className="mb-4 h-6 w-6 text-white/80"
+                  className="mb-4 h-6 w-6 text-white"
                   strokeWidth={1.6}
                   aria-hidden="true"
                 />
                 <span className="font-serif text-[28px] font-semibold leading-[1.04] sm:text-[34px]">
                   Корзина
                 </span>
-                <span className="mt-2.5 text-[14.5px] font-medium text-white/85">
+                <span className="mt-2.5 text-[14.5px] font-medium text-white">
                   {cartCount > 0 ? formatCartItems(cartCount) : "Корзина пуста"}
                 </span>
                 <span className="mt-auto inline-flex items-center gap-3.5 pt-7 text-[15px] font-semibold">
@@ -360,7 +360,7 @@ function PersonalPage() {
       </section>
 
       {lastOrder ? (
-        <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 lg:px-8 lg:pb-20">
+        <section className="storefront-container pb-12 sm:pb-16 lg:pb-20">
           <Reveal className="grid items-center gap-7 rounded-[20px] border border-border bg-card p-6 shadow-sm sm:p-8 lg:grid-cols-[1.5fr_auto_auto_auto] lg:gap-10 lg:p-10">
             <div className="flex items-start gap-4 sm:gap-5">
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand sm:h-[60px] sm:w-[60px]">

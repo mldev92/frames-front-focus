@@ -61,7 +61,7 @@ function KabinetDiagnostikiPage() {
       </section>
 
       {/* INTRO */}
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+      <section className="storefront-container py-16">
         <div className="max-w-4xl space-y-6 leading-relaxed">
           <p>
             Диагностика зрения — это профессиональная проверка зрения, направленная на оценку состояния зрительной системы и выявление возможных отклонений. В наших салонах проводится полная диагностика зрения для взрослых и детей с использованием методов, позволяющих точно определить, как человек видит вблизи и вдаль, и выявить причины ухудшения зрения.
@@ -77,7 +77,7 @@ function KabinetDiagnostikiPage() {
 
       {/* HOW IT WORKS */}
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+        <div className="storefront-container py-16">
           <h2 className="font-serif text-3xl lg:text-4xl mb-12">Как проходит диагностика</h2>
 
           <div className="max-w-4xl space-y-6 leading-relaxed mb-12">
@@ -129,7 +129,7 @@ function KabinetDiagnostikiPage() {
       </section>
 
       {/* COMPREHENSIVE EXAMINATION */}
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+      <section className="storefront-container py-16">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <h2 className="font-serif text-3xl lg:text-4xl mb-6">Комплексное обследование зрения</h2>
@@ -160,7 +160,7 @@ function KabinetDiagnostikiPage() {
 
       {/* CONSULTATION */}
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+        <div className="storefront-container py-16">
           <div className="grid lg:grid-cols-[380px_1fr] gap-12 items-center">
             <div className="aspect-[4/3] bg-accent rounded-2xl overflow-hidden">
               <img
@@ -205,7 +205,7 @@ function KabinetDiagnostikiPage() {
       </section>
 
       {/* OPTIMAL CORRECTION */}
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+      <section className="storefront-container py-16">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="order-2 lg:order-1 aspect-[4/3] bg-accent rounded-2xl overflow-hidden">
             <img
@@ -236,7 +236,7 @@ function KabinetDiagnostikiPage() {
 
       {/* MODERN EQUIPMENT */}
       <section className="bg-surface">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+        <div className="storefront-container py-16">
           <div className="grid lg:grid-cols-[1fr_380px] gap-12 items-center">
             <div>
               <h2 className="font-serif text-3xl lg:text-4xl mb-6">Диагностика на современном оборудовании</h2>
@@ -264,7 +264,7 @@ function KabinetDiagnostikiPage() {
       </section>
 
       {/* WHY CHOOSE US */}
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+      <section className="storefront-container py-16">
         <h2 className="font-serif text-3xl lg:text-4xl mb-12 text-center">Почему стоит проводить диагностику зрения у нас?</h2>
 
         <div className="grid lg:grid-cols-2 gap-12 items-start mb-12">
@@ -313,7 +313,7 @@ function KabinetDiagnostikiPage() {
       <DoctorPriceTable city="spb" />
 
       {/* OTHER SERVICES */}
-      <section className="mx-auto max-w-7xl px-4 lg:px-8 py-16">
+      <section className="storefront-container py-16">
         <h2 className="font-serif text-2xl mb-8">Другие услуги</h2>
         <div className="grid md:grid-cols-3 gap-6">
           {others.map((o) => (

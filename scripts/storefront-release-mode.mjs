@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -25,6 +26,22 @@ const progressiveRedirectPrefix = String.raw`RedirectMatch 301 ^/ochkovye\-linzy
 const progressiveCategory = "/catalog_s/linzy_dlya_ochkov/progressivnye/";
 const progressivePrevious = "/blog/linzy-dlya-ochkov/progressivnye-linzy/";
 const progressiveRedirect = progressiveRedirectPrefix + progressiveCategory;
+export const multifocalSource = "/catalog_n/multifokalnye/";
+export const multifocalTarget = "/catalog_n/kontaktnye_linzy/multifokalnye/";
+const multifocalRedirect = `RedirectMatch 301 ^${multifocalSource}?$ https://optika100.com${multifocalTarget}`;
+
+function reviewedSeoRouting(parent, target) {
+  const original = git("show", parent + ":" + apacheTemplate);
+  const next = git("show", target + ":" + apacheTemplate);
+  const block = next.match(/^# BEGIN O100 PUBLIC SLASH\n[\s\S]*?^# END O100 PUBLIC SLASH\n/m)?.[0];
+  if (!block || createHash("sha256").update(block).digest("hex") !==
+    "ae937f854cfdd5069ae07c2bc4987978b398d6c79efd535a76e10933dab0eb2e"
+    || next.replace("\n" + block + "\n", "") !== original) return false;
+  const oldRedirects = git("show", parent + ":" + redirectTemplate);
+  const newRedirects = git("show", target + ":" + redirectTemplate);
+  return !oldRedirects.includes(multifocalRedirect)
+    && newRedirects.replace(multifocalRedirect + "\n", "") === oldRedirects;
+}
 
 // Разовая замена данных загрузчика только для опубликованной страницы.
 // Любые другие изменения этих файлов снова требуют полного снимка.
@@ -38,6 +55,7 @@ const progressiveSource = new Map([
 ]);
 
 export function exactReleaseRedirect(line) {
+  if (line === multifocalRedirect) return { source: multifocalSource, target: multifocalTarget };
   if (line === progressiveRedirect) {
     return {
       source: "/ochkovye-linzy/dizayn/progressivnye.php/",
@@ -315,7 +333,9 @@ export function releaseMode(parent, target = "HEAD") {
     && [...progressiveSource].every(([file, blob]) =>
       git("ls-tree", target, "--", file).trim() === `100644 blob ${blob}\t${file}`)
     && JSON.parse(git("show", target + ":" + progressiveDataFile)).parent === parent;
-  let before, after, routingRedirects;
+  const seoRouting = paths.includes(apacheTemplate) && paths.includes(redirectTemplate)
+    && reviewedSeoRouting(parent, target);
+  let before, after, routingRedirects = seoRouting ? [multifocalRedirect] : undefined;
   const additions = new Map();
   if (paths.includes(registry)) {
     before = contract(parent);
@@ -338,6 +358,7 @@ export function releaseMode(parent, target = "HEAD") {
     }
   }
   for (const file of paths) {
+    if (seoRouting && (file === apacheTemplate || file === redirectTemplate)) continue;
     if (progressiveCatalog && (file === progressiveDataFile || progressiveSource.has(file))) continue;
     if (stellestRockIndexing && [robotsTemplate, "scripts/stellest-published-catalog.mjs"].includes(file)) continue;
     if (stellestCatalog && [
@@ -423,6 +444,7 @@ export function releaseMode(parent, target = "HEAD") {
     reasons,
     standalonePaths: [...additions.values()],
     ...(routingRedirects ? { routingRedirects } : {}),
+    ...(seoRouting ? { seoRouting: true } : {}),
     ...(stellestCatalog ? { stellestCatalog: true } : {}),
     ...(stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(progressiveCatalog ? { progressiveCatalog: true } : {}),

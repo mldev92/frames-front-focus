@@ -72,10 +72,6 @@ type ContactMegaMenu = {
   sections: readonly CountChip[];
   contactModes: CardLink[];
   designs: CardLink[];
-  sphereValues: CountChip[];
-  cylinder: CountChip[];
-  addition: CountChip[];
-  bcValues: CountChip[];
   discountHref?: string;
 };
 
@@ -410,10 +406,6 @@ const CONTACT_MENU: ContactMegaMenu = {
   sections: contactLensSubcategories,
   contactModes: contactFacetLinks("wearMode", ["Однодневные", "Двухнедельные", "Месячные", "Квартальные"]),
   designs: contactFacetLinks("design", ["Сферические", "Асферические"]),
-  sphereValues: contactFacetLinks("sphere", ["−6.00", "−4.00", "−2.00", "−1.00", "0", "+1.00", "+3.00"]),
-  cylinder: contactFacetLinks("cylinder", ["−0.75", "−1.25", "−1.75", "−2.25"]),
-  addition: contactFacetLinks("addition", ["Low", "Med"]),
-  bcValues: contactFacetLinks("bc", ["8.4", "8.6", "8.7", "9.0"]),
   brands: [
     { label: "Acuvue", href: menuHref("kontaktnye-linzy", { brand: "Johnson & Johnson" }) },
     { label: "Bausch+Lomb", href: menuHref("kontaktnye-linzy", { brand: "Bausch & Lomb" }) },
@@ -810,13 +802,12 @@ const menuActionClass =
 
 function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; onBookAppointment: () => void }) {
   const city = useCityStore((state) => state.city);
-  const hasOpticalFilters = [menu.sphereValues, menu.cylinder, menu.addition, menu.bcValues].some((items) => items.length > 0);
 
   return (
     <div className={cn(panelShellClass, "px-6 py-4 xl:px-8")}>
       <CatalogMenuTitle
         title="Контактные линзы"
-        subtitle="По режиму ношения, дизайну и силе"
+        subtitle="По режиму ношения и дизайну"
         href={regionalMenuHref(menu.allHref, city)}
         label="Все контактные линзы"
       />
@@ -844,18 +835,10 @@ function ContactMegaPanel({ menu, onBookAppointment }: { menu: ContactMegaMenu; 
           </nav>
         )}
       </div>
-      <div className={cn("mt-4 grid gap-5", hasOpticalFilters ? "grid-cols-[1fr_1fr_1fr_1.35fr]" : "grid-cols-3")}>
+      <div className="mt-4 grid grid-cols-3 gap-5">
         <CatalogMenuGroup title="Режим замены" items={menu.contactModes} city={city} />
         <CatalogMenuGroup title="Категории" items={menu.sections} city={city} />
         <CatalogMenuGroup title="Дизайн" items={menu.designs} city={city} />
-        {hasOpticalFilters && (
-          <div className="space-y-3">
-            <CatalogMenuGroup title="Сфера" items={menu.sphereValues} city={city} compact />
-            <CatalogMenuGroup title="Цилиндр" items={menu.cylinder} city={city} compact />
-            <CatalogMenuGroup title="Аддидация" items={menu.addition} city={city} compact />
-            <CatalogMenuGroup title="Базовая кривизна" items={menu.bcValues} city={city} compact />
-          </div>
-        )}
       </div>
       <CatalogMenuHelp
         city={city}
@@ -982,10 +965,6 @@ function filterMegaMenu(
     return {
       ...menu,
       contactModes: availableHeaderMenuItems(menu.contactModes, summary),
-      sphereValues: availableHeaderMenuItems(menu.sphereValues, summary?.facets.sphere ? summary : undefined),
-      cylinder: availableHeaderMenuItems(menu.cylinder, summary?.facets.cylinder ? summary : undefined),
-      addition: availableHeaderMenuItems(menu.addition, summary?.facets.addition ? summary : undefined),
-      bcValues: availableHeaderMenuItems(menu.bcValues, summary?.facets.bc ? summary : undefined),
       designs: availableHeaderMenuItems(menu.designs, summary?.facets.design ? summary : undefined),
       brands: availableHeaderMenuItems(menu.brands, summary?.facets.brand ? summary : undefined),
       discountHref: discounts.length > 0
