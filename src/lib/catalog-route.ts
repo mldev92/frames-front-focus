@@ -155,6 +155,16 @@ export function normalizeCatalogSearch(search: CatalogSearchWithLegacyPrice): Ca
   };
 }
 
+/**
+ * Ключ загрузчика страницы каталога. Роутер передаёт сюда все параметры адреса, включая
+ * рекламные метки и ?packs=. Если оставить их в ключе, идентификатор страницы в браузере
+ * расходится с готовой разметкой, собранной для адреса без параметров, и гидратация падает.
+ * В ключ входят только параметры каталога, в том же виде, что после validateSearch.
+ */
+export function catalogLoaderDeps(search: Record<string, unknown>): CatalogSearch {
+  return normalizeCatalogSearch(catalogSearchSchema.parse(search));
+}
+
 export function searchToFilters(search: CatalogSearch): Partial<Record<FacetKey, string[]>> {
   const filters: Partial<Record<FacetKey, string[]>> = {};
   for (const key of FACET_PARAMS) {

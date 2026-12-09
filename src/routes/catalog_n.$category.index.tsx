@@ -5,6 +5,7 @@ import { catalogConfig } from "./catalog_s.$category";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
 import type { Category } from "@/data/types";
 import {
+  catalogLoaderDeps,
   applyCatalogState,
   catalogSearchSchema,
   loadCatalogPage,
@@ -15,7 +16,7 @@ import {
 
 export const Route = createFileRoute("/catalog_n/$category/")({
   validateSearch: (search: Record<string, unknown>) => normalizeCatalogSearch(catalogSearchSchema.parse(search)),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => catalogLoaderDeps(search),
   loader: ({ params, deps, abortController }) =>
     loadCatalogPage(params.category, deps, "nvk", abortController.signal),
   head: ({ params }) => {

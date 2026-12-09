@@ -6,6 +6,7 @@ import { catalogConfig } from "@/routes/catalog_s.$category";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
 import { productMetaDescription, productCanonicalUrl } from "@/lib/product-seo";
 import {
+  catalogLoaderDeps,
   applyCatalogState,
   catalogSearchSchema,
   normalizeCatalogSearch,
@@ -15,7 +16,7 @@ import {
 
 export const Route = createFileRoute("/catalog_n/$category/$slug")({
   validateSearch: (search: Record<string, unknown>) => normalizeCatalogSearch(catalogSearchSchema.parse(search)),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => catalogLoaderDeps(search),
   loader: async ({ params, deps, abortController }) => {
     const resolved = await resolveCatalogRoute(
       `${params.category}/${params.slug}`,
