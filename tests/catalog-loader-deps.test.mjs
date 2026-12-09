@@ -68,6 +68,54 @@ test("параметры каталога остаются в ключе заг�
   assert.notEqual(matchKey(route, { brand: "Vogue" }), matchKey(route, { brand: "Guess" }));
 });
 
+// Готовая страница товара собрана для адреса без параметров, а загрузчик товара их не читает.
+test("на готовой странице товара параметры адреса не входят в ключ загрузчика", async (t) => {
+  const product = "/catalog_s/opravy/zhenskie/oprava_vogue_vo5714_i_w44_f/";
+  const section = "/catalog_s/opravy/zhenskie/";
+  // Так сервер передаёт браузеру свои идентификаторы страниц и данные загрузчиков.
+  const served = (pathname, deps, kind) => {
+    globalThis.window = {
+      location: { pathname },
+      $_TSR: { router: { matches: [{ i: "__root__" }, { i: "/catalog_s/$" + pathname + deps, l: { kind } }] } },
+    };
+  };
+  t.after(() => Reflect.deleteProperty(globalThis, "window"));
+
+  served(product, "{}", "product");
+  const route = await loadCatalogRoute();
+  route.rememberPrerenderedProduct();
+  for (const search of [{ color: "Черный" }, { color: "Черный", utm_source: "yandex" }, { brand: "Vogue", page: 2 }]) {
+    assert.equal(matchKey(route, search), "{}", JSON.stringify(search));
+  }
+  // После перехода в раздел параметры каталога снова участвуют в ключе.
+  globalThis.window.location.pathname = section;
+  assert.equal(matchKey(route, { color: "Черный" }), '{"color":"Черный"}');
+  globalThis.window.location.pathname = product;
+  assert.equal(matchKey(route, { color: "Черный" }), "{}");
+
+  // Раздел каталога, пришедший готовой разметкой, остаётся с фильтрами в ключе.
+  served(section, "{}", "catalog");
+  const listing = await loadCatalogRoute();
+  listing.rememberPrerenderedProduct();
+  assert.equal(matchKey(listing, { color: "Черный" }), '{"color":"Черный"}');
+
+  // Сервер разработки собирает товар для полного адреса: его ключ уже с параметрами.
+  served(product, '{"color":"Черный"}', "product");
+  const dev = await loadCatalogRoute();
+  dev.rememberPrerenderedProduct();
+  assert.equal(matchKey(dev, { color: "Черный" }), '{"color":"Черный"}');
+
+  // Страница без данных сервера (оболочка) и сборка на сервере.
+  globalThis.window = { location: { pathname: product } };
+  const shell = await loadCatalogRoute();
+  shell.rememberPrerenderedProduct();
+  assert.equal(matchKey(shell, { color: "Черный" }), '{"color":"Черный"}');
+  Reflect.deleteProperty(globalThis, "window");
+  const server = await loadCatalogRoute();
+  server.rememberPrerenderedProduct();
+  assert.equal(matchKey(server, { color: "Черный" }), '{"color":"Черный"}');
+});
+
 test("все маршруты каталога строят ключ загрузчика одной функцией", async () => {
   const dir = new URL("../src/routes/", import.meta.url);
   const routes = (await readdir(dir)).filter((name) => /^catalog_[sn]\..+\.tsx$/.test(name));

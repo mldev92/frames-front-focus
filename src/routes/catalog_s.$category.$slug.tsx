@@ -13,7 +13,7 @@ import { AdminProductAction } from "@/components/AdminProductAction";
 import { missingProductPhoto, ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
 import { getOfferStock, getProductArticle, getProductDisplayBrand } from "@/lib/product";
-import { productColorChoices, productColorHex, productColorLabel } from "@/lib/product-card";
+import { productColorChoices, productColorHex, productColorLabel, requestedProductColor } from "@/lib/product-card";
 import { LensWizard } from "@/components/LensWizard/LensWizard";
 import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
@@ -174,18 +174,18 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const isSaved = saved.includes(product.slug);
   const isLens = product.category === "kontaktnye-linzy";
   const search = useLocation({ select: (location) => location.searchStr });
-  const requested = new URLSearchParams(search);
   const colorChoices = productColorChoices(product);
-  const requestedColor = !isLens && colorChoices.find((item) =>
-    item.inStock !== false && (item.offerId
-      ? String(item.offerId) === requested.get("offer") && item.inStock && hasProductPrice(item.price)
-      : item.name === requested.get("color")),
-  );
-  const initialColor = requestedColor || (colorChoices.length === 1 ? colorChoices[0] : undefined);
-  const [color, setColor] = useState(
-    product.lensOptions?.colors?.options[0]?.label ?? (requestedColor || colorChoices[0])?.name,
-  );
-  const [offerId, setOfferId] = useState(initialColor?.offerId);
+  const [color, setColor] = useState(product.lensOptions?.colors?.options[0]?.label ?? colorChoices[0]?.name);
+  const [offerId, setOfferId] = useState(colorChoices.length === 1 ? colorChoices[0].offerId : undefined);
+  const requestedColor = isLens ? undefined : requestedProductColor(colorChoices, search);
+  const requestedName = requestedColor?.name;
+  const requestedOfferId = requestedColor?.offerId;
+  // После монтирования: в готовом HTML параметров адреса нет.
+  useEffect(() => {
+    if (requestedName === undefined) return;
+    setColor(requestedName);
+    setOfferId(requestedOfferId);
+  }, [requestedName, requestedOfferId]);
   const [activeImage, setActiveImage] = useState<string>();
   const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [lensModal, setLensModal] = useState(false);
