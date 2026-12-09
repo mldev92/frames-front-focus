@@ -83,7 +83,12 @@ export function ServiceDetail({ service }: { service: Service }) {
             onSubmit={async (e) => {
               e.preventDefault();
               try {
-                await submitCallback({ name: sdName, phone: sdPhone, comment: `Услуга: ${service.title}` });
+                await submitCallback({
+                  name: sdName,
+                  phone: sdPhone,
+                  comment: `Услуга: ${service.title}`,
+                  city: city === "nvk" ? "Новокузнецк" : "Санкт-Петербург",
+                });
                 toast.success("Спасибо! Мы перезвоним для подтверждения.");
                 setSdName("");
                 setSdPhone("");

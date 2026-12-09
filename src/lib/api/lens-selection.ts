@@ -1,6 +1,7 @@
 import { lensRequestKey } from "@/lib/lens-request-key";
 import { securePost, securePostForm } from "@/lib/api/security";
 import { withStoreWrite } from "@/lib/api/store-write";
+import { useCityStore } from "@/lib/store/city";
 
 export interface LensSelectionRequestDraft {
   /**
@@ -79,6 +80,8 @@ export async function submitLensSelectionRequest(
     customer,
     prescriptionLater: options.prescriptionLater ?? false,
     sourceUrl: typeof window === "undefined" ? "" : window.location.href,
+    // Письмо уходит в салоны выбранного города: сервер выбирает ящик по этому полю.
+    city: useCityStore.getState().city === "nvk" ? "Новокузнецк" : "Санкт-Петербург",
   };
   const keyedPayload = { ...payload, requestKey: await lensRequestKey(payload, options.file) };
   let result: LensSelectionRequestResponse;
