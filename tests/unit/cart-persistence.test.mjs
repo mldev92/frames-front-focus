@@ -32,3 +32,42 @@ test("changed prescriptions invalidate checkout, while absent storage preserves 
   assert.equal(next.consume, current.consume);
   assert.equal(next.lines[0].parameters.prescription.right.sphere, "-3");
 });
+
+test("открытая панель корзины не сохраняется и не открывается сама после загрузки страницы", async () => {
+  const { persistedCartState } = await import("../../src/lib/cart-persistence.ts");
+  const values = new Map();
+  const storage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
+  const options = { name: "cart", storage: createJSONStorage(() => storage), merge: mergePersistedCart, partialize: persistedCartState, skipHydration: true };
+  const initial = () => ({ lines: [], isOpen: false, accessorySource: null, legacySyncStatus: "idle" });
+
+  // Покупатель добавил товар: панель открылась, корзина записана в хранилище.
+  const shopping = createStore(persist(initial, options));
+  shopping.setState({ lines: [{ lineId: "spb:57320", qty: 2 }], isOpen: true, accessorySource: { slug: "frame" } });
+  const saved = JSON.parse(values.get("cart")).state;
+  assert.deepEqual(saved.lines, [{ lineId: "spb:57320", qty: 2 }]);
+  for (const key of ["isOpen", "accessorySource", "legacySyncStatus"]) assert.ok(!(key in saved), key);
+
+  // Следующая страница: товары на месте, панель закрыта.
+  const nextPage = createStore(persist(initial, options));
+  await nextPage.persist.rehydrate();
+  assert.equal(nextPage.getState().lines.length, 1);
+  assert.equal(nextPage.getState().isOpen, false);
+
+  // В хранилище прежних посетителей признак уже записан: его тоже не восстанавливаем.
+  values.set("cart", JSON.stringify({ state: { lines: [{ lineId: "spb:1", qty: 1 }], isOpen: true }, version: 0 }));
+  const returning = createStore(persist(initial, options));
+  await returning.persist.rehydrate();
+  assert.equal(returning.getState().lines[0].lineId, "spb:1");
+  assert.equal(returning.getState().isOpen, false);
+
+  // Повторное чтение хранилища (другая вкладка) не закрывает открытую панель.
+  returning.setState({ isOpen: true });
+  await returning.persist.rehydrate();
+  assert.equal(returning.getState().isOpen, true);
+});
+
+test("корзина сохраняет состояние через общую функцию", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../../src/lib/store/cart.ts", import.meta.url), "utf8");
+  assert.match(source, /partialize: persistedCartState,/);
+});
