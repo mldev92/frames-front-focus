@@ -37,6 +37,7 @@ import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescripti
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
 import { progressiveSchemas } from "@/lib/progressive-lenses";
 import {
+  catalogLoaderDeps,
   applyCatalogState,
   catalogSearchSchema,
   normalizeCatalogSearch,
@@ -46,7 +47,7 @@ import {
 
 export const Route = createFileRoute("/catalog_s/$category/$slug")({
   validateSearch: (search: Record<string, unknown>) => normalizeCatalogSearch(catalogSearchSchema.parse(search)),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => catalogLoaderDeps(search),
   loader: async ({ params, deps, abortController }) => {
     const resolved = await resolveCatalogRoute(
       `${params.category}/${params.slug}`,

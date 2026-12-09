@@ -8,6 +8,7 @@ import { categoryForCatalogPath } from "@/data/categories";
 import { ProductPage } from "@/routes/catalog_s.$category.$slug";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import {
+  catalogLoaderDeps,
   applyCatalogState,
   catalogSearchSchema,
   normalizeCatalogSearch,
@@ -17,7 +18,7 @@ import {
 
 export const Route = createFileRoute("/catalog_s/$")({
   validateSearch: (search: Record<string, unknown>) => normalizeCatalogSearch(catalogSearchSchema.parse(search)),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => catalogLoaderDeps(search),
   loader: async ({ params, deps, abortController }) => {
     const resolved = await resolveCatalogRoute(params._splat ?? "", deps, "spb", abortController.signal);
     if (!resolved || !categoryForCatalogPath(resolved.sectionPath)) throw notFound();

@@ -12,6 +12,7 @@ import {
   contactLensCatalogTitle,
 } from "@/data/contact-lens-catalog-seo";
 import {
+  catalogLoaderDeps,
   applyCatalogState,
   catalogSearchSchema,
   loadCatalogPage,
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/catalog_s/$category/")({
   validateSearch: (search: Record<string, unknown>) =>
     normalizeCatalogSearch(catalogSearchSchema.parse(search)),
   // One request per distinct catalog state — these deps ARE the state.
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => catalogLoaderDeps(search),
   loader: ({ params, deps, abortController }) =>
     loadCatalogPage(params.category, deps, "spb", abortController.signal),
   head: ({ params, loaderData }) => {
