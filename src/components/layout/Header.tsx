@@ -21,7 +21,6 @@ import { AppointmentModal } from "@/components/AppointmentModal";
 import { MessengerFAB } from "@/components/MessengerFAB";
 import { Sheet, SheetClose, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Content as SheetPanel } from "@radix-ui/react-dialog";
-import { isLegacyEyewearOffer, isMisightOffer, isSpbHeaderOffer, MISIGHT_PROMO } from "@/data/promotions";
 
 const CITIES: { code: RegionCode; label: string }[] = [
   { code: "spb", label: "Санкт-Петербург" },
@@ -130,11 +129,9 @@ export function Header() {
   const [promoPaused, setPromoPaused] = useState(false);
   const promoRef = useRef<HTMLDivElement>(null);
   const contact = storefrontContact(cityCode, content);
-  const cityPromos = content.header_promos.links
-    .filter(([title, href]) => !isLegacyEyewearOffer(title) && (cityCode === "spb" || !isSpbHeaderOffer(title, href)))
-    .map(([title, href]) => isMisightOffer(title, href)
-      ? [MISIGHT_PROMO.headerTitle, MISIGHT_PROMO.promoHref]
-      : [title, href]);
+  // У каждого города свой список из админки: показываем ровно то, что в нём задано.
+  const promoBlock = cityCode === "nvk" ? "header_promos_nvk" : "header_promos";
+  const cityPromos = content[promoBlock].links;
   const currentPromo = cityPromos[promoIdx % cityPromos.length];
   const navigationItems: HeaderNavItem[] = content.header.links
     .map(([label, href]) => ({ label, href, mega: HEADER_NAV_ITEMS.find((item) => item.href === href)?.mega }))
@@ -433,7 +430,7 @@ export function Header() {
           {editing && (
             <div className="flex flex-wrap gap-1 border-b border-border py-1">
               <AdminEditAction href={siteContentEditor("header")} label="Редактировать главное меню сайта" action="Редактировать меню" />
-              <AdminEditAction href={siteContentEditor("header_promos")} label="Редактировать акции в шапке" action="Редактировать акции" />
+              <AdminEditAction href={siteContentEditor(promoBlock)} label="Редактировать акции в шапке" action="Редактировать акции" />
               <AdminEditAction href={siteContentEditor("phone")} label="Редактировать общий телефон" action="Редактировать телефон" />
               <AdminEditAction href={siteContentEditor(`contact_${cityCode}`)} label="Редактировать контакты региона" action="Редактировать контакты" />
             </div>
