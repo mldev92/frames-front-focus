@@ -10,6 +10,7 @@ import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { LensCartLine } from "@/components/LensCartLine";
 import { EYEWEAR_PROMO, hasProductPromo } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
+import { useStorefrontContent } from "@/lib/storefront-content";
 
 export const Route = createFileRoute("/basket")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/basket")({
 
 function CartPage() {
   const { lines, lensSelections, frameLensBundles, setQty, remove, clear, consumeLens, removeFrameLensBundle } = useCart();
+  const offer = useStorefrontContent().specials_main;
   const [lensSubmitted, setLensSubmitted] = useState(false);
   const [activeBundleId, setActiveBundleId] = useState<string>();
   const [submittedBundleRequest, setSubmittedBundleRequest] = useState<string>();
@@ -51,9 +53,9 @@ function CartPage() {
       <h1 className="font-serif text-4xl mb-8">Корзина · {count + frameLensBundles.length}</h1>
       {hasEyewear && (
         <section aria-labelledby="basket-promo-title" className="mb-6 max-w-3xl rounded-xl border border-border bg-cream p-4 text-sm leading-relaxed text-foreground sm:p-5">
-          <h2 id="basket-promo-title" className="font-serif text-xl leading-tight">{EYEWEAR_PROMO.offer.title}</h2>
-          <p className="mt-2">{EYEWEAR_PROMO.offer.text}</p>
-          <p className="mt-2">{EYEWEAR_PROMO.offer.note}</p>
+          <h2 id="basket-promo-title" className="font-serif text-xl leading-tight">{offer.title}</h2>
+          <p className="mt-2">{offer.text}</p>
+          <p className="mt-2">{offer.note}</p>
           <a href={`/#${EYEWEAR_PROMO.id}`} className="mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-brand">
             Условия скидки на следующий заказ очков
           </a>

@@ -29,15 +29,7 @@ export interface PromoBannerData {
 export const EYEWEAR_PROMO = {
   id: "eyewear-offer",
   title: "Скидка 20% на повторный заказ очков",
-  qualifyingOrder: "Мы установим наши линзы в оправу, купленную у нас, или в вашу собственную.",
   validity: "Скидка действует в течение 6 месяцев после первого заказа.",
-  availability: "Предложение действует бессрочно.",
-  // Текст дизайнера для главной и корзины (аудит № 51).
-  offer: {
-    title: "Покупайте вместе и экономьте",
-    text: "Дарим скидку 20% на следующие очки! Купите готовую пару очков и получите скидку на следующий заказ в течение 6 месяцев. Скидкой могут воспользоваться ваши близкие или друзья.",
-    note: "Для получения скидки достаточно назвать номер телефона участника акции. Подробности акции уточняйте у консультанта.",
-  },
 } as const;
 
 const misightBenefits = "20 линз в подарок и скидка 2 000 ₽";
@@ -94,66 +86,8 @@ export function isMisightOffer(title: string, href: string): boolean {
 /**
  * Товар участвует в акции: значок «Акция» ставится везде, где товар показан (аудит № 56).
  * Правило то же, что у блока акции в карточке товара, и не зависит от записи в админке:
- * пока запись пуста или просрочена, акция всё равно идёт в «Специальных предложениях».
+ * карточки «Специальных предложений» редактируются отдельно и на значок не влияют.
  */
 export function hasProductPromo(product: { slug: string; name: string }, city: CityCode): boolean {
   return city === "spb" && isMisightPromoProduct(product);
 }
-
-export const promotions: Promotion[] = [
-  {
-    id: "progressive-spb",
-    badge: "Санкт-Петербург",
-    badgeVariant: "brand",
-    visual: "brand",
-    pct: "−25%",
-    title: "25% на прогрессивные линзы Varilux",
-    description:
-      "ESSILOR VARILUX COMFORT MAX\nESSILOR VARILUX COMFORT MAX F-360\nESSILOR VARILUX LIBERTY 3.0 BCT",
-    href: "/catalog_s/linzy_dlya_ochkov/?brand=ESSILOR&lensType=%D0%9F%D1%80%D0%BE%D0%B3%D1%80%D0%B5%D1%81%D1%81%D0%B8%D0%B2%D0%BD%D1%8B%D0%B5&technology=Varilux&discount=25",
-    location: "spb",
-  },
-  {
-    id: "stellest-spb",
-    badge: "Санкт-Петербург",
-    badgeVariant: "brand",
-    visual: "cream",
-    pct: "−90%",
-    title: "До 90% на линзы Stellest",
-    description:
-      "50% — Stellest Airwear Crizal Prevencia Plano\n20% — Stellest Airwear Crizal Rock\n90% — Stellest Airwear Tint при покупке прозрачных линз Stellest\n50% — Stellest 2.0 Airwear Tint при покупке прозрачных линз Stellest 2.0",
-    href: "/stellest-katalog-s-linzami/#stellest-offers",
-    location: "spb",
-  },
-  {
-    id: "sunglasses-spb",
-    badge: "Санкт-Петербург",
-    badgeVariant: "neutral",
-    visual: "dark",
-    pct: "−30%",
-    title: "От 30% на солнцезащитные очки",
-    description: "Скидка от 30% на солнцезащитные очки в Санкт-Петербурге. На некоторые модели скидка выше.",
-    href: "/catalog_s/solntsezashchitnye_ochki/?discount=30,40",
-    location: "spb",
-  },
-  {
-    id: "frames-spb",
-    badge: "Санкт-Петербург",
-    visual: "neutral",
-    pct: "−15%",
-    title: "Оправы со скидкой 15%",
-    description: "Модели со скидкой 15% в каталоге Санкт-Петербурга.",
-    href: "/catalog_s/opravy/?discount=15#catalog-products",
-    location: "spb",
-  },
-  {
-    id: "misight-spb",
-    badge: "Санкт-Петербург",
-    visual: "cream",
-    title: "MiSight 1 Day 90: подарок и скидка",
-    description: `${MISIGHT_PROMO.terms}\nАкция действует в Санкт-Петербурге.`,
-    href: MISIGHT_PROMO.promoHref,
-    ctaLabel: MISIGHT_PROMO.ctaLabel,
-    location: "spb",
-  },
-];

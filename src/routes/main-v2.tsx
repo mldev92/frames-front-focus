@@ -12,7 +12,7 @@ import { categories, catalogHref, productHref, regionalCatalogHref } from "@/dat
 import { bestsellers, newArrivals } from "@/data/products";
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
-import { promotions } from "@/data/promotions";
+import { useStorefrontContent } from "@/lib/storefront-content";
 import { useCityStore } from "@/lib/store/city";
 
 export const Route = createFileRoute("/main-v2")({
@@ -62,6 +62,7 @@ function HomePage() {
   const fourCats = categories.filter((c) => c.slug !== "aksessuary").slice(0, 4);
   const [aptOpen, setAptOpen] = useState(false);
   const city = useCityStore((state) => state.city);
+  const { specials } = useStorefrontContent();
 
   return (
     <div>
@@ -261,7 +262,10 @@ function HomePage() {
         </Reveal>
         {city === "spb" && (
           <Reveal delay={100}>
-            <PromoCards promotions={promotions} />
+            <PromoCards promotions={specials.cards.map((card, index) => ({
+              id: `special-${index}`, visual: "cream" as const, badge: card.badge, title: card.title,
+              description: card.text, href: card.href, ctaLabel: card.button || undefined,
+            }))} />
           </Reveal>
         )}
       </section>

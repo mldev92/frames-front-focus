@@ -63,7 +63,7 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   assert.match(header, /href=\{currentPromo\[1\]\}/);
   assert.doesNotMatch(routing, /"\/#promotions"/);
   const promoBlock = homepageRoute.slice(homepageRoute.indexOf("function MainV2PromoBlock"));
-  assert.match(promoBlock, /!promo\.location \|\| promo\.location === city/);
+  assert.match(promoBlock, /city === "nvk" \? "specials_nvk" : "specials"/);
   assert.doesNotMatch(promoBlock.slice(0, promoBlock.indexOf("return (")), /return null/);
   assert.match(megaMenu, /city === "spb" \? contactGuide : novokuznetskSalons/);
   assert.match(megaMenu, /label: "Салоны в Новокузнецке", href: "\/contacts\/"/);
@@ -107,13 +107,13 @@ test("region selector restores All Russia while retaining the SPb catalog contra
 // Аудит № 51: на главной и в корзине с оправой стоит текст дизайнера об акции.
 test("homepage and eyewear basket share the designer's repeat-order offer", async () => {
   const basket = await read("../src/routes/basket.tsx");
-  const promotions = await read("../src/data/promotions.ts");
   const homepage = await read("../src/routes/index.tsx");
+  const { specials_main: offer } = JSON.parse(await read("../public/storefront-content-defaults.json"));
 
-  assert.match(homepage, /offer\.title[\s\S]*?offer\.text[\s\S]*?offer\.note[\s\S]*?qualifyingOrder[\s\S]*?availability/);
-  assert.match(promotions, /title: "Покупайте вместе и экономьте"/);
-  assert.match(promotions, /Дарим скидку 20% на следующие очки!/);
-  assert.match(promotions, /Подробности акции уточняйте у консультанта\./);
+  assert.match(homepage, /main\.title[\s\S]*?main\.text[\s\S]*?main\.note[\s\S]*?main\.extra/);
+  assert.equal(offer.title, "Покупайте вместе и экономьте");
+  assert.match(offer.text, /Дарим скидку 20% на следующие очки!/);
+  assert.match(offer.note, /Подробности акции уточняйте у консультанта\./);
   assert.match(basket, /\{hasEyewear && \([\s\S]*?offer\.title[\s\S]*?offer\.text[\s\S]*?offer\.note/);
 });
 
@@ -130,7 +130,7 @@ test("shared pages derive regional text and links from the selected city", async
   assert.match(homepage, /catalogHref\("opravy", city\)/);
   assert.match(homepage, /href=\{serviceHref\(slug, city\)\}/);
   assert.match(homepage, /region === "spb" && \(\s*<section id="lens-selection"/);
-  assert.match(homepage, /id=\{EYEWEAR_PROMO\.id\}[\s\S]*?EYEWEAR_PROMO\.offer\.note[\s\S]*?href="\/contacts\/"/);
+  assert.match(homepage, /id=\{EYEWEAR_PROMO\.id\}[\s\S]*?main\.note[\s\S]*?href=\{main\.link\}/);
   assert.match(repair, /city === "nvk" \? NK_SALONS\[0\] : SPB_SALONS\[0\]/);
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
   assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);
