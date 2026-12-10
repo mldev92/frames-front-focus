@@ -33,6 +33,57 @@
   "header_promos_nvk": {
     "links": []
   },
+  "specials_main": {
+    "discount": "−20%",
+    "title": "Покупайте вместе и экономьте",
+    "text": "Дарим скидку 20% на следующие очки! Купите готовую пару очков и получите скидку на следующий заказ в течение 6 месяцев. Скидкой могут воспользоваться ваши близкие или друзья.",
+    "note": "Для получения скидки достаточно назвать номер телефона участника акции. Подробности акции уточняйте у консультанта.",
+    "extra": "Мы установим наши линзы в оправу, купленную у нас, или в вашу собственную. Предложение действует бессрочно.",
+    "button": "Найти ближайший салон",
+    "link": "/contacts/"
+  },
+  "specials": {
+    "cards": [
+      {
+        "badge": "Санкт-Петербург",
+        "title": "25% на прогрессивные линзы Varilux",
+        "text": "ESSILOR VARILUX COMFORT MAX\nESSILOR VARILUX COMFORT MAX F-360\nESSILOR VARILUX LIBERTY 3.0 BCT",
+        "href": "/catalog_s/linzy_dlya_ochkov/?brand=ESSILOR&lensType=%D0%9F%D1%80%D0%BE%D0%B3%D1%80%D0%B5%D1%81%D1%81%D0%B8%D0%B2%D0%BD%D1%8B%D0%B5&technology=Varilux&discount=25",
+        "button": ""
+      },
+      {
+        "badge": "Санкт-Петербург",
+        "title": "До 90% на линзы Stellest",
+        "text": "50% — Stellest Airwear Crizal Prevencia Plano\n20% — Stellest Airwear Crizal Rock\n90% — Stellest Airwear Tint при покупке прозрачных линз Stellest\n50% — Stellest 2.0 Airwear Tint при покупке прозрачных линз Stellest 2.0",
+        "href": "/stellest-katalog-s-linzami/#stellest-offers",
+        "button": ""
+      },
+      {
+        "badge": "Санкт-Петербург",
+        "title": "От 30% на солнцезащитные очки",
+        "text": "Скидка от 30% на солнцезащитные очки в Санкт-Петербурге. На некоторые модели скидка выше.",
+        "href": "/catalog_s/solntsezashchitnye_ochki/?discount=30,40",
+        "button": ""
+      },
+      {
+        "badge": "Санкт-Петербург",
+        "title": "Оправы со скидкой 15%",
+        "text": "Модели со скидкой 15% в каталоге Санкт-Петербурга.",
+        "href": "/catalog_s/opravy/?discount=15#catalog-products",
+        "button": ""
+      },
+      {
+        "badge": "Санкт-Петербург",
+        "title": "MiSight 1 Day 90: подарок и скидка",
+        "text": "При покупке двух упаковок по 90 линз — 20 линз в подарок и скидка 2 000 ₽.\nАкция действует в Санкт-Петербурге.",
+        "href": "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/?packs=2",
+        "button": "Участвовать в акции"
+      }
+    ]
+  },
+  "specials_nvk": {
+    "cards": []
+  },
   "hero": {
     "image_first": "/new_main_banner.webp",
     "image_second": "/main_banner_3.webp",

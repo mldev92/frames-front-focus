@@ -101,11 +101,12 @@ test("header heart opens the favorites page and the route ships to production", 
 });
 
 test("MiSight: ссылки с акции открывают карточку с двумя упаковками, выбор до 20", async () => {
-  const { MISIGHT_PROMO, PACK_CHOICES, packLabel, promotions, requestedPackQty } = await import("../src/data/promotions.ts");
+  const { MISIGHT_PROMO, PACK_CHOICES, packLabel, requestedPackQty } = await import("../src/data/promotions.ts");
   const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
 
   assert.equal(MISIGHT_PROMO.promoHref, `${MISIGHT_PROMO.productHref}?packs=2`);
-  assert.equal(promotions.find((promo) => promo.id === "misight-spb").href, MISIGHT_PROMO.promoHref);
+  const { specials } = JSON.parse(await read("../public/storefront-content-defaults.json"));
+  assert.ok(specials.cards.some((card) => card.href === MISIGHT_PROMO.promoHref));
 
   // верхняя граница та же, что в корзине
   assert.deepEqual(PACK_CHOICES, Array.from({ length: 20 }, (_, i) => i + 1));

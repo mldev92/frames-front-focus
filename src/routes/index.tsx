@@ -23,7 +23,7 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Users, Award } from "lucide-react";
-import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer, promotions } from "@/data/promotions";
+import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
 import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
@@ -988,15 +988,24 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
 
 function MainV2PromoBlock() {
   const city = useCityStore((state) => state.city);
-  const regionalPromotions = promotions.filter((promo) =>
-    (!promo.location || promo.location === city) && !isLegacyEyewearOffer(promo.title));
-  const hasRegionalPromotions = regionalPromotions.length > 0;
+  const content = useStorefrontContent();
+  // Карточки редактируются в админке: у Новокузнецка свой список.
+  const specialsBlock = city === "nvk" ? "specials_nvk" : "specials";
+  const main = content.specials_main;
+  const cards = content[specialsBlock].cards;
+  const hasRegionalPromotions = cards.length > 0;
 
   return (
     <>
       <h2 id="home-promotions-title" className="mb-5 font-serif text-2xl sm:mb-6 lg:mb-7 lg:text-3xl">
         Специальные предложения
       </h2>
+      <div className="mb-3 flex flex-wrap gap-2 empty:hidden">
+        <AdminEditAction href={siteContentEditor(specialsBlock)}
+          label="Редактировать карточки специальных предложений" action="Редактировать карточки" />
+        <AdminEditAction href={siteContentEditor("specials_main")}
+          label="Редактировать крупную карточку специальных предложений" action="Редактировать крупную карточку" />
+      </div>
       <div className={`grid gap-4 lg:gap-5 ${hasRegionalPromotions ? "lg:grid-cols-2" : ""}`}>
         <article
           id={EYEWEAR_PROMO.id}
@@ -1017,37 +1026,37 @@ function MainV2PromoBlock() {
           <div className="p-6 sm:p-8 xl:p-12">
             <p className="text-[11px] font-semibold tracking-[0.14em] text-brand-600 dark:text-brand-300">СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</p>
             <p className="mt-2 font-serif text-[clamp(3.25rem,6vw,4.5rem)] font-medium leading-none tracking-tight text-brand">
-              −20%
+              {main.discount}
             </p>
             <h3 className="mt-3 font-serif text-[clamp(1.6rem,2.8vw,2.25rem)] leading-[1.12]">
-              {EYEWEAR_PROMO.offer.title}
+              {main.title}
             </h3>
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground sm:max-lg:text-base xl:text-base">
-              <p>{EYEWEAR_PROMO.offer.text}</p>
-              <p>{EYEWEAR_PROMO.offer.note}</p>
+              <p>{main.text}</p>
+              <p>{main.note}</p>
             </div>
-            {/* Условия владельца, которых нет в тексте дизайнера. */}
             <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
-              {EYEWEAR_PROMO.qualifyingOrder} {EYEWEAR_PROMO.availability}
+              {main.extra}
             </p>
             <a
-              href="/contacts/"
+              href={main.link}
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand px-5 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none sm:w-fit sm:px-6"
             >
-              Найти ближайший салон <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              {main.button} <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
             </a>
           </div>
         </article>
-        {hasRegionalPromotions && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          {regionalPromotions.map((promo) => (
-            <a key={promo.id} href={promo.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
-              {promo.badge && <span className="mb-1 text-xs font-medium text-muted-foreground">{promo.badge}</span>}
-              <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{promo.title}</h3>
-              <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
-                {promo.description}
-              </p>
+        {/* Одну-две карточки не растягиваем на всю высоту крупной. */}
+        {hasRegionalPromotions && <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-1 ${cards.length < 3 ? "content-start" : ""}`}>
+          {cards.map((card, index) => (
+            <a key={`${index}-${card.href}`} href={card.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+              {card.badge && <span className="mb-1 text-xs font-medium text-muted-foreground">{card.badge}</span>}
+              <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">{card.title}</h3>
+              {card.text && <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted-foreground lg:text-sm">
+                {card.text}
+              </p>}
               <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
-                {promo.ctaLabel ?? "Подробнее"} <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+                {card.button || "Подробнее"} <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
               </span>
             </a>
           ))}
