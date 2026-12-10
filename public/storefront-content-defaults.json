@@ -27,8 +27,11 @@
     "links": [
       ["ДО 25% НА ПРОГРЕССИВНЫЕ ЛИНЗЫ ESSILOR", "/catalog_s/linzy_dlya_ochkov/?brand=ESSILOR&lensType=Прогрессивные&technology=Varilux&discount=25"],
       ["ДО 90% НА ЛИНЗЫ STELLEST", "/stellest-katalog-s-linzami/"],
-      ["MISIGHT 1 DAY 90: 20 ЛИНЗ В ПОДАРОК И СКИДКА 2 000 ₽", "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/"]
+      ["Санкт-Петербург · MiSight 1 Day 90: 20 линз в подарок и скидка 2 000 ₽", "/catalog_s/kontaktnye_linzy_/dlya_kontrolya_miopii/misight_1_day_90sht_/?packs=2"]
     ]
+  },
+  "header_promos_nvk": {
+    "links": []
   },
   "hero": {
     "image_first": "/new_main_banner.webp",

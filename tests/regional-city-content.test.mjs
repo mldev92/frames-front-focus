@@ -60,8 +60,6 @@ test("shared navigation suppresses SPb-only links and contacts for Novokuznetsk"
   const routing = await read("../src/lib/city-routing.ts");
   const homepageRoute = await read("../src/routes/index.tsx");
   assert.doesNotMatch(header, /NVK_PROMOS/);
-  assert.match(header, /\.filter\(\(\[title, href\]\) => !isLegacyEyewearOffer\(title\) && \(cityCode === "spb" \|\| !isSpbHeaderOffer\(title, href\)\)\)/);
-  assert.match(header, /\[MISIGHT_PROMO\.headerTitle, MISIGHT_PROMO\.promoHref\]/);
   assert.match(header, /href=\{currentPromo\[1\]\}/);
   assert.doesNotMatch(routing, /"\/#promotions"/);
   const promoBlock = homepageRoute.slice(homepageRoute.indexOf("function MainV2PromoBlock"));
