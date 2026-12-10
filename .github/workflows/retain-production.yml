@@ -56,12 +56,13 @@ jobs:
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
-      - uses: actions/download-artifact@v4
+      - name: Download the stored copies back
         if: steps.inventory.outputs.count != '0'
-        with:
-          artifact-ids: ${{ steps.archive.outputs.artifact-id }}
-          merge-multiple: true
-          path: restored
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.archive.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.archive.outputs.artifact-digest }}
+        run: bash scripts/download-retention-artifact.sh "$ARTIFACT_ID" "$ARTIFACT_DIGEST" restored
       - name: Verify stored copies and prune under deployment lock
         if: steps.inventory.outputs.count != '0' || steps.inventory.outputs.pending != '0'
         run: bash scripts/production-retention.sh prune

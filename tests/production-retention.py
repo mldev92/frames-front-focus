@@ -7,6 +7,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,56 @@ class Retention(unittest.TestCase):
             verify = [sys.executable, ROOT / "scripts/verify-retention-archive.py", archive, sha]
             run(*verify, manifest)
             run(*verify, "0" * 64, ok=False)
+
+    @unittest.skipUnless(os.name == "posix", "Runner downloads with POSIX tools")
+    def test_download_waits_for_the_new_artifact(self):
+        with tempfile.TemporaryDirectory() as workspace:
+            work = Path(workspace)
+            stored = work / "stored.zip"
+            with zipfile.ZipFile(stored, "w") as archive:
+                archive.writestr("release.json", "Stored copy")
+            tools = work / "tools"
+            tools.mkdir()
+            # Вместо GitHub: первые MISSES запросов отвечают «артефакт не найден».
+            fake_curl = tools / "curl"
+            fake_curl.write_text(
+                f"#!{sys.executable}\n"
+                "import os, shutil, sys\n"
+                "calls = open(os.environ['CALLS'], 'a+')\n"
+                "calls.write(sys.argv[-1] + '\\n')\n"
+                "calls.seek(0)\n"
+                "if len(calls.readlines()) <= int(os.environ['MISSES']):\n"
+                "    sys.exit(22)\n"
+                "shutil.copy(os.environ['STORED'], sys.argv[sys.argv.index('--output') + 1])\n"
+            )
+            fake_sleep = tools / "sleep"
+            fake_sleep.write_text("#!/bin/sh\n")
+            fake_curl.chmod(0o755)
+            fake_sleep.chmod(0o755)
+
+            def download(name, misses, expected):
+                env = dict(
+                    os.environ, PATH=f"{tools}{os.pathsep}{os.environ['PATH']}",
+                    GH_TOKEN="token", GITHUB_API_URL="https://api.invalid",
+                    GITHUB_REPOSITORY="owner/repo", STORED=str(stored),
+                    CALLS=str(work / f"{name}.calls"), MISSES=str(misses),
+                )
+                result = subprocess.run(
+                    ["bash", ROOT / "scripts/download-retention-artifact.sh", "123", expected, work / name],
+                    capture_output=True, text=True, env=env,
+                )
+                return result, (work / f"{name}.calls").read_text().splitlines()
+
+            result, calls = download("late", 2, digest(stored))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((work / "late/release.json").read_text(), "Stored copy")
+            self.assertEqual(calls, ["https://api.invalid/repos/owner/repo/actions/artifacts/123/zip"] * 3)
+            # Без проверенной копии выпуски не удаляются: шаг обязан упасть.
+            for name, misses, expected in (("absent", 99, digest(stored)), ("changed", 0, "0" * 64)):
+                result, calls = download(name, misses, expected)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(len(calls), 6)
+                self.assertFalse((work / name).exists())
 
     def release(self, path, sha):
         path.mkdir()
