@@ -55,7 +55,8 @@ export function productSchemaScripts(
   canonical: string,
   validUntil: string | undefined = import.meta.env?.VITE_PRICE_VALID_UNTIL || undefined,
 ) {
-  if (!hasProductPrice(product.price)) return [];
+  // 500 000 ₽ — старая заглушка вместо цены: тот же порог, что в фиде.
+  if (!hasProductPrice(product.price) || product.price >= 500000) return [];
   const rock = isStellestRockProduct(product)
     && canonical === "https://optika100.com" + stellestRockProductPath;
   const brand = product.brand?.trim()

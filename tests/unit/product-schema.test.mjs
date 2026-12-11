@@ -64,7 +64,8 @@ test('без артикула, бренда и фото остаются тол�
 });
 
 test('товар без цены не получает разметку', () => {
-  for (const price of [0, Number.NaN, null]) assert.deepEqual(productSchemaScripts({ ...misight, price }, url), []);
+  // 500 000 ₽ — старая заглушка вместо цены, в фид она тоже не попадает.
+  for (const price of [0, Number.NaN, null, 500000]) assert.deepEqual(productSchemaScripts({ ...misight, price }, url), []);
 });
 
 test('текст товара не может закрыть тег скрипта', () => {
