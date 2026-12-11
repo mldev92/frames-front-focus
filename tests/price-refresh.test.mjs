@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { pathToFileURL } from "node:url";
+import {
+  fetchLivePrices,
+  preparePriceRefresh,
+  readPriceFile,
+  refreshPrices,
+} from "../scripts/price-refresh.mjs";
+import { releaseMode } from "../scripts/storefront-release-mode.mjs";
+
+const live = (entries) =>
+  new Map(
+    entries.map(([id, slug, price, oldPrice = null, discountPercent = null]) => [
+      id,
+      { slug, price, oldPrice, discountPercent },
+    ]),
+  );
+const card = (id, slug, price, extra = {}) => ({
+  id,
+  slug,
+  price,
+  category: "kontaktnye-linzy",
+  ...extra,
+});
+const temporary = (t) => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "o100-prices-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+};
+
+test("текущая цена заменяет опубликованную в любой карточке товара на странице", () => {
+  const product = card(50253, "misight_30", 3800, { badges: ["В наличии"] });
+  const shared = card(50254, "misight_90", 9800);
+  const matches = [
+    { id: "__root__", data: undefined },
+    { id: "page", data: { data: { product, related: [shared] }, popular: [shared] } },
+  ];
+  const changes = refreshPrices(
+    matches,
+    live([
+      [50253, "misight_30", 3450],
+      [50254, "misight_90", 9450],
+    ]),
+  );
+  assert.equal(product.price, 3450);
+  assert.equal(shared.price, 9450);
+  assert.deepEqual(product.badges, ["В наличии"]);
+  assert.equal(matches[1].data.data.related[0], matches[1].data.popular[0]);
+  assert.deepEqual(changes, [
+    { id: 50253, slug: "misight_30", from: 3800, to: 3450 },
+    { id: 50254, slug: "misight_90", from: 9800, to: 9450 },
+  ]);
+});
+
+test("скидка появляется и снимается вместе со старой ценой и значком", () => {
+  const starts = card(1, "a", 1000, { badges: ["В наличии"] });
+  const ends = card(2, "b", 800, {
+    oldPrice: 1000,
+    discountPercent: 20,
+    badges: ["Скидка", "В наличии"],
+  });
+  refreshPrices(
+    [{ id: "p", data: [starts, ends] }],
+    live([
+      [1, "a", 900, 1000, 10],
+      [2, "b", 1000],
+    ]),
+  );
+  assert.deepEqual(
+    [starts.price, starts.oldPrice, starts.discountPercent, starts.badges],
+    [900, 1000, 10, ["В наличии", "Скидка"]],
+  );
+  assert.equal(ends.price, 1000);
+  assert.equal("oldPrice" in ends, false);
+  assert.equal("discountPercent" in ends, false);
+  assert.deepEqual(ends.badges, ["В наличии"]);
+});
+
+test("не трогаются чужие карточки, неизвестные товары, пустые цены и непохожие данные", () => {
+  const matches = [
+    {
+      id: "p",
+      data: {
+        products: [
+          card(1, "renamed", 500),
+          card(2, "unknown", 500),
+          card(3, "unpriced", 500),
+          card(4, "zero", 500),
+        ],
+        lensLines: [{ id: "1", slug: "a", price: 500 }],
+        priceBounds: { min: 500, max: 900 },
+        same: card(5, "same", 500, { badges: ["Скидка"] }),
+      },
+    },
+  ];
+  const original = structuredClone(matches);
+  const changes = refreshPrices(
+    matches,
+    live([
+      [1, "a", 100],
+      [3, "unpriced", null],
+      [4, "zero", 0],
+      [5, "same", 500],
+    ]),
+  );
+  assert.deepEqual(matches, original);
+  assert.deepEqual(changes, []);
+});
+
+// Повторяет контракт products.php: Петербург отдаёт не больше 500 товаров раздела.
+function storeApi({ failures = 0 } = {}) {
+  const requests = [];
+  const product = (id) => ({ id, slug: "item_" + id, price: 1000 + id });
+  const women = Array.from({ length: 700 }, (_, index) => product(index + 1));
+  const lenses = [
+    { ...product(9001), oldPrice: 12000, discountPercent: 5 },
+    { ...product(9002), price: null },
+  ];
+  const sections = {
+    spb: ["opravy", "opravy/zhenskie", "linzy_dlya_ochkov"].map((p) => ({
+      path: `/catalog_s/${p}/`,
+    })),
+    nvk: ["kontaktnye_linzy"].map((p) => ({ path: `/catalog_n/${p}/` })),
+  };
+  const fetch = async (address) => {
+    const url = new URL(address);
+    requests.push(url);
+    if (failures-- > 0) return { ok: false, status: 503 };
+    const city = url.searchParams.get("city");
+    if (url.pathname.endsWith("catalog_sections.php")) {
+      return { ok: true, json: async () => ({ city, sections: sections[city] }) };
+    }
+    const category = url.searchParams.get("category");
+    const sort = url.searchParams.get("sort");
+    let all =
+      category === "linzy_dlya_ochkov"
+        ? lenses
+        : category === "kontaktnye_linzy"
+          ? [product(7001)]
+          : women;
+    if (sort === "price_desc") all = [...all].reverse();
+    all = all.slice(0, 500);
+    const page = Number(url.searchParams.get("page"));
+    const limit = Number(url.searchParams.get("limit"));
+    return {
+      ok: true,
+      json: async () => ({
+        products: all.slice((page - 1) * limit, page * limit),
+        total: all.length,
+        pages: Math.ceil(all.length / limit),
+      }),
+    };
+  };
+  return { fetch, requests };
+}
+
+test("цены собираются из всех разделов, включая обрезанные пятью сотнями", async () => {
+  const api = storeApi();
+  const pauses = [];
+  const result = await fetchLivePrices("https://optika100.com", {
+    fetch: api.fetch,
+    pause: async (ms) => pauses.push(ms),
+  });
+  const prices = new Map(result.products.map(([id, ...rest]) => [id, rest]));
+  assert.equal([...prices.keys()].filter((id) => id <= 700).length, 700);
+  assert.deepEqual(prices.get(700), ["item_700", 1700, null, null]);
+  assert.deepEqual(prices.get(9001), ["item_9001", 10001, 12000, 5]);
+  assert.equal(prices.has(9002), false);
+  assert.deepEqual(prices.get(7001), ["item_7001", 8001, null, null]);
+  assert.equal(result.origin, "https://optika100.com");
+  assert.ok(Number.isFinite(Date.parse(result.fetchedAt)));
+  assert.ok(api.requests.every((url) => url.origin === "https://optika100.com"));
+  // Не чаще одного запроса в секунду.
+  assert.equal(pauses.length, api.requests.length - 1);
+  assert.ok(pauses.every((ms) => ms > 0 && ms <= 1000));
+});
+
+test("разовый сбой запроса повторяется, устойчивый — прерывает сбор", async () => {
+  const pause = async () => {};
+  const once = storeApi({ failures: 1 });
+  const result = await fetchLivePrices("https://optika100.com", { fetch: once.fetch, pause });
+  assert.ok(result.products.length > 700);
+  const broken = storeApi({ failures: 99 });
+  await assert.rejects(
+    fetchLivePrices("https://optika100.com", { fetch: broken.fetch, pause }),
+    /503/,
+  );
+  assert.equal(broken.requests.length, 2);
+});
+
+test("выпуск получает файл цен или продолжается без него с предупреждением", async (t) => {
+  const directory = temporary(t);
+  const file = path.join(directory, "live-prices.json");
+  const summary = path.join(directory, "summary.md");
+  const pause = async () => {};
+  const log = [];
+  const options = { fetch: storeApi().fetch, pause, warn: (line) => log.push(line) };
+
+  const ready = await preparePriceRefresh(file, { ...options, env: {} });
+  assert.equal(ready.file, file);
+  assert.equal(ready.sha256, createHash("sha256").update(readFileSync(file)).digest("hex"));
+  assert.equal(readPriceFile(file).get(700).price, 1700);
+  assert.equal(ready.products, readPriceFile(file).size);
+
+  assert.equal(
+    await preparePriceRefresh(file, { ...options, env: { O100_PRICE_REFRESH: "off" } }),
+    null,
+  );
+  const failed = await preparePriceRefresh(path.join(directory, "none.json"), {
+    ...options,
+    fetch: storeApi({ failures: 99 }).fetch,
+    env: { GITHUB_STEP_SUMMARY: summary },
+  });
+  assert.equal(failed, null);
+  assert.match(log.join("\n"), /503/);
+  assert.match(readFileSync(summary, "utf8"), /не обновлены/);
+
+  const reused = await preparePriceRefresh(path.join(directory, "unused.json"), {
+    ...options,
+    fetch: () => assert.fail("готовый файл не должен скачиваться заново"),
+    env: { O100_PRICE_FILE: file },
+  });
+  assert.equal(reused.file, file);
+});
+
+test("офлайн-загрузчик отдаёт опубликованной странице текущую цену", (t) => {
+  const directory = temporary(t);
+  const html =
+    '<script>$_TSR.router=($R=>$R[0]={matches:[$R[1]={i:"/p/",s:"success",' +
+    'l:{id:50253,slug:"misight_30",price:3800}}]})($R["tsr"])</script>';
+  mkdirSync(path.join(directory, "p"));
+  writeFileSync(path.join(directory, "p", "index.html"), html);
+  writeFileSync(
+    path.join(directory, "release-manifest.json"),
+    JSON.stringify({
+      frontendSha: "0".repeat(40),
+      files: { "p/index.html": createHash("sha256").update(html).digest("hex") },
+    }),
+  );
+  const prices = path.join(directory, "live-prices.json");
+  writeFileSync(
+    prices,
+    JSON.stringify({
+      version: 1,
+      origin: "https://optika100.com",
+      fetchedAt: new Date().toISOString(),
+      products: [[50253, "misight_30", 3450, null, null]],
+    }),
+  );
+  const probe = path.join(directory, "probe.mjs");
+  writeFileSync(
+    probe,
+    `
+    const route = { id: "/p/", options: { loader() {} } };
+    globalThis.o100PublishedLoaders({
+      looseRoutesById: { route }, matchRoutes: () => [{ routeId: "/p/", id: "/p/" }],
+    });
+    console.log(JSON.stringify(route.options.loader({ location: { pathname: "/p/", search: {} } })));
+  `,
+  );
+  const run = (priceFile) =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        ["--import", pathToFileURL(path.resolve("scripts/published-loaders.mjs")).href, probe],
+        {
+          encoding: "utf8",
+          env: { ...process.env, O100_PUBLISHED_DIR: directory, O100_PRICE_FILE: priceFile },
+        },
+      ),
+    );
+  assert.equal(run(prices).price, 3450);
+  assert.equal(run("").price, 3800);
+});
+
+test("обновление цен не требует полного снимка каталога", (t) => {
+  const previous = process.cwd();
+  const repo = temporary(t);
+  t.after(() => process.chdir(previous));
+  process.chdir(repo);
+  const git = (...args) =>
+    execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init");
+  git("config", "user.email", "test@example.com");
+  git("config", "user.name", "Test");
+  writeFileSync("README.md", "base\n");
+  git("add", ".");
+  git("commit", "-m", "base");
+  const parent = git("rev-parse", "HEAD");
+  mkdirSync("scripts");
+  writeFileSync("scripts/price-refresh.mjs", "export {};\n");
+  git("add", ".");
+  git("commit", "-m", "prices");
+  assert.equal(releaseMode(parent).mode, "code-only");
+  process.chdir(previous);
+});

@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { publishedMatches } from "./published-page.mjs";
+import { preparePriceRefresh, readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
 import { appendStandaloneSitemap } from "./standalone-pages.mjs";
 import { redirectPaths } from "./catalog-link-check.mjs";
@@ -169,11 +170,13 @@ await writeFile(
     standalonePaths,
   }),
 );
+const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"));
 const preload = (name) => new URL(name, import.meta.url).href;
 const env = {
   ...process.env,
   O100_PROGRESSIVE_CATALOG: decision.progressiveCatalog ? "1" : "",
   O100_PUBLISHED_DIR: parent,
+  O100_PRICE_FILE: priceRefresh?.file ?? "",
   VITE_RELEASE_SHA: sha,
   VITE_BITRIX_API: "https://optika100.com",
   O100_BUILD_ORIGIN: "https://optika100.com",
@@ -208,12 +211,9 @@ async function walk(dir) {
   }
 }
 const shell = await readFile(path.join(client, "_shell.html"), "utf8");
-if (
-  !isDeepStrictEqual(
-    publishedMatches((await readPublished("_shell.html")).toString()),
-    publishedMatches(shell),
-  )
-)
+const publishedShell = publishedMatches((await readPublished("_shell.html")).toString());
+refreshPrices(publishedShell, readPriceFile(env.O100_PRICE_FILE));
+if (!isDeepStrictEqual(publishedShell, publishedMatches(shell)))
   throw Error("Shell route data changed");
 const count = Math.max(1, Math.min(6, availableParallelism() - 1, routes.length));
 const controller = new AbortController();
@@ -242,6 +242,17 @@ try {
   );
 } finally {
   controller.abort();
+}
+const priceChanges = new Map();
+for (let index = 0; index < count; index++) {
+  const file = `generated/price-changes-${index}.json`;
+  for (const change of JSON.parse(await readFile(file))) priceChanges.set(change.id, change);
+}
+await writeFile("generated/price-changes.json", JSON.stringify([...priceChanges.values()]));
+if (priceRefresh) {
+  console.log("Prices refreshed in published pages:", priceChanges.size, "products");
+  for (const { id, slug, from, to } of [...priceChanges.values()].slice(0, 100))
+    console.log("  ", id, slug, from, "->", to);
 }
 await writeFile(path.join(client, ".release-sha"), sha + "\n");
 await walk(client);
@@ -288,6 +299,16 @@ const manifest = {
     parentSha: baseline.frontendSha,
     parentManifestSha256: digest(manifestBytes),
     standalonePaths,
+    ...(priceRefresh
+      ? {
+          priceRefresh: {
+            sha256: priceRefresh.sha256,
+            fetchedAt: priceRefresh.fetchedAt,
+            products: priceRefresh.products,
+            changed: priceChanges.size,
+          },
+        }
+      : {}),
     ...(decision.stellestCatalog ? { stellestCatalog: true } : {}),
     ...(decision.stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(decision.progressiveCatalog ? { progressiveCatalogSha256: digest(await readFile(progressiveDataFile)) } : {}),

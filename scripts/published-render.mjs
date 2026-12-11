@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import server from "../dist/server/server.js";
 import { matchesStandaloneRoute, publishedMatches, routeFile } from "./published-page.mjs";
+import { readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { catalogHtmlProblems } from "./catalog-html-validation.mjs";
 import { catalogLinks, redirectPaths } from "./catalog-link-check.mjs";
 import { amendStellestMatches, loadStellestCatalog } from "./stellest-published-catalog.mjs";
@@ -18,6 +19,8 @@ const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(await readFile(path.join(parent, "release-manifest.json")));
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
 const progressive = loadProgressiveCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const prices = readPriceFile(process.env.O100_PRICE_FILE);
+const priceChanges = new Map();
 const allowed = new Set([
   ...routes,
   ...redirectPaths(await readFile("deploy/redirects.production.txt", "utf8")),
@@ -81,6 +84,7 @@ for (let i = index; i < routes.length; i += count) {
         route,
         progressive,
       );
+      for (const change of refreshPrices(expected, prices)) priceChanges.set(change.id, change);
       if (!isDeepStrictEqual(expected, matches))
         throw Error("Route or catalog data changed");
       if (source.match(identity)?.[1] !== html.match(identity)?.[1])
@@ -107,3 +111,4 @@ for (let i = index; i < routes.length; i += count) {
     throw Error("Offline render failed at " + route, { cause: error });
   }
 }
+await writeFile(`generated/price-changes-${index}.json`, JSON.stringify([...priceChanges.values()]));
