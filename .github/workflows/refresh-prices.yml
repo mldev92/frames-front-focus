@@ -13,9 +13,8 @@ on:
         default: report
 
 permissions:
-  contents: write
+  contents: read
   actions: write
-  pull-requests: write
 
 # Своя группа: публикация внутри запуска занимает optika100-production.
 concurrency:
@@ -40,6 +39,8 @@ jobs:
           ref: release/storefront
           path: source
           fetch-depth: 0
+          # Токен владельца: им отправляется ветка метки.
+          token: ${{ secrets.PRICE_REFRESH_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -61,6 +62,7 @@ jobs:
       - name: Обновить цены
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ secrets.PRICE_REFRESH_TOKEN }}
           SOURCE_DIR: source
           STATE_FILE: state/published-prices.json
         run: node controller/scripts/nightly-price-refresh.mjs

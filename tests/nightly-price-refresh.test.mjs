@@ -4,7 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { nightlyRefresh, pendingCode, priceState } from "../scripts/nightly-price-refresh.mjs";
+import {
+  markerCommit,
+  nightlyRefresh,
+  pendingCode,
+  priceState,
+} from "../scripts/nightly-price-refresh.mjs";
 
 const row = (id, price, oldPrice = null) => [id, "slug-" + id, price, oldPrice, null];
 const live = "a".repeat(40);
@@ -159,4 +164,54 @@ test("метки не считаются кодом, а правка и отка
   assert.equal(pendingCode(dir, "c".repeat(40)), true);
   assert.equal(pendingCode(dir, published, published), false);
   assert.equal(pendingCode(dir, published, next), true);
+});
+
+function marker_({ refusals = 0, checks = async () => {} } = {}) {
+  const calls = [];
+  let refused = 0;
+  const tools = {
+    day: "2026-12-12",
+    id: "5",
+    log: () => {},
+    pause: async () => {},
+    git: (...args) => (calls.push(["git", ...args]), "h".repeat(40)),
+    pr: (...args) => {
+      calls.push(["pr", ...args]);
+      if (args[0] === "create") return "https://github.com/o/r/pull/9";
+      if (args[0] === "merge" && refused++ < refusals) throw Error("not mergeable");
+      return "m".repeat(40);
+    },
+    waitForChecks: checks,
+  };
+  const prCalls = (name) => calls.filter((c) => c[0] === "pr" && c[1] === name);
+  return { tools, calls, prCalls };
+}
+
+test("метка сливается через pull request и не запускает вторую подготовку", async () => {
+  const { tools, calls, prCalls } = marker_({ refusals: 2 });
+  assert.equal(await markerCommit(tools), "m".repeat(40));
+  assert.equal(prCalls("merge").length, 3);
+  const merge = prCalls("merge")[0];
+  assert.equal(
+    merge[merge.indexOf("--subject") + 1],
+    "Обновление цен в поиске 2026-12-12 [skip ci]",
+  );
+  assert.equal(merge[merge.indexOf("--match-head-commit") + 1], "h".repeat(40));
+  const commit = calls.find((c) => c.includes("--allow-empty"));
+  assert.ok(!commit.join(" ").includes("skip ci"));
+  assert.equal(prCalls("close").length, 0);
+});
+
+test("после неудачных проверок pull request закрывается вместе с веткой", async () => {
+  const { tools, prCalls } = marker_({
+    checks: async () => {
+      throw Error("checks failed");
+    },
+  });
+  await assert.rejects(markerCommit(tools), /checks failed/);
+  assert.equal(prCalls("merge").length, 0);
+  assert.deepEqual(prCalls("close")[0].slice(2), [
+    "https://github.com/o/r/pull/9",
+    "--delete-branch",
+  ]);
 });
