@@ -84,7 +84,8 @@ for (let i = index; i < routes.length; i += count) {
         route,
         progressive,
       );
-      for (const change of refreshPrices(expected, prices)) priceChanges.set(change.id, change);
+      for (const change of refreshPrices(expected, prices))
+        priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
       if (!isDeepStrictEqual(expected, matches))
         throw Error("Route or catalog data changed");
       if (source.match(identity)?.[1] !== html.match(identity)?.[1])

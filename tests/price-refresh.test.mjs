@@ -300,3 +300,84 @@ test("обновление цен не требует полного снимк�
   assert.equal(releaseMode(parent).mode, "code-only");
   process.chdir(previous);
 });
+
+const stock = (entries) =>
+  new Map(
+    entries.map(([id, slug, inStock, price = null]) => [
+      id,
+      { slug, price, oldPrice: null, discountPercent: null, inStock },
+    ]),
+  );
+
+test("проданный товар перестаёт числиться в наличии, а появившийся возвращается", () => {
+  const sold = card(1, "sold", 500, { inStock: true, badges: ["Скидка", "В наличии"], oldPrice: 600 });
+  const back = card(2, "back", 700, { inStock: false });
+  const unknown = card(3, "unknown", 900, { inStock: true, badges: ["В наличии"] });
+  const changes = refreshPrices(
+    [{ id: "page", data: { products: [sold, back, unknown] } }],
+    stock([
+      [1, "sold", false],
+      [2, "back", true, 700],
+      [3, "unknown", undefined],
+    ]),
+  );
+  assert.deepEqual(
+    [sold.inStock, sold.price, sold.oldPrice, sold.badges],
+    [false, 500, 600, ["Скидка"]],
+  );
+  assert.deepEqual([back.inStock, back.badges], [true, ["В наличии"]]);
+  assert.deepEqual([unknown.inStock, unknown.badges], [true, ["В наличии"]]);
+  // Смена наличия не считается сменой цены.
+  assert.deepEqual(changes, [
+    { id: 1, slug: "sold", inStock: false },
+    { id: 2, slug: "back", inStock: true },
+  ]);
+});
+
+const stateResponse = (products, generatedAt = new Date().toISOString()) => ({
+  ok: true,
+  json: async () => ({ version: 1, generatedAt, products }),
+});
+
+test("выпуск берёт наличие из файла магазина, а цены из списков", async (t) => {
+  const directory = temporary(t);
+  const api = storeApi();
+  const fetch = async (address) =>
+    String(address).endsWith("/feeds/store-state.json")
+      ? stateResponse([
+          [9001, "item_9001", 99999, null, null, true],
+          [9003, "item_9003", null, null, null, false],
+        ])
+      : api.fetch(address);
+  const file = path.join(directory, "live-prices.json");
+  await preparePriceRefresh(file, { env: {}, fetch, pause: async () => {} });
+  const prices = readPriceFile(file);
+  assert.equal(prices.get(9001).price, 10001);
+  assert.equal(prices.get(9001).inStock, true);
+  assert.deepEqual(
+    [prices.get(9003).price, prices.get(9003).inStock],
+    [null, false],
+  );
+  assert.equal(prices.get(7001).inStock, undefined);
+});
+
+test("без свежего файла наличия выпуск обновляет только цены и предупреждает", async (t) => {
+  const directory = temporary(t);
+  const old = new Date(Date.now() - 4 * 3600_000).toISOString();
+  for (const answer of [{ ok: false, status: 404 }, stateResponse([[9001, "item_9001", 1, null, null, false]], old)]) {
+    const api = storeApi();
+    const warnings = [];
+    const file = path.join(directory, "live-prices.json");
+    const result = await preparePriceRefresh(file, {
+      env: {},
+      fetch: async (address) =>
+        String(address).endsWith("/feeds/store-state.json") ? answer : api.fetch(address),
+      pause: async () => {},
+      warn: (message) => warnings.push(message),
+    });
+    assert.ok(result.products > 700);
+    assert.equal(readPriceFile(file).get(9001).inStock, undefined);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /Наличие/);
+  }
+});

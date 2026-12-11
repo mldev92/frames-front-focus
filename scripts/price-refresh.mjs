@@ -11,6 +11,8 @@ const PAGE_SIZE = 96;
 // Столько товаров петербургский products.php отдаёт из раздела в одной сортировке.
 const SECTION_CAP = 500;
 const MAX_AGE_MS = 24 * 3600_000;
+// Файл наличия переписывается на сервере раз в час (feeds/generate_store_feeds.php).
+const STATE_MAX_AGE_MS = 3 * 3600_000;
 
 export async function fetchLivePrices(origin, { fetch = globalThis.fetch, pause = delay } = {}) {
   let started = 0;
@@ -81,6 +83,28 @@ export async function fetchLivePrices(origin, { fetch = globalThis.fetch, pause 
   };
 }
 
+// Списки магазина не показывают снятые с продажи товары, поэтому наличие берётся из файла,
+// который сервер строит из всего каталога. Цены товаров из списков он не заменяет.
+export async function addStoreState(data, origin, { fetch = globalThis.fetch } = {}) {
+  const response = await fetch(new URL("/feeds/store-state.json", origin), {
+    headers: { "User-Agent": "o100-price-refresh" },
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw Error("HTTP " + response.status);
+  const state = await response.json();
+  if (state.version !== 1 || !Array.isArray(state.products)) throw Error("неизвестный формат файла");
+  if (!(Date.now() - Date.parse(state.generatedAt) < STATE_MAX_AGE_MS))
+    throw Error("файл устарел: " + state.generatedAt);
+  const entries = new Map(data.products.map((entry) => [entry[0], entry]));
+  for (const [id, slug, price, oldPrice, discountPercent, inStock] of state.products) {
+    if (typeof inStock !== "boolean") continue;
+    const listed = entries.get(id);
+    if (!listed) entries.set(id, [id, slug, price, oldPrice, discountPercent, inStock]);
+    else if (listed[1] === slug) entries.set(id, [...listed.slice(0, 5), inStock]);
+  }
+  return { ...data, products: [...entries.values()] };
+}
+
 export function readPriceFile(file) {
   if (!file) return null;
   const data = JSON.parse(readFileSync(file, "utf8"));
@@ -93,9 +117,9 @@ export function readPriceFile(file) {
   )
     throw Error("Invalid or outdated price file: " + file);
   return new Map(
-    data.products.map(([id, slug, price, oldPrice, discountPercent]) => [
+    data.products.map(([id, slug, price, oldPrice, discountPercent, inStock]) => [
       id,
-      { slug, price, oldPrice, discountPercent },
+      { slug, price, oldPrice, discountPercent, inStock },
     ]),
   );
 }
@@ -105,18 +129,25 @@ export async function preparePriceRefresh(
   { env = process.env, fetch, pause, warn = console.warn } = {},
 ) {
   if (env.O100_PRICE_REFRESH === "off") return null;
+  const report = (message) => {
+    warn(message);
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, message + "\n");
+  };
   let source = env.O100_PRICE_FILE;
   if (!source) {
     try {
-      const data = await fetchLivePrices(ORIGIN, { fetch, pause });
+      let data = await fetchLivePrices(ORIGIN, { fetch, pause });
+      try {
+        data = await addStoreState(data, ORIGIN, { fetch });
+      } catch (error) {
+        report("Наличие в готовых страницах не обновлено. " + error.message);
+      }
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(data) + "\n");
       source = file;
     } catch (error) {
       // Правки кода должны выходить и при недоступном каталоге: страницы сохранят прежние цены.
-      const message = "Цены в готовых страницах не обновлены. " + error.message;
-      warn(message);
-      if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, message + "\n");
+      report("Цены в готовых страницах не обновлены. " + error.message);
       return null;
     }
   }
@@ -127,6 +158,29 @@ export async function preparePriceRefresh(
     fetchedAt: JSON.parse(bytes).fetchedAt,
     products: readPriceFile(source).size,
   };
+}
+
+function setStock(card, inStock) {
+  card.inStock = inStock;
+  const badges = (card.badges ?? []).filter((badge) => badge !== "В наличии");
+  if (inStock) badges.push("В наличии");
+  if (badges.length) card.badges = badges;
+  else delete card.badges;
+}
+
+function setPrice(card, current) {
+  const oldPrice = current.oldPrice ?? undefined;
+  card.price = current.price;
+  delete card.oldPrice;
+  delete card.discountPercent;
+  const badges = (card.badges ?? []).filter((badge) => badge !== "Скидка");
+  if (oldPrice !== undefined) {
+    card.oldPrice = oldPrice;
+    if (current.discountPercent != null) card.discountPercent = current.discountPercent;
+    badges.push("Скидка");
+  }
+  if (badges.length) card.badges = badges;
+  else delete card.badges;
 }
 
 // Меняет только карточки товаров, у которых совпали и ID, и символьный код.
@@ -140,26 +194,22 @@ export function refreshPrices(matches, prices) {
     Object.values(value).forEach(visit);
     if (typeof value.id !== "number" || typeof value.price !== "number") return;
     const current = prices.get(value.id);
-    if (!current || current.slug !== value.slug || !(current.price > 0)) return;
-    const oldPrice = current.oldPrice ?? undefined;
-    if (value.price === current.price && value.oldPrice === oldPrice) return;
-    changes.set(value.id, {
-      id: value.id,
-      slug: value.slug,
-      from: value.price,
-      to: current.price,
-    });
-    value.price = current.price;
-    delete value.oldPrice;
-    delete value.discountPercent;
-    const badges = (value.badges ?? []).filter((badge) => badge !== "Скидка");
-    if (oldPrice !== undefined) {
-      value.oldPrice = oldPrice;
-      if (current.discountPercent != null) value.discountPercent = current.discountPercent;
-      badges.push("Скидка");
+    if (!current || current.slug !== value.slug) return;
+    const change = {};
+    if (
+      current.price > 0 &&
+      (value.price !== current.price || value.oldPrice !== (current.oldPrice ?? undefined))
+    ) {
+      change.from = value.price;
+      change.to = current.price;
+      setPrice(value, current);
     }
-    if (badges.length) value.badges = badges;
-    else delete value.badges;
+    if (typeof current.inStock === "boolean" && value.inStock !== current.inStock) {
+      change.inStock = current.inStock;
+      setStock(value, current.inStock);
+    }
+    if (Object.keys(change).length)
+      changes.set(value.id, { id: value.id, slug: value.slug, ...change });
   }
   matches.forEach((match) => visit(match.data));
   return [...changes.values()];

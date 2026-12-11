@@ -245,14 +245,20 @@ try {
 } finally {
   controller.abort();
 }
+// Счётчик цен держит порог ночной задачи, поэтому смена наличия считается отдельно.
 const priceChanges = new Map();
+const stockChanges = new Map();
 for (let index = 0; index < count; index++) {
   const file = `generated/price-changes-${index}.json`;
-  for (const change of JSON.parse(await readFile(file))) priceChanges.set(change.id, change);
+  for (const change of JSON.parse(await readFile(file))) {
+    if ("to" in change) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
+    if ("inStock" in change) stockChanges.set(change.id, change);
+  }
 }
 await writeFile("generated/price-changes.json", JSON.stringify([...priceChanges.values()]));
 if (priceRefresh) {
   console.log("Prices refreshed in published pages:", priceChanges.size, "products");
+  console.log("Stock refreshed in published pages:", stockChanges.size, "products");
   for (const { id, slug, from, to } of [...priceChanges.values()].slice(0, 100))
     console.log("  ", id, slug, from, "->", to);
 }
@@ -308,6 +314,7 @@ const manifest = {
             fetchedAt: priceRefresh.fetchedAt,
             products: priceRefresh.products,
             changed: priceChanges.size,
+            stockChanged: stockChanges.size,
           },
         }
       : {}),
