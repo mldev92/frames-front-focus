@@ -23,12 +23,17 @@ export function applyLensOffers(items: LensCartSelection[], results: LensPriceRe
   let changed = false;
   const next = items.map((item) => {
     const offer = results.find((result) => result.id === item.id)?.offer;
-    if (!offer || (item.pricePerLens === offer.priceRub
+    if (!offer) return item;
+    const key = offer.key ?? item.key;
+    const sameOffer = offer.id === (item.offerId ?? item.id);
+    if (sameOffer && key === item.key && item.pricePerLens === offer.priceRub
       && item.priceBeforeDiscountPerLens === offer.priceBeforeDiscountRub
-      && item.discountPercent === offer.discountPercent)) return item;
+      && item.discountPercent === offer.discountPercent) return item;
     changed = true;
     return {
       ...item,
+      ...(key ? { key } : {}),
+      ...(sameOffer ? {} : { offerId: offer.id }),
       pricePerLens: offer.priceRub,
       priceBeforeDiscountPerLens: offer.priceBeforeDiscountRub,
       discountPercent: offer.discountPercent,
