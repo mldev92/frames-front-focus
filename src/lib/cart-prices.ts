@@ -1,4 +1,5 @@
-import type { CartLine } from "./store/cart";
+import type { CartLine, LensCartSelection } from "./store/cart";
+import type { LensPriceResult } from "./lens-prices";
 
 export type CartPriceUpdate = Pick<CartLine, "lineId" | "productId" | "offerId" | "catalogNamespace" | "price">;
 
@@ -15,4 +16,23 @@ export function applyCartPrices(lines: CartLine[], updates: CartPriceUpdate[]): 
     return { ...line, price: update.price, authoritativeBasePrice: update.price };
   });
   return changed ? next : lines;
+}
+
+// Строки, где изменилась только отметка о проверке, сохраняют прежний объект.
+export function applyLensOffers(items: LensCartSelection[], results: LensPriceResult[]): LensCartSelection[] {
+  let changed = false;
+  const next = items.map((item) => {
+    const offer = results.find((result) => result.id === item.id)?.offer;
+    if (!offer || (item.pricePerLens === offer.priceRub
+      && item.priceBeforeDiscountPerLens === offer.priceBeforeDiscountRub
+      && item.discountPercent === offer.discountPercent)) return item;
+    changed = true;
+    return {
+      ...item,
+      pricePerLens: offer.priceRub,
+      priceBeforeDiscountPerLens: offer.priceBeforeDiscountRub,
+      discountPercent: offer.discountPercent,
+    };
+  });
+  return changed ? next : items;
 }

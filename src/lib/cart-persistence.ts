@@ -21,9 +21,10 @@ export function mergePersistedCart<T extends { lines: unknown[] }>(
  * Что из корзины записывается в хранилище браузера. Состояние интерфейса туда не входит:
  * сохранённый признак открытой панели открывал её заново при каждой загрузке страницы.
  */
-export function persistedCartState<T extends object>(state: T): Omit<T, "isOpen" | "accessorySource" | "legacySyncStatus"> {
-  const { isOpen: _isOpen, accessorySource: _accessorySource, legacySyncStatus: _legacySyncStatus, ...saved } = state as T & {
+export function persistedCartState<T extends object>(state: T): Omit<T, "isOpen" | "accessorySource" | "legacySyncStatus" | "lensPriceChecks"> {
+  const { isOpen: _isOpen, accessorySource: _accessorySource, legacySyncStatus: _legacySyncStatus, lensPriceChecks: _lensPriceChecks, ...saved } = state as T & {
     isOpen?: unknown;
+    lensPriceChecks?: unknown;
     accessorySource?: unknown;
     legacySyncStatus?: unknown;
   };

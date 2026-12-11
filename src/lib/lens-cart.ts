@@ -16,7 +16,10 @@ export function lensCartDraft(items: LensCartSelection[]): LensSelectionRequestD
         item.index === null ? "" : `индекс ${item.index}`,
         item.coating,
         item.treatment,
-        item.pricePerLens === null ? "цена по запросу" : `${item.pricePerLens} ₽ за линзу`,
+        item.pricePerLens === null ? "цена по запросу"
+          // Непроверенную цену менеджеру не называем: она могла измениться.
+          : item.priceStatus && item.priceStatus !== "confirmed" ? "цена требует подтверждения"
+          : `${item.pricePerLens} ₽ за линзу`,
       ].filter(Boolean).join(" · ")).join("; "),
     },
     prescription: null,

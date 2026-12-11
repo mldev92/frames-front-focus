@@ -2,7 +2,8 @@ import { mergeLegacy, consumeAttemptOnce } from "@/lib/cart-migration";
 import { mergePersistedCart, persistedCartState } from "@/lib/cart-persistence";
 import { mergeRepeatedOrder } from "@/lib/order-repeat";
 import { cartTotals } from "@/lib/cart-totals";
-import { applyCartPrices, type CartPriceUpdate } from "@/lib/cart-prices";
+import { applyCartPrices, applyLensOffers, type CartPriceUpdate } from "@/lib/cart-prices";
+import type { LensPriceCheck, LensPriceResult, LensPriceStatus } from "@/lib/lens-prices";
 import { hasProductPrice } from "@/lib/product-price";
 import { productCardHref } from "@/data/categories";
 import { create } from "zustand";
@@ -35,6 +36,8 @@ export interface LensCartSelection {
   pricePerLens: number | null;
   priceBeforeDiscountPerLens?: number | null;
   discountPercent?: number | null;
+  /** Вычисляется при показе (withPriceStatus); в хранилище не записывается. */
+  priceStatus?: LensPriceStatus;
   /** Количество отдельных линз. */
   qty: number;
 }
@@ -88,6 +91,9 @@ interface CartState {
   consume: (lines: CartLine[], attemptId: string) => void;
   lines: CartLine[];
   lensSelections: LensCartSelection[];
+  /** Проверки цен линз в этой вкладке: после перезагрузки цену проверяем заново. */
+  lensPriceChecks: Record<string, LensPriceCheck>;
+  applyLensPriceChecks: (city: CityCode, results: LensPriceResult[]) => void;
   frameLensBundles: FrameLensBundle[];
   saveFrameLensBundle: (bundle: FrameLensBundle) => void;
   removeFrameLensBundle: (id: string) => void;
@@ -164,6 +170,19 @@ export const useCart = create<CartState>()(
       consume: (submitted, attemptId) => set((state) => consumeAttemptOnce(state.lines, state.consumedAttempts ?? [], submitted, attemptId)),
       lines: [],
       lensSelections: [],
+      lensPriceChecks: {},
+      applyLensPriceChecks: (city, results) => set((state) => {
+        const lensSelections = applyLensOffers(state.lensSelections, results);
+        const lensPriceChecks = { ...state.lensPriceChecks };
+        let changed = lensSelections !== state.lensSelections;
+        for (const { id, offer } of results) {
+          const found = offer !== null;
+          if (lensPriceChecks[id]?.city === city && lensPriceChecks[id]?.found === found) continue;
+          lensPriceChecks[id] = { city, found };
+          changed = true;
+        }
+        return changed ? { lensSelections, lensPriceChecks } : state;
+      }),
       frameLensBundles: [],
       saveFrameLensBundle: (bundle) => set((state) => ({
         frameLensBundles: state.frameLensBundles.some((item) => item.id === bundle.id)
