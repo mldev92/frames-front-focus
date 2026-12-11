@@ -15,7 +15,8 @@ prepare, deploy and retention workflows. Release scripts are unchanged.
 ## Global Constraints
 
 - Limit of changed records per night: 200.
-- Manual dispatch defaults to a trial run: no deploy.
+- Manual dispatch defaults to `report` (no writes); `prepare` stops at the candidate.
+- The marker commit reaches release/storefront only through a pull request.
 - Schedule `17 1 * * *` UTC (04:17 MSK).
 
 ## Review Focus
@@ -31,7 +32,7 @@ prepare, deploy and retention workflows. Release scripts are unchanged.
 **Files:** Create `scripts/nightly-price-refresh.mjs`, test `tests/nightly-price-refresh.test.mjs`.
 
 **Produces:** `priceState(previous, products) -> {state, changed}`, `pendingCode(dir, live) -> boolean`,
-`nightlyRefresh(io) -> "unchanged"|"nothing-to-publish"|"trial"|"published"`.
+`nightlyRefresh(io) -> "unchanged"|"report"|"nothing-to-publish"|"prepared"|"published"`.
 
 - [ ] Write failing tests for the five Review Focus lines, the limit and the trial run.
 - [ ] Run `node --test tests/nightly-price-refresh.test.mjs`: fails, module missing.
@@ -41,8 +42,8 @@ prepare, deploy and retention workflows. Release scripts are unchanged.
 
 **Files:** Create `.github/workflows/refresh-prices.yml`.
 
-**Consumes:** the script's env `SOURCE_DIR`, `STATE_FILE`, `PUBLISH`, `GH_TOKEN`.
+**Consumes:** the script's env `SOURCE_DIR`, `STATE_FILE`, `MODE`, `GH_TOKEN`.
 
-- [ ] Add the workflow (Beget quota check only when publishing, state kept in Actions cache). Commit.
+- [ ] Add the workflow (Beget quota check only in publish mode, state kept in Actions cache). Commit.
 - [ ] Pull request into `main`, Quality green, merge.
-- [ ] Trial run with `publish=false`: candidate built, nothing published.
+- [ ] Run with `mode=report`, then `mode=prepare`: candidate built, nothing published.

@@ -21,7 +21,7 @@ function manifest(changed, extra = {}) {
 function night(overrides = {}) {
   const calls = [];
   const io = {
-    publish: true,
+    mode: "publish",
     liveSha: async () => (calls.some((c) => c[0] === "deploy-production.yml") ? marker : live),
     pendingCode: () => false,
     fetchPrices: async () => [row(1, 100)],
@@ -41,6 +41,8 @@ test("изменение цены замечается, новые и исчез
   const previous = { 1: [100, null], 2: [500, null] };
   assert.equal(priceState(previous, [row(1, 100), row(3, 9)]).changed, false);
   assert.equal(priceState(previous, [row(1, 90, 100)]).changed, true);
+  assert.equal(priceState(previous, [row(1, 90), row(2, 400)]).count, 2);
+  assert.equal(priceState(null, [row(1, 90)]).count, null);
   assert.deepEqual(priceState(previous, [row(1, 90, 100)]).state, {
     1: [90, 100],
     2: [500, null],
@@ -99,10 +101,31 @@ test("потерянное состояние не приводит к пуст�
   assert.deepEqual(names(), ["marker", "prepare-production.yml", "state"]);
 });
 
-test("пробный запуск не публикует и не запоминает цены", async () => {
-  const { io, names } = night({ publish: false });
-  assert.equal(await nightlyRefresh(io), "trial");
-  assert.deepEqual(names(), ["marker", "prepare-production.yml"]);
+test("режим отчёта ничего не меняет и называет число изменившихся товаров", async () => {
+  const lines = [];
+  const { io, names } = night({ mode: "report", log: (line) => lines.push(line) });
+  assert.equal(await nightlyRefresh(io), "report");
+  assert.deepEqual(names(), []);
+  assert.match(lines.join(), /у 1 товар/);
+});
+
+test("режим подготовки и неизвестный режим не публикуют и не запоминают цены", async () => {
+  for (const mode of ["prepare", undefined]) {
+    const { io, names } = night({ mode });
+    if (mode === undefined) {
+      assert.equal(await nightlyRefresh(io), "report");
+      assert.deepEqual(names(), []);
+    } else {
+      assert.equal(await nightlyRefresh(io), "prepared");
+      assert.deepEqual(names(), ["marker", "prepare-production.yml"]);
+    }
+  }
+});
+
+test("чужой код, попавший в ветку во время проверок, останавливает выпуск", async () => {
+  const { io, names } = night({ pendingCode: (_, ref) => ref === marker });
+  await assert.rejects(nightlyRefresh(io), /попал другой код/);
+  assert.deepEqual(names(), ["marker"]);
 });
 
 test("несовпадение версии на сайте после публикации считается ошибкой", async () => {
@@ -134,4 +157,6 @@ test("метки не считаются кодом, а правка и отка
   assert.equal(pendingCode(dir, published), true);
   assert.equal(pendingCode(dir, next), false);
   assert.equal(pendingCode(dir, "c".repeat(40)), true);
+  assert.equal(pendingCode(dir, published, published), false);
+  assert.equal(pendingCode(dir, published, next), true);
 });

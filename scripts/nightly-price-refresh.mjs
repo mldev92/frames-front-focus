@@ -1,5 +1,6 @@
 // Ночное обновление цен: если цены в магазине изменились, выпускаем ту же витрину ещё раз.
 // Скрипты выпуска не меняются: пустой коммит-метка даёт новый SHA, дальше штатные workflow.
+// Метка проходит через pull request: прямые коммиты в release/storefront запрещены.
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
@@ -23,22 +24,22 @@ export const LIMIT = 200;
 // Сравниваем только товары, цену которых уже видели: страниц новых товаров в выпуске нет.
 export function priceState(previous, products) {
   const state = { ...previous };
-  let changed = previous === null;
+  let count = previous === null ? null : 0;
   for (const [id, , price, oldPrice] of products) {
     const before = previous?.[id];
-    if (before && (before[0] !== price || before[1] !== oldPrice)) changed = true;
+    if (before && (before[0] !== price || before[1] !== oldPrice)) count++;
     state[id] = [price, oldPrice];
   }
-  return { state, changed };
+  return { state, changed: count !== 0, count };
 }
 
 // Невыпущенный код (в том числе после отката) ночью выходить не должен.
-export function pendingCode(dir, live) {
+export function pendingCode(dir, live, ref = "HEAD") {
   try {
-    execFileSync("git", ["-C", dir, "merge-base", "--is-ancestor", live, "HEAD"], {
+    execFileSync("git", ["-C", dir, "merge-base", "--is-ancestor", live, ref], {
       stdio: "ignore",
     });
-    execFileSync("git", ["-C", dir, "diff", "--quiet", live, "HEAD"], { stdio: "ignore" });
+    execFileSync("git", ["-C", dir, "diff", "--quiet", live, ref], { stdio: "ignore" });
     return false;
   } catch {
     return true;
@@ -51,13 +52,24 @@ export async function nightlyRefresh(io) {
     throw Error(
       "В release/storefront есть код, который не опубликован на сайте: цены не обновляются, пока его не выпустят.",
     );
-  const { state, changed } = priceState(io.readState(), await io.fetchPrices());
+  const { state, changed, count: differing } = priceState(io.readState(), await io.fetchPrices());
   if (!changed) {
     io.writeState(state);
     io.log("Цены не изменились.");
     return "unchanged";
   }
+  // Всё, кроме явно названных режимов, ничего не меняет.
+  if (io.mode !== "publish" && io.mode !== "prepare") {
+    io.log(
+      differing === null
+        ? "Сохранённых цен ещё нет, сравнить не с чем. В этом режиме ничего не меняется."
+        : `Цены изменились у ${differing} товаров. В этом режиме ничего не меняется.`,
+    );
+    return "report";
+  }
   const sha = await io.markerCommit();
+  if (await io.pendingCode(live, sha))
+    throw Error("Пока шли проверки, в release/storefront попал другой код: выпуск отменён.");
   const candidate = await io.runWorkflow("prepare-production.yml", { storefront_ref: sha });
   const manifest = await io.candidateManifest(candidate);
   if (manifest.frontendSha !== sha || manifest.codeOnly?.parentSha !== live)
@@ -76,11 +88,9 @@ export async function nightlyRefresh(io) {
     throw Error(
       `Изменилось карточек: ${count}, это больше ${LIMIT}. Проверьте выгрузку; кандидат ${candidate} можно опубликовать вручную.`,
     );
-  if (!io.publish) {
-    io.log(
-      `Пробный запуск: кандидат ${candidate}, изменившихся карточек ${count}. Не опубликован.`,
-    );
-    return "trial";
+  if (io.mode !== "publish") {
+    io.log(`Кандидат ${candidate} готов, изменившихся карточек ${count}. Не опубликован.`);
+    return "prepared";
   }
   await io.runWorkflow("deploy-production.yml", {
     candidate_run_id: candidate,
@@ -95,30 +105,103 @@ export async function nightlyRefresh(io) {
   return "published";
 }
 
-function actions({ source, stateFile, publish }) {
+function actions({ source, stateFile, mode }) {
   const run = (command, args) =>
     execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
   const git = (...args) => run("git", ["-C", source, ...args]);
   const gh = (...args) => run("gh", [...args, "--repo", REPO]);
-  const startWorkflow = (name, inputs = {}) =>
-    gh(
-      "workflow",
-      "run",
-      name,
-      "--ref",
-      "main",
-      ...Object.entries(inputs).flatMap(([key, value]) => ["-f", `${key}=${value}`]),
-    );
   const log = (text) => {
     console.log(text);
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n");
   };
+  const startWorkflow = (name, inputs = {}, ref = "main") =>
+    gh(
+      "workflow",
+      "run",
+      name,
+      "--ref",
+      ref,
+      ...Object.entries(inputs).flatMap(([key, value]) => ["-f", `${key}=${value}`]),
+    );
+
+  async function runWorkflow(name, inputs, ref) {
+    const url = startWorkflow(name, inputs, ref);
+    const id = url.match(/\/actions\/runs\/(\d+)\b/)?.[1];
+    if (!id) throw Error("Не удалось определить запуск " + name + ": " + url);
+    log(`${name}: ${url}`);
+    // Сразу после запуска Actions иногда ещё не видит выданный ID.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        gh("run", "view", id, "--json", "status");
+        break;
+      } catch (error) {
+        if (attempt >= 5) throw error;
+        await delay(attempt * 2000);
+      }
+    }
+    execFileSync("gh", ["run", "watch", id, "--repo", REPO, "--exit-status", "--interval", "30"], {
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    return id;
+  }
+
+  async function markerCommit() {
+    const day = new Date().toISOString().slice(0, 10);
+    const title = `Обновление цен в поиске ${day}`;
+    const branch = `prices/${day}-${process.env.GITHUB_RUN_ID || Date.now()}`;
+    git(
+      "-c",
+      "user.name=github-actions[bot]",
+      "-c",
+      "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+      "commit",
+      "--allow-empty",
+      "-q",
+      "-m",
+      title,
+    );
+    const head = git("rev-parse", "HEAD");
+    git("push", "-q", "origin", `HEAD:refs/heads/${branch}`);
+    let url;
+    try {
+      url = gh(
+        "pr",
+        "create",
+        "--base",
+        "release/storefront",
+        "--head",
+        branch,
+        "--title",
+        title,
+        "--body",
+        "Пустой коммит ночного обновления цен: код не меняется.",
+      );
+      log(url);
+      // PR от токена Actions не запускает обязательные проверки сам.
+      await runWorkflow("quality.yml", {}, branch);
+      gh("pr", "merge", url, "--merge", "--match-head-commit", head, "--delete-branch");
+    } catch (error) {
+      // Не копим открытые PR и ветки после неудачной ночи.
+      try {
+        if (url) gh("pr", "close", url, "--delete-branch");
+        else git("push", "-q", "origin", "--delete", branch);
+      } catch (cleanup) {
+        log("Не удалось убрать ветку " + branch + ": " + cleanup.message);
+      }
+      throw error;
+    }
+    git("fetch", "-q", "origin", "release/storefront");
+    return gh("pr", "view", url, "--json", "mergeCommit", "--jq", ".mergeCommit.oid");
+  }
+
   return {
-    publish,
+    mode,
     log,
     startWorkflow,
-    pendingCode: (live) => pendingCode(source, live),
+    runWorkflow,
+    markerCommit,
+    pendingCode: (live, ref) => pendingCode(source, live, ref),
     async liveSha() {
       const response = await fetch(`${ORIGIN}/release-manifest.json?t=${Date.now()}`, {
         signal: AbortSignal.timeout(30_000),
@@ -136,43 +219,6 @@ function actions({ source, stateFile, publish }) {
       mkdirSync(path.dirname(stateFile), { recursive: true });
       writeFileSync(stateFile, JSON.stringify(state));
     },
-    markerCommit() {
-      git(
-        "-c",
-        "user.name=github-actions[bot]",
-        "-c",
-        "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-        "commit",
-        "--allow-empty",
-        "-q",
-        "-m",
-        `Обновление цен в поиске ${new Date().toISOString().slice(0, 10)}`,
-      );
-      git("push", "-q", "origin", "HEAD:release/storefront");
-      return git("rev-parse", "HEAD");
-    },
-    async runWorkflow(name, inputs) {
-      const url = startWorkflow(name, inputs);
-      const id = url.match(/\/actions\/runs\/(\d+)\b/)?.[1];
-      if (!id) throw Error("Не удалось определить запуск " + name + ": " + url);
-      log(`${name}: ${url}`);
-      // Сразу после запуска Actions иногда ещё не видит выданный ID.
-      for (let attempt = 1; ; attempt++) {
-        try {
-          gh("run", "view", id, "--json", "status");
-          break;
-        } catch (error) {
-          if (attempt >= 5) throw error;
-          await delay(attempt * 2000);
-        }
-      }
-      execFileSync(
-        "gh",
-        ["run", "watch", id, "--repo", REPO, "--exit-status", "--interval", "30"],
-        { stdio: ["ignore", "ignore", "inherit"] },
-      );
-      return id;
-    },
     candidateManifest(id) {
       const dir = mkdtempSync(path.join(tmpdir(), "o100-candidate-"));
       gh("run", "download", id, "--pattern", "production-candidate-manifest-*", "--dir", dir);
@@ -189,7 +235,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const io = actions({
     source: process.env.SOURCE_DIR || "source",
     stateFile: process.env.STATE_FILE || "state/published-prices.json",
-    publish: process.env.PUBLISH === "true",
+    mode: process.env.MODE,
   });
   try {
     await nightlyRefresh(io);
