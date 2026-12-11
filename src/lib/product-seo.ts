@@ -1,5 +1,7 @@
 import { decodeHTML } from "entities";
 import type { Product } from "../data/types";
+import { getProductArticle } from "./product.ts";
+import { hasProductPrice } from "./product-price.ts";
 
 // Канонический URL задаёт дерево товара в API, а не адрес открытого alias.
 export function productCanonicalUrl(product: Pick<Product, "canonicalPath">, fallback: string): string {
@@ -44,12 +46,22 @@ export function isStellestRockProduct(product: Pick<Product, "id" | "canonicalPa
   return product.id === 56366 && product.canonicalPath === stellestRockProductPath;
 }
 
-export function stellestProductScripts(product: Product, canonical: string) {
+/**
+ * Разметка Schema.org для поисковиков: те же цена, наличие и канонический адрес,
+ * что на странице. Рейтинг магазина рейтингом товара не является и сюда не входит.
+ */
+export function productSchemaScripts(
+  product: Product,
+  canonical: string,
+  validUntil: string | undefined = import.meta.env?.VITE_PRICE_VALID_UNTIL || undefined,
+) {
+  // 500 000 ₽ — старая заглушка вместо цены: тот же порог, что в фиде.
+  if (!hasProductPrice(product.price) || product.price >= 500000) return [];
   const rock = isStellestRockProduct(product)
     && canonical === "https://optika100.com" + stellestRockProductPath;
-  if ((!rock && !isStellestPrevenciaProduct(product)) || !Number.isFinite(product.price) || product.price <= 0) {
-    return [];
-  }
+  const brand = product.brand?.trim()
+    || (rock || isStellestPrevenciaProduct(product) ? "Essilor" : "");
+  const images = product.images.filter(Boolean).map((image) => new URL(image, canonical).href);
   const availability = product.inStock === undefined
     ? undefined
     : `https://schema.org/${product.inStock ? "InStock" : "OutOfStock"}`;
@@ -58,17 +70,19 @@ export function stellestProductScripts(product: Product, canonical: string) {
     "@type": "Product",
     name: product.name,
     url: canonical,
-    image: product.images[0] ? new URL(product.images[0], canonical).href : undefined,
+    image: images.length ? images : undefined,
     description: productMetaDescription(product),
-    brand: { "@type": "Brand", name: "Essilor" },
-    sku: product.slug,
+    sku: getProductArticle(product) ?? (product.id ? String(product.id) : product.slug),
+    brand: brand ? { "@type": "Brand", name: brand } : undefined,
     offers: {
       "@type": "Offer",
       url: canonical,
       price: product.price,
       priceCurrency: "RUB",
-      priceValidUntil: rock && product.price === 8760 ? "2027-12-31" : undefined,
+      priceValidUntil: rock && product.price === 8760 ? "2027-12-31" : validUntil,
       availability,
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@type": "Organization", name: "ОПТИКА 100%" },
     },
   };
   return [{ type: "application/ld+json", children: JSON.stringify(schema).replace(/</g, "\\u003c") }];

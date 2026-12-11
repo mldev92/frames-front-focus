@@ -4,7 +4,7 @@ import { ProductPage } from "./catalog_s.$category.$slug";
 import { categoryForCatalogPath } from "@/data/categories";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
-import { productMetaDescription, productCanonicalUrl } from "@/lib/product-seo";
+import { productMetaDescription, productCanonicalUrl, productSchemaScripts } from "@/lib/product-seo";
 import {
   catalogLoaderDeps,
   applyCatalogState,
@@ -51,7 +51,9 @@ export const Route = createFileRoute("/catalog_n/$category/$slug")({
     }
     const product = loaderData.data.product;
     const description = productMetaDescription(product);
+    const productUrl = productCanonicalUrl(product, `https://optika100.com/catalog_n/${params.category}/${params.slug}/`);
     return {
+      scripts: productSchemaScripts(product, productUrl),
       meta: [
         { title: `${product.brand} ${product.name} — купить · ОПТИКА 100%` },
         { name: "description", content: description },
@@ -63,7 +65,7 @@ export const Route = createFileRoute("/catalog_n/$category/$slug")({
       links: [
         {
           rel: "canonical",
-          href: productCanonicalUrl(product, `https://optika100.com/catalog_n/${params.category}/${params.slug}/`),
+          href: productUrl,
         },
       ],
     };
