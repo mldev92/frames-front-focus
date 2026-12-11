@@ -4,6 +4,8 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart, formatPrice } from "@/lib/store/cart";
 import { cartTotals } from "@/lib/cart-totals";
 import { lensCartDraft } from "@/lib/lens-cart";
+import { withPriceStatus } from "@/lib/lens-prices";
+import { useCityStore } from "@/lib/store/city";
 import { LensRequestForm } from "@/components/LensWizard/LensRequestForm";
 import { useState } from "react";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
@@ -23,7 +25,8 @@ export const Route = createFileRoute("/basket")({
 });
 
 function CartPage() {
-  const { lines, lensSelections, frameLensBundles, setQty, remove, clear, consumeLens, removeFrameLensBundle } = useCart();
+  const { lines, lensSelections, lensPriceChecks, frameLensBundles, setQty, remove, clear, consumeLens, removeFrameLensBundle } = useCart();
+  const city = useCityStore((state) => state.city);
   const offer = useStorefrontContent().specials_main;
   const [lensSubmitted, setLensSubmitted] = useState(false);
   const [activeBundleId, setActiveBundleId] = useState<string>();
@@ -201,7 +204,7 @@ function CartPage() {
             </div>
           )}
           <LensRequestForm
-            draft={lensCartDraft(lensSelections)}
+            draft={lensCartDraft(withPriceStatus(lensSelections, lensPriceChecks, city))}
             fromBasket
             onSent={() => { setLensSubmitted(true); consumeLens(lensSelections); }}
           />

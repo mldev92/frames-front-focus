@@ -1,4 +1,5 @@
 import { CartMigration } from "@/components/CartMigration";
+import { LensPriceRefresh } from "@/components/LensPriceRefresh";
 import { StorefrontFreshness } from "@/components/StorefrontFreshness";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -172,6 +173,7 @@ function RootComponent() {
           <Header />
           <CartMigration />
           <StorefrontFreshness />
+          <LensPriceRefresh />
           <main className="min-w-0 flex-1 overflow-x-clip">
             <Outlet />
           </main>
