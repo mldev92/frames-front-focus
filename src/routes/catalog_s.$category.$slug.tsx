@@ -33,7 +33,7 @@ import { useCityStore, type CityCode } from "@/lib/store/city";
 import { CatalogRouteView } from "@/components/CatalogRouteView";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
 import { catalogConfig } from "@/routes/catalog_s.$category";
-import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, stellestProductScripts } from "@/lib/product-seo";
+import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, productSchemaScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
 import { progressiveSchemas } from "@/lib/progressive-lenses";
 import {
@@ -86,7 +86,7 @@ export const Route = createFileRoute("/catalog_s/$category/$slug")({
     const description = productMetaDescription(p);
     const productUrl = productCanonicalUrl(p, `https://optika100.com/catalog_s/${params.category}/${params.slug}/`);
     return {
-      scripts: stellestProductScripts(p, productUrl),
+      scripts: productSchemaScripts(p, productUrl),
       meta: [
         { title: `${p.brand} ${p.name} — купить · ОПТИКА 100%` },
         { name: "description", content: description },

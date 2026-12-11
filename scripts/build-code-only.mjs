@@ -178,6 +178,8 @@ const env = {
   O100_PUBLISHED_DIR: parent,
   O100_PRICE_FILE: priceRefresh?.file ?? "",
   VITE_RELEASE_SHA: sha,
+  // Цена в разметке действительна месяц от выпуска: выпуски с обновлением цен идут чаще.
+  VITE_PRICE_VALID_UNTIL: new Date(Date.now() + 30 * 24 * 3600_000).toISOString().slice(0, 10),
   VITE_BITRIX_API: "https://optika100.com",
   O100_BUILD_ORIGIN: "https://optika100.com",
   O100_BUILD_MODE: "replay",
