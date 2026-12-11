@@ -210,6 +210,7 @@ const buildTools = new Set([
   ...[
     "published-page",
     "published-loaders",
+    "price-refresh",
     "published-render",
     "standalone-pages",
     "progressive-published-catalog",

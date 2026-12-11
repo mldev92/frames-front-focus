@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { publishedMatches, routeFile } from "./published-page.mjs";
+import { readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { amendStellestMatches, loadStellestCatalog } from "./stellest-published-catalog.mjs";
 import { amendProgressiveMatches, loadProgressiveCatalog } from "./progressive-published-catalog.mjs";
 
@@ -10,6 +11,7 @@ const manifest = JSON.parse(readFileSync(path.join(parent, "release-manifest.jso
 const cache = new Map();
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
 const progressive = loadProgressiveCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const prices = readPriceFile(process.env.O100_PRICE_FILE);
 function page(pathname) {
   if (cache.has(pathname)) return cache.get(pathname);
   const file = routeFile(pathname);
@@ -21,6 +23,7 @@ function page(pathname) {
     pathname,
     progressive,
   );
+  refreshPrices(matches, prices);
   if (cache.size >= 32) cache.delete(cache.keys().next().value);
   cache.set(pathname, matches);
   return matches;
