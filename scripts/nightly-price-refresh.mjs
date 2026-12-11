@@ -1,6 +1,7 @@
 // Ночное обновление цен: если цены в магазине изменились, выпускаем ту же витрину ещё раз.
 // Скрипты выпуска не меняются: пустой коммит-метка даёт новый SHA, дальше штатные workflow.
-// Метка проходит через pull request: прямые коммиты в release/storefront запрещены.
+// Метка проходит через pull request: прямые коммиты в release/storefront запрещены. Открывает и
+// сливает его токен человека (PR_TOKEN): с токеном Actions обязательные проверки не засчитываются.
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
@@ -44,6 +45,71 @@ export function pendingCode(dir, live, ref = "HEAD") {
   } catch {
     return true;
   }
+}
+
+export async function markerCommit({ git, pr, waitForChecks, pause, log, day, id }) {
+  const title = `Обновление цен в поиске ${day}`;
+  const branch = `prices/${day}-${id}`;
+  git(
+    "-c",
+    "user.name=github-actions[bot]",
+    "-c",
+    "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+    "commit",
+    "--allow-empty",
+    "-q",
+    "-m",
+    title,
+  );
+  const head = git("rev-parse", "HEAD");
+  git("push", "-q", "origin", `HEAD:refs/heads/${branch}`);
+  let url;
+  try {
+    url = pr(
+      "create",
+      "--base",
+      "release/storefront",
+      "--head",
+      branch,
+      "--title",
+      title,
+      "--body",
+      "Пустой коммит ночного обновления цен: код не меняется.",
+    );
+    log(url);
+    await waitForChecks(branch, head);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        // [skip ci]: слияние от человека запустило бы вторую подготовку, а кандидата задача готовит сама.
+        pr(
+          "merge",
+          url,
+          "--merge",
+          "--match-head-commit",
+          head,
+          "--delete-branch",
+          "--subject",
+          `${title} [skip ci]`,
+        );
+        break;
+      } catch (error) {
+        // GitHub не сразу засчитывает только что прошедшие проверки.
+        if (attempt >= 5) throw error;
+        await pause(attempt * 10_000);
+      }
+    }
+  } catch (error) {
+    // Не копим открытые PR и ветки после неудачной ночи.
+    try {
+      if (url) pr("close", url, "--delete-branch");
+      else git("push", "-q", "origin", "--delete", branch);
+    } catch (cleanup) {
+      log("Не удалось убрать ветку " + branch + ": " + cleanup.message);
+    }
+    throw error;
+  }
+  git("fetch", "-q", "origin", "release/storefront");
+  return pr("view", url, "--json", "mergeCommit", "--jq", ".mergeCommit.oid");
 }
 
 export async function nightlyRefresh(io) {
@@ -106,8 +172,12 @@ export async function nightlyRefresh(io) {
 }
 
 function actions({ source, stateFile, mode }) {
-  const run = (command, args) =>
-    execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+  const run = (command, args, env = process.env) =>
+    execFileSync(command, args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+      env,
+    }).trim();
   const git = (...args) => run("git", ["-C", source, ...args]);
   const gh = (...args) => run("gh", [...args, "--repo", REPO]);
   const log = (text) => {
@@ -115,18 +185,29 @@ function actions({ source, stateFile, mode }) {
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n");
   };
-  const startWorkflow = (name, inputs = {}, ref = "main") =>
+  // Всё про pull request делается от имени владельца токена.
+  const pr = (...args) => {
+    if (!process.env.PR_TOKEN) throw Error("Не задан секрет PRICE_REFRESH_TOKEN.");
+    const env = { ...process.env, GH_TOKEN: process.env.PR_TOKEN };
+    return run("gh", ["pr", ...args, "--repo", REPO], env);
+  };
+  const startWorkflow = (name, inputs = {}) =>
     gh(
       "workflow",
       "run",
       name,
       "--ref",
-      ref,
+      "main",
       ...Object.entries(inputs).flatMap(([key, value]) => ["-f", `${key}=${value}`]),
     );
 
-  async function runWorkflow(name, inputs, ref) {
-    const url = startWorkflow(name, inputs, ref);
+  const watch = (id) =>
+    execFileSync("gh", ["run", "watch", id, "--repo", REPO, "--exit-status", "--interval", "30"], {
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+
+  async function runWorkflow(name, inputs) {
+    const url = startWorkflow(name, inputs);
     const id = url.match(/\/actions\/runs\/(\d+)\b/)?.[1];
     if (!id) throw Error("Не удалось определить запуск " + name + ": " + url);
     log(`${name}: ${url}`);
@@ -140,59 +221,32 @@ function actions({ source, stateFile, mode }) {
         await delay(attempt * 2000);
       }
     }
-    execFileSync("gh", ["run", "watch", id, "--repo", REPO, "--exit-status", "--interval", "30"], {
-      stdio: ["ignore", "ignore", "inherit"],
-    });
+    watch(id);
     return id;
   }
 
-  async function markerCommit() {
-    const day = new Date().toISOString().slice(0, 10);
-    const title = `Обновление цен в поиске ${day}`;
-    const branch = `prices/${day}-${process.env.GITHUB_RUN_ID || Date.now()}`;
-    git(
-      "-c",
-      "user.name=github-actions[bot]",
-      "-c",
-      "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-      "commit",
-      "--allow-empty",
-      "-q",
-      "-m",
-      title,
-    );
-    const head = git("rev-parse", "HEAD");
-    git("push", "-q", "origin", `HEAD:refs/heads/${branch}`);
-    let url;
-    try {
-      url = gh(
-        "pr",
-        "create",
-        "--base",
-        "release/storefront",
-        "--head",
+  async function waitForChecks(branch, head) {
+    for (let attempt = 1; ; attempt++) {
+      const id = gh(
+        "run",
+        "list",
+        "--workflow",
+        "quality.yml",
+        "--branch",
         branch,
-        "--title",
-        title,
-        "--body",
-        "Пустой коммит ночного обновления цен: код не меняется.",
+        "--commit",
+        head,
+        "--event",
+        "pull_request",
+        "--json",
+        "databaseId",
+        "--jq",
+        ".[0].databaseId // empty",
       );
-      log(url);
-      // PR от токена Actions не запускает обязательные проверки сам.
-      await runWorkflow("quality.yml", {}, branch);
-      gh("pr", "merge", url, "--merge", "--match-head-commit", head, "--delete-branch");
-    } catch (error) {
-      // Не копим открытые PR и ветки после неудачной ночи.
-      try {
-        if (url) gh("pr", "close", url, "--delete-branch");
-        else git("push", "-q", "origin", "--delete", branch);
-      } catch (cleanup) {
-        log("Не удалось убрать ветку " + branch + ": " + cleanup.message);
-      }
-      throw error;
+      if (id) return watch(id);
+      if (attempt >= 24) throw Error("Проверки для метки не запустились.");
+      await delay(5000);
     }
-    git("fetch", "-q", "origin", "release/storefront");
-    return gh("pr", "view", url, "--json", "mergeCommit", "--jq", ".mergeCommit.oid");
   }
 
   return {
@@ -200,7 +254,16 @@ function actions({ source, stateFile, mode }) {
     log,
     startWorkflow,
     runWorkflow,
-    markerCommit,
+    markerCommit: () =>
+      markerCommit({
+        git,
+        pr,
+        waitForChecks,
+        pause: delay,
+        log,
+        day: new Date().toISOString().slice(0, 10),
+        id: process.env.GITHUB_RUN_ID || String(Date.now()),
+      }),
     pendingCode: (live, ref) => pendingCode(source, live, ref),
     async liveSha() {
       const response = await fetch(`${ORIGIN}/release-manifest.json?t=${Date.now()}`, {
