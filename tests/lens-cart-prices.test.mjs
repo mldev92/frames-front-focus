@@ -90,9 +90,10 @@ test('отметки о проверке цен не переживают пер
 
 test('цены линз проверяются после загрузки и после смены города', async () => {
   const lensPrices = load('../src/lib/lens-prices.ts');
-  const searches = [], applied = [];
+  const searches = [], applied = [], keyed = [];
   let city = 'spb', hydrated = false, effect, deps, cleanup;
-  const cart = { lensSelections: [saved], isOpen: false, applyLensPriceChecks: (...args) => applied.push(args) };
+  const cart = { lensSelections: [saved, { ...saved, id: 'old-2', key: 'k2' }], isOpen: false,
+    applyLensPriceChecks: (...args) => applied.push(args) };
   const useCart = select => select(cart);
   useCart.getState = () => cart;
   globalThis.window = { setInterval: () => 1, clearInterval: () => {}, addEventListener: () => {}, removeEventListener: () => {} };
@@ -104,10 +105,16 @@ test('цены линз проверяются после загрузки и п
       '@/lib/store/cart': { useCart },
       '@/lib/store/city': { useCityStore: select => select({ city, hydrated }) },
       '@/lib/lens-prices': lensPrices,
-      '@/lib/api/lens-recommend': { fetchLensSearch: async (query, options) => {
-        searches.push([query, options.city]);
-        return { total: 1, matches: [offer('old-1')] };
-      } },
+      '@/lib/api/lens-recommend': {
+        fetchLensSearch: async (query, options) => {
+          searches.push([query, options.city]);
+          return { total: 1, matches: [offer('old-1')] };
+        },
+        fetchLensOffersByKey: async (keys, where) => {
+          keyed.push([keys, where]);
+          return [offer('new-2', { key: 'k2' })];
+        },
+      },
     });
     const render = async () => {
       LensPriceRefresh();
@@ -120,6 +127,8 @@ test('цены линз проверяются после загрузки и п
     hydrated = true;
     await render();
     assert.deepEqual(searches, [['Varilux', 'spb']]);
+    assert.deepEqual(keyed, [[['k2'], 'spb']]);
+    assert.equal(applied[0][1][1].offer.id, 'new-2');
     assert.equal(applied[0][0], 'spb');
     assert.equal(applied[0][1][0].offer.id, 'old-1');
     const before = deps;
@@ -127,6 +136,7 @@ test('цены линз проверяются после загрузки и п
     await render();
     assert.notDeepEqual(deps, before, 'Город входит в зависимости эффекта');
     assert.deepEqual(searches.at(-1), ['Varilux', 'nvk']);
+    assert.deepEqual(keyed.at(-1), [['k2'], 'nvk']);
     cleanup();
   } finally { delete globalThis.window; delete globalThis.document; }
 });
@@ -146,4 +156,94 @@ test('неподтверждённая строка помечена и не о�
   state.lensPriceChecks = { 'old-1': { city: 'spb', found: true } };
   assert.match(html(), /Ориентир: 14000 ₽/);
   assert.match(html(), /ЭКОНОМИЯ/);
+});
+
+const keyed = { ...saved, key: 'k1' };
+const noSearch = async () => assert.fail('Строка с ключом не ищется по названию');
+const found = (results) => results.map(item => item.offer?.id ?? null);
+
+test('строка с ключом получает новую цену после её изменения', async () => {
+  const { findLensOffers } = load('../src/lib/lens-prices.ts');
+  const results = await findLensOffers([keyed], noSearch,
+    async () => [offer('new-1', { key: 'k1', priceRub: 7600 })]);
+  assert.deepEqual(results.map(item => [item.id, item.offer.id, item.offer.priceRub]), [['old-1', 'new-1', 7600]]);
+});
+
+test('из нескольких цен под одним ключом берётся только совпавшая по id', async () => {
+  const { findLensOffers } = load('../src/lib/lens-prices.ts');
+  const bands = async () => [offer('band-a', { key: 'k1', priceRub: 7600 }), offer('old-1', { key: 'k1', priceRub: 8200 })];
+  assert.deepEqual(found(await findLensOffers([keyed], noSearch, bands)), ['old-1']);
+  assert.deepEqual(found(await findLensOffers([{ ...keyed, id: 'gone' }], noSearch, bands)), [null]);
+  // Id этого города запомнен в offerId, исходный id строки тоже годится.
+  assert.deepEqual(found(await findLensOffers([{ ...keyed, id: 'gone', offerId: 'band-a' }], noSearch, bands)), ['band-a']);
+  assert.deepEqual(found(await findLensOffers([{ ...keyed, offerId: 'nvk-id' }], noSearch, bands)), ['old-1']);
+  const samePrice = async () => [offer('x', { key: 'k1' }), offer('y', { key: 'k1' })];
+  assert.deepEqual(found(await findLensOffers([{ ...keyed, id: 'gone' }], noSearch, samePrice)), ['x']);
+});
+
+test('ключ, которого больше нет в каталоге, не подменяется поиском', async () => {
+  const { findLensOffers } = load('../src/lib/lens-prices.ts');
+  let searched = 0;
+  const search = async () => { searched++; return { total: 1, matches: [offer('old-1')] }; };
+  assert.deepEqual(found(await findLensOffers([keyed], search, async () => [])), [null]);
+  assert.equal(searched, 0);
+});
+
+test('без ответа lens_offers строка ищется по id, как раньше', async () => {
+  const { findLensOffers } = load('../src/lib/lens-prices.ts');
+  const results = await findLensOffers([{ ...keyed, offerId: 'current' }],
+    async () => ({ total: 1, matches: [offer('current')] }),
+    async () => { throw new Error('lens_offers 404'); });
+  assert.deepEqual(found(results), ['current']);
+});
+
+test('ключи запрашиваются без повторов, не больше 50 за раз', async () => {
+  const { findLensOffers } = load('../src/lib/lens-prices.ts');
+  const items = Array.from({ length: 60 }, (_, n) => ({ ...saved, id: `id-${n}`, key: `k${n % 55}` }));
+  const batches = [];
+  const results = await findLensOffers(items, noSearch, async (keys) => {
+    batches.push(keys.length);
+    return keys.map(key => offer(`o-${key}`, { key }));
+  });
+  assert.deepEqual(batches, [50, 5]);
+  assert.equal(results[59].offer.id, 'o-k4');
+});
+
+test('новое предложение не меняет id строки, а повторное добавление не создаёт дубль', () => {
+  const { useCart } = loadStore();
+  useCart.setState({ lensSelections: [saved] });
+  const fresh = offer('new-1', { key: 'k1', priceRub: 7600 });
+  useCart.getState().applyLensPriceChecks('spb', [{ id: 'old-1', offer: fresh }]);
+  assert.deepEqual(useCart.getState().lensSelections, [{ ...saved, key: 'k1', offerId: 'new-1',
+    pricePerLens: 7600, priceBeforeDiscountPerLens: 8750, discountPercent: 20 }]);
+  useCart.getState().addLens(fresh);
+  assert.deepEqual(useCart.getState().lensSelections.map(item => [item.id, item.offerId, item.qty]), [['old-1', 'new-1', 4]]);
+  // Цена вернулась: предложение снова с исходным id, и строка остаётся одна.
+  useCart.getState().addLens(offer('old-1', { key: 'k1' }));
+  assert.deepEqual(useCart.getState().lensSelections.map(item => [item.id, item.offerId, item.qty, item.pricePerLens]), [['old-1', 'old-1', 6, 7000]]);
+});
+
+test('ключ дописывается строке из корзины и сохраняется при добавлении', () => {
+  const { useCart } = loadStore();
+  useCart.setState({ lensSelections: [saved] });
+  useCart.getState().applyLensPriceChecks('spb', [{ id: 'old-1',
+    offer: offer('old-1', { key: 'k1', priceBeforeDiscountRub: 8000, discountPercent: 12 }) }]);
+  assert.deepEqual(useCart.getState().lensSelections, [{ ...saved, key: 'k1' }]);
+  useCart.getState().addLens(offer('other', { key: 'k9' }));
+  assert.equal(useCart.getState().lensSelections[1].key, 'k9');
+});
+
+test('предложения по ключам запрашиваются для города корзины', async () => {
+  const urls = [];
+  const { fetchLensOffersByKey } = load('../src/lib/api/lens-recommend.ts', {
+    '@/lib/api/bitrix': { getStoreApiUrl: path => path },
+    '@/lib/api/security': { apiFetch: async url => {
+      urls.push(url);
+      return { ok: true, json: async () => ({ offers: [offer('a', { key: 'k1' })], missingKeys: ['k2'] }) };
+    } },
+    '@/lib/store/city': {},
+  });
+  const offers = await fetchLensOffersByKey(['k1', 'k2'], 'nvk');
+  assert.deepEqual(urls, ['lens_offers.php?city=nvk&keys=k1%2Ck2']);
+  assert.deepEqual(offers.map(item => item.id), ['a']);
 });
