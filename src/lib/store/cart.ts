@@ -27,7 +27,12 @@ interface AccessorySource {
 }
 
 export interface LensCartSelection {
+  /** Id предложения при добавлении; дальше не меняется и опознаёт строку. */
   id: string;
+  /** Ключ предложения без цены (lens_offers.php); нет у старых строк. */
+  key?: string;
+  /** Действующий id предложения, если после изменения цены он отличается от id. */
+  offerId?: string;
   name: string;
   brand: string;
   index: number | null;
@@ -260,11 +265,14 @@ export const useCart = create<CartState>()(
         });
       },
       addLens: (offer) => set((state) => {
-        const existing = state.lensSelections.find((item) => item.id === offer.id);
+        // После изменения цены у предложения новый id, а строка в корзине прежняя.
+        const existing = state.lensSelections.find((item) => item.id === offer.id || item.offerId === offer.id);
         return {
           lensSelections: existing
-            ? state.lensSelections.map((item) => item.id === offer.id ? {
+            ? state.lensSelections.map((item) => item === existing ? {
                 ...item,
+                ...(offer.key ? { key: offer.key } : {}),
+                ...(item.offerId ? { offerId: offer.id } : {}),
                 qty: item.qty + 2,
                 coating: offer.coating,
                 treatment: offer.treatment,
@@ -274,6 +282,7 @@ export const useCart = create<CartState>()(
               } : item)
             : [...state.lensSelections, {
                 id: offer.id,
+                ...(offer.key ? { key: offer.key } : {}),
                 name: offer.line,
                 brand: offer.supplier.toUpperCase(),
                 index: offer.index,

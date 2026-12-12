@@ -1,7 +1,7 @@
-// Цена линзы в сохранённой корзине могла устареть. Запроса «предложение по id» у
-// API нет, поэтому ищем его по названию и берём только строку с тем же id. Id
-// считается и по цене, так что после её изменения предложение не находится:
-// такая цена остаётся неподтверждённой, а не подбирается по похожей позиции.
+// Цена линзы в сохранённой корзине могла устареть. Строку с key (не зависит от
+// цены) проверяет lens_offers.php. Без key ищем предложение по названию и берём
+// только строку с тем же id: id считается и по цене, поэтому после её изменения
+// такая строка остаётся неподтверждённой, а не подбирается по похожей позиции.
 import type { LensRecommendCard } from "@/lib/api/lens-recommend";
 import type { LensCartSelection } from "@/lib/store/cart";
 import type { CityCode } from "@/lib/store/city";
@@ -23,8 +23,16 @@ type LensSearchPage = (query: string, offset: number) => Promise<{
   total: number;
 }>;
 
+// Столько ключей принимает lens_offers.php за один запрос.
+const MAX_KEYS = 50;
 // Предохранитель от бесконечного листания: по 100 строк на странице это 1000 предложений.
 const MAX_PAGES = 10;
+
+// Id действующего предложения строки меняется с ценой, а id самой строки — нет.
+function matchOffer(item: LensCartSelection, offers: LensRecommendCard[]) {
+  return offers.find((offer) => offer.id === (item.offerId ?? item.id))
+    ?? offers.find((offer) => offer.id === item.id);
+}
 
 async function findOffer(item: LensCartSelection, search: LensSearchPage) {
   // Сервер отклоняет запрос длиннее 120 символов.
@@ -32,7 +40,7 @@ async function findOffer(item: LensCartSelection, search: LensSearchPage) {
   let offset = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const { matches, total } = await search(query, offset);
-    const offer = matches.find((match) => match.id === item.id);
+    const offer = matchOffer(item, matches);
     if (offer) return offer;
     offset += matches.length;
     if (!matches.length || offset >= total) break;
@@ -40,14 +48,44 @@ async function findOffer(item: LensCartSelection, search: LensSearchPage) {
   return null;
 }
 
+// Ключа нет в ответной карте, только если запрос не прошёл.
+async function offersByKey(
+  items: LensCartSelection[],
+  byKey: (keys: string[]) => Promise<LensRecommendCard[]>,
+) {
+  const keys = [...new Set(items.flatMap((item) => item.key ? [item.key] : []))];
+  const found = new Map<string, LensRecommendCard[]>();
+  for (let start = 0; start < keys.length; start += MAX_KEYS) {
+    const batch = keys.slice(start, start + MAX_KEYS);
+    try {
+      const offers = await byKey(batch);
+      for (const key of batch) found.set(key, offers.filter((offer) => offer.key === key));
+    } catch { /* эти строки проверит поиск по названию */ }
+  }
+  return found;
+}
+
+// Под одним ключом бывают разные цены (полосы диоптрий): какая из них у
+// покупателя, неизвестно, поэтому без совпадения по id цену не выбираем.
+function pickByKey(item: LensCartSelection, offers: LensRecommendCard[]) {
+  return matchOffer(item, offers)
+    ?? (new Set(offers.map((offer) => offer.priceRub)).size === 1 ? offers[0] : null);
+}
+
 export async function findLensOffers(
   items: LensCartSelection[],
   search: LensSearchPage,
+  byKey: (keys: string[]) => Promise<LensRecommendCard[]>,
 ): Promise<LensPriceResult[]> {
+  const keyed = await offersByKey(items, byKey);
   const results: LensPriceResult[] = [];
   // Последовательно: длинная сохранённая корзина не создаёт всплеск запросов.
   for (const item of items) {
-    results.push({ id: item.id, offer: await findOffer(item, search).catch(() => null) });
+    const offers = item.key ? keyed.get(item.key) : undefined;
+    results.push({
+      id: item.id,
+      offer: offers ? pickByKey(item, offers) : await findOffer(item, search).catch(() => null),
+    });
   }
   return results;
 }

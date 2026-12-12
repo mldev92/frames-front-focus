@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { fetchLensSearch } from "@/lib/api/lens-recommend";
+import { fetchLensOffersByKey, fetchLensSearch } from "@/lib/api/lens-recommend";
 import { findLensOffers } from "@/lib/lens-prices";
 import { useCart } from "@/lib/store/cart";
 import { useCityStore } from "@/lib/store/city";
@@ -28,8 +28,9 @@ export function LensPriceRefresh() {
       if (!items.length) return;
       pending = true;
       try {
-        const results = await findLensOffers(items, (query, offset) =>
-          fetchLensSearch(query, { city, offset, limit: 100 }, controller.signal));
+        const results = await findLensOffers(items,
+          (query, offset) => fetchLensSearch(query, { city, offset, limit: 100 }, controller.signal),
+          (keys) => fetchLensOffersByKey(keys, city, controller.signal));
         // Ответ для прежнего города или состава корзины не применяем.
         if (active) useCart.getState().applyLensPriceChecks(city, results);
       } finally { pending = false; }

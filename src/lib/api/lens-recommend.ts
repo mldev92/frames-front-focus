@@ -113,6 +113,11 @@ export interface LensRecommendCard {
    * is one of them.
    */
   id: string;
+  /**
+   * То же предложение независимо от цены и города — по нему lens_offers.php
+   * находит его заново. Нет у бэкенда без этого эндпоинта.
+   */
+  key?: string;
   supplier: string;
   line: string;
   index: number | null;
@@ -308,6 +313,24 @@ export async function fetchLensRecommendation(
   });
   if (!res.ok) throw new Error(`lens_recommend ${res.status}`);
   return (await res.json()) as LensRecommendResponse;
+}
+
+/**
+ * GET /api/store/lens_offers.php — действующие предложения по ключам, не больше
+ * 50 за запрос. Одному ключу могут отвечать несколько (полосы диоптрий с разной
+ * ценой); снятые и переименованные позиции в ответ не попадают.
+ */
+export async function fetchLensOffersByKey(
+  keys: string[],
+  city: "spb" | "nvk",
+  signal?: AbortSignal,
+): Promise<LensRecommendCard[]> {
+  const params = new URLSearchParams({ city, keys: keys.join(",") });
+  const res = await apiFetch(getStoreApiUrl(`lens_offers.php?${params.toString()}`), {
+    signal,
+  });
+  if (!res.ok) throw new Error(`lens_offers ${res.status}`);
+  return ((await res.json()) as { offers: LensRecommendCard[] }).offers;
 }
 
 /**
