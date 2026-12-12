@@ -14,10 +14,10 @@ if [[ -n "${BEGET_API_LOGIN:-}" && -n "${BEGET_API_PASSWORD:-}" ]] &&
   account_bytes=$measured_bytes
   echo 'Beget API returned a fresh account quota reading.'
 else
-  echo '::warning::Beget API quota unavailable. The host must have a verified quota reading less than five minutes old.'
+  echo '::warning::Beget API quota unavailable. The host uses a fresh panel reading if one exists, otherwise its own conservative disk estimate.'
 fi
 
 ssh -i ~/.ssh/optika-production -o BatchMode=yes -o StrictHostKeyChecking=yes \
   -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=2 \
-  "$SSH_USER@$SSH_HOST" "php8.1 /dev/stdin '$PRODUCTION_ROOT' '$bytes' '$files' '$account_bytes'" \
+  "$SSH_USER@$SSH_HOST" "php8.1 /dev/stdin '$PRODUCTION_ROOT' '$bytes' '$files' '$account_bytes' estimate" \
   < "$controller/deploy/check-release-capacity.php"
