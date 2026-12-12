@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { fetchLensOffersByKey, fetchLensSearch } from "@/lib/api/lens-recommend";
+import { fetchLensOffersByKey } from "@/lib/api/lens-offers";
+import { fetchLensSearch } from "@/lib/api/lens-recommend";
 import { findLensOffers } from "@/lib/lens-prices";
 import { useCart } from "@/lib/store/cart";
 import { useCityStore } from "@/lib/store/city";

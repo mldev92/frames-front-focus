@@ -110,6 +110,8 @@ test('цены линз проверяются после загрузки и п
           searches.push([query, options.city]);
           return { total: 1, matches: [offer('old-1')] };
         },
+      },
+      '@/lib/api/lens-offers': {
         fetchLensOffersByKey: async (keys, where) => {
           keyed.push([keys, where]);
           return [offer('new-2', { key: 'k2' })];
@@ -235,7 +237,7 @@ test('ключ дописывается строке из корзины и со
 
 test('предложения по ключам запрашиваются для города корзины', async () => {
   const urls = [];
-  const { fetchLensOffersByKey } = load('../src/lib/api/lens-recommend.ts', {
+  const { fetchLensOffersByKey } = load('../src/lib/api/lens-offers.ts', {
     '@/lib/api/bitrix': { getStoreApiUrl: path => path },
     '@/lib/api/security': { apiFetch: async url => {
       urls.push(url);

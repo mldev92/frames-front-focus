@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Product } from "@/data/types";
 import { useCityStore, type CityCode } from "@/lib/store/city";
-import type { LensRecommendCard } from "@/lib/api/lens-recommend";
+import type { LensOffer } from "@/lib/api/lens-offers";
 import type { LensSelectionRequestDraft } from "@/lib/api/lens-selection";
 
 export interface FrameLensBundle {
@@ -126,7 +126,7 @@ interface CartState {
       recommendAccessories?: boolean;
     },
   ) => void;
-  addLens: (offer: LensRecommendCard) => void;
+  addLens: (offer: LensOffer) => void;
   setLensQty: (id: string, qty: number) => void;
   removeLens: (id: string) => void;
   clearLens: () => void;
