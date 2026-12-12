@@ -44,4 +44,26 @@ docker run --rm --tmpfs /stage:size=1m -v "$PWD/deploy/check-release-capacity.ph
   if php /check.php /root/o100-test/site 1000 5000000 100000000 > /tmp/automatic; then exit 1; fi
   grep -E "^files .*shortfall=[1-9][0-9]*$" /tmp/automatic
   if php /check.php /stage/site 1000 10 100000000; then exit 1; fi
+  # Нет ни API, ни замера: без аргумента estimate остановка, с ним сервер оценивает занятое место сам.
+  rm -f /root/o100-test/.o100-deploy/account-capacity.json
+  mkdir -p /root/o100-test/.o100-deploy
+  if php /check.php /root/o100-test/site 1000 10 ""; then exit 1; fi
+  php /check.php /root/o100-test/site 1000 10 "" estimate > /tmp/estimate 2> /tmp/estimate.err
+  grep -E "^bytes required=1000 available=[0-9]+ shortfall=0$" /tmp/estimate
+  grep -F "server-side disk estimate" /tmp/estimate.err
+  available=$(sed -n "s/^bytes required=1000 available=\\([0-9]*\\) .*/\\1/p" /tmp/estimate)
+  (( available <= 35000000000 ))
+  # Требование больше квоты тарифа: оценка не пропускает.
+  if php /check.php /root/o100-test/site 36000000000 10 "" estimate > /tmp/estimate 2>/dev/null; then exit 1; fi
+  grep -E "^bytes .*shortfall=[1-9][0-9]*$" /tmp/estimate
+  # Свежий замер из панели важнее оценки, устаревший нет.
+  printf "{\"measuredAt\":%d,\"bytes\":500,\"files\":999999}" "$(date +%s)" > /root/o100-test/.o100-deploy/account-capacity.json
+  if php /check.php /root/o100-test/site 1000 10 "" estimate > /tmp/estimate 2> /tmp/estimate.err; then exit 1; fi
+  grep -Fx "bytes required=1000 available=500 shortfall=500" /tmp/estimate
+  if grep -F "disk estimate" /tmp/estimate.err; then exit 1; fi
+  printf "{\"measuredAt\":1,\"bytes\":500,\"files\":999999}" > /root/o100-test/.o100-deploy/account-capacity.json
+  php /check.php /root/o100-test/site 1000 10 "" estimate > /tmp/estimate 2> /tmp/estimate.err
+  grep -F "server-side disk estimate" /tmp/estimate.err
+  # Лишний или неверный шестой аргумент отвергается.
+  if php /check.php /root/o100-test/site 1000 10 "" nonsense; then exit 1; fi
 '

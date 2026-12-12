@@ -50,10 +50,8 @@ jobs:
           BEGET_API_LOGIN: ${{ secrets.BEGET_API_LOGIN }}
           BEGET_API_PASSWORD: ${{ secrets.BEGET_API_PASSWORD }}
         run: |
-          python3 controller/scripts/beget-free-bytes.py > /dev/null || {
-            echo '::error::Квота Beget не читается, публикация всё равно остановится. Проверьте BEGET_API_PASSWORD.'
-            exit 1
-          }
+          python3 controller/scripts/beget-free-bytes.py > /dev/null || \
+            echo '::warning::Beget API не отвечает. Перед публикацией сервер сам оценит занятое место и оставит запас около 2,6 ГБ.'
       - uses: actions/cache/restore@v4
         with:
           path: state
