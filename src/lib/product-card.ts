@@ -59,6 +59,16 @@ export function productCardCopy(product: Product) {
   return { brand, name, lensMeta };
 }
 
+/**
+ * Фото карточки. Основное: первое из списка и галереи, которое не дало ошибку загрузки.
+ * Ховер есть, только когда есть второе такое фото.
+ */
+export function productCardPhotos(listed: string[], gallery: string[], failed: ReadonlySet<string>) {
+  const [primary, hover] = [...new Set([...listed, ...gallery])]
+    .filter((image) => image && !failed.has(image));
+  return { primary: primary as string | undefined, hover: hover as string | undefined };
+}
+
 export function productColorHex(color: ProductColor): string | undefined {
   if (/^(ч[её]рный|black)$/iu.test(color.name.trim())) return "#161616";
   const hex = color.hex?.trim();
