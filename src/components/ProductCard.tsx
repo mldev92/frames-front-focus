@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
 import { Heart } from "lucide-react";
 import type { Product } from "@/data/types";
@@ -12,6 +12,7 @@ import type { CityCode } from "@/lib/store/city";
 import { AdminProductAction } from "@/components/AdminProductAction";
 import {
   productCardCopy,
+  productCardPhotos,
   productColorChoices,
   productColorHex,
   productColorHref,
@@ -46,10 +47,18 @@ export function ProductCard({
   const href = productCardHref(product, city, catalogPath, productHref);
   const isSaved = saved.includes(product.slug);
   const { brand, name, lensMeta } = productCardCopy(product);
-  const primaryImage = product.images[0] ?? missingPhoto;
-  const [fetchedHoverImage, setFetchedHoverImage] = useState<string | undefined>();
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
+  const [secondImageReady, setSecondImageReady] = useState<string>();
   const galleryRequested = useRef(false);
-  const hoverImage = product.images[1] ?? fetchedHoverImage;
+  const primaryRef = useRef<HTMLImageElement>(null);
+  const photos = productCardPhotos(product.images, gallery, failedImages);
+  const primaryImage = photos.primary ?? missingPhoto;
+  // Фото из галереи показываем под курсором только после загрузки.
+  const hoverImage =
+    photos.hover && (photos.hover === product.images[1] || photos.hover === secondImageReady)
+      ? photos.hover
+      : undefined;
   const [vtoOpen, setVtoOpen] = useState(false);
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
   const isLens = product.category === "kontaktnye-linzy";
@@ -114,21 +123,35 @@ export function ProductCard({
     window.location.assign(purchaseHref);
   }
 
-  const prepareHoverImage = () => {
-    if (hoverImage || galleryRequested.current) return;
+  const loadGallery = () => {
+    if (galleryRequested.current) return;
     galleryRequested.current = true;
     const section =
       (catalogPath ?? productCatalogHref(product, city)).split("/").filter(Boolean).at(-1) ?? "";
-    void getProductGallery(product.slug, city, section).then((images) => {
-      const candidate =
-        (images[1] && images[1] !== primaryImage ? images[1] : undefined) ??
-        images.find((image) => image && image !== primaryImage);
-      if (!candidate || typeof Image === "undefined") return;
-      const preload = new Image();
-      preload.onload = () => setFetchedHoverImage(candidate);
-      preload.src = candidate;
-    });
+    void getProductGallery(product.slug, city, section).then(setGallery);
   };
+
+  const hideFailedImage = (image: string) => {
+    setFailedImages((current) => (current.has(image) ? current : new Set([...current, image])));
+    // Ссылка из списка могла устареть: берём действующие фото из карточки товара.
+    loadGallery();
+  };
+
+  useEffect(() => {
+    const image = photos.hover;
+    if (!image || image === product.images[1] || typeof Image === "undefined") return;
+    const preload = new Image();
+    preload.referrerPolicy = "no-referrer";
+    preload.onload = () => setSecondImageReady(image);
+    preload.onerror = () => hideFailedImage(image);
+    preload.src = image;
+  }, [photos.hover]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ошибка загрузки до гидратации не доходит до onError.
+  useEffect(() => {
+    const image = primaryRef.current;
+    if (photos.primary && image?.complete && image.naturalWidth === 0) hideFailedImage(photos.primary);
+  }, [photos.primary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="group/card relative flex h-full min-w-0 flex-col rounded-md border border-border/70">
@@ -136,17 +159,18 @@ export function ProductCard({
         href={href}
         data-product-id={product.id}
         className="relative block aspect-square overflow-hidden rounded-t-md bg-surface transition-colors group-hover/card:bg-cream/60"
-        onMouseEnter={prepareHoverImage}
-        onFocus={prepareHoverImage}
+        onMouseEnter={photos.hover ? undefined : loadGallery}
+        onFocus={photos.hover ? undefined : loadGallery}
       >
         <img
+          key={primaryImage}
+          ref={primaryRef}
           src={primaryImage}
           alt={product.name}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={(event) => {
-            if (!event.currentTarget.src.endsWith(missingPhoto))
-              event.currentTarget.src = missingPhoto;
+          onError={() => {
+            if (photos.primary) hideFailedImage(photos.primary);
           }}
           className="absolute inset-0 h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover/card:scale-[1.02]"
           style={imagePadding ? { padding: imagePadding } : undefined}
@@ -159,9 +183,7 @@ export function ProductCard({
             referrerPolicy="no-referrer"
             className="absolute inset-0 h-full w-full bg-surface object-contain opacity-0 transition-opacity duration-500 group-hover/card:opacity-100"
             style={imagePadding ? { padding: imagePadding } : undefined}
-            onError={(event) => {
-              event.currentTarget.hidden = true;
-            }}
+            onError={() => hideFailedImage(hoverImage)}
           />
         )}
       </a>
