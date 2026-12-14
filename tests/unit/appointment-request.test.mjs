@@ -22,14 +22,17 @@ const booking = {
   timeEnd: "2026-12-09T10:30:00",
 };
 
-// appointment.php требует код из СМС, как только заполнены все поля слота.
-test("request without SMS carries no slot fields", () => {
+// appointment.php требует код из СМС, как только заполнены все поля слота (врач, услуга, конец приёма).
+// Филиал и время уходят, чтобы сервер передал заявку в 1С без брони у врача.
+test("request without SMS carries the branch and wished time, but not the doctor slot", () => {
   const request = requestWithoutSms(booking, "среда, 9 декабря в 10:00");
   assert.deepEqual(Object.keys(request).sort(), [
-    "comment", "dob", "lastName", "name", "patronymic", "phone", "salon", "service",
+    "clinicUid", "comment", "dob", "lastName", "name", "orderDate", "patronymic", "phone", "salon",
+    "service", "specialty", "timeBegin",
   ]);
   assert.equal(request.phone, booking.phone);
-  assert.equal(request.salon, booking.salon);
+  assert.equal(request.clinicUid, booking.clinicUid);
+  assert.equal(request.timeBegin, booking.timeBegin);
 });
 
 test("operator sees the unconfirmed number, wished time and the customer's comment", () => {
@@ -39,11 +42,11 @@ test("operator sees the unconfirmed number, wished time and the customer's comme
   );
 });
 
-test("customer waits 30 seconds for the code, however long the server keeps it", () => {
-  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1000 }), { wait: 30, resend: 300 });
-  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1030 }), { wait: 0, resend: 270 });
+test("customer waits a minute for the code, however long the server keeps it", () => {
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1000 }), { wait: 60, resend: 300 });
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1060 }), { wait: 0, resend: 240 });
 });
 
 test("without a server countdown resend is open as soon as the wait ends", () => {
-  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 0, now: 1045 }), { wait: 0, resend: 0 });
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 0, now: 1075 }), { wait: 0, resend: 0 });
 });
