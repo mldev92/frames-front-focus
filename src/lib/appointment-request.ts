@@ -1,11 +1,13 @@
 import type { AppointmentData } from "@/lib/api/bitrix";
 
 /**
- * Заявка для оператора, когда код из СМС не пришёл. Поля слота намеренно не передаются:
- * без них appointment.php не требует подтверждения и отправляет письмо вместо записи в расписание.
+ * Заявка для оператора, когда код из СМС не пришёл. Врач, услуга и конец приёма намеренно
+ * не передаются: без них appointment.php не требует подтверждения и не занимает время у врача.
+ * Он отправляет письмо и передаёт заявку в 1С по филиалу и желаемому времени.
  */
 export function requestWithoutSms(booking: AppointmentData, wishedTime: string): AppointmentData {
   const { name, lastName, patronymic, phone, dob, salon, service } = booking;
+  const { clinicUid, specialty, orderDate, timeBegin } = booking;
   const comment = [
     "Заявка без СМС, номер не подтверждён.",
     `Желаемое время: ${wishedTime}.`,
@@ -14,10 +16,24 @@ export function requestWithoutSms(booking: AppointmentData, wishedTime: string):
     .filter(Boolean)
     .join(" ");
 
-  return { name, lastName, patronymic, phone, dob, salon, service, comment };
+  return {
+    name,
+    lastName,
+    patronymic,
+    phone,
+    dob,
+    salon,
+    service,
+    comment,
+    clinicUid,
+    specialty,
+    orderDate,
+    timeBegin,
+  };
 }
 
-export const SMS_WAIT_SECONDS = 30;
+// СМС с кодом нередко доходит и вводится дольше 30 секунд.
+export const SMS_WAIT_SECONDS = 60;
 
 /**
  * wait: сколько посетитель ждёт код, прежде чем увидит «Не пришло СМС?».
