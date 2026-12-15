@@ -440,7 +440,11 @@ export function LensLinesCatalog({
         )}
 
         {shown.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          // Каждая карточка занимает две строки сетки (subgrid): верхняя — сама карточка,
+          // её высота выравнивается с соседями; нижняя — раскрытые «Варианты». Так
+          // раскрытие растит только свою колонку, а соседние карточки не тянутся вниз
+          // пустыми блоками (жалоба дизайнера 15.12, только на ширине ПК).
+          <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((card) => (
               <LensLineCardView key={card.id} card={card} phoneHref={phoneHref} onBook={() => setAppointmentOpen(true)} />
             ))}
@@ -591,144 +595,151 @@ function LensLineCardView({ card, phoneHref, onBook }: { card: LensLineCard; pho
   const brandMark = lensLineBrandMark(card);
 
   return (
-    <article
-      data-lens-line-id={card.id}
-      className="flex flex-col rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.12)]"
-    >
-      <div className="mb-5 flex h-20 items-center justify-start bg-white">
-        <img
-          src={brandMark.src}
-          alt={brandMark.alt}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          className="max-h-16 max-w-40 object-contain object-left"
+    <div className="row-span-2 grid grid-rows-subgrid">
+      <article
+        data-lens-line-id={card.id}
+        className={cn(
+          "flex flex-col rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.12)]",
+          open && "rounded-b-none border-b-0",
+        )}
+      >
+        <div className="mb-5 flex h-20 items-center justify-start bg-white">
+          <img
+            src={brandMark.src}
+            alt={brandMark.alt}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="max-h-16 max-w-40 object-contain object-left"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {brandDisplayLabel(card.supplier)}
+          </span>
+          <span
+            className={cn(
+              "rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]",
+              card.availability === "warehouse"
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-surface text-muted-foreground",
+            )}
+          >
+            {card.availability === "warehouse" ? "В наличии" : "Под заказ"}
+          </span>
+        </div>
+
+        <h3 className="mt-3 font-serif text-xl leading-snug">{card.title}</h3>
+        {designLine && (
+          <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            {designLine}
+          </div>
+        )}
+
+        <div className="mt-4 flex items-baseline gap-2.5">
+          <span className="font-serif text-4xl leading-none">{indexLabel(card.indexes)}</span>
+          <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+            {card.indexes.length > 1 ? "индексы" : "индекс"}
+          </span>
+        </div>
+
+        <dl className="mt-4 border-t border-border pt-1 text-[13px]">
+          <div className="flex justify-between gap-4 border-b border-border/55 py-2">
+            <dt className="shrink-0 text-muted-foreground">Типы в линейке</dt>
+            <dd className="text-right font-medium">{card.variantLabels.join(", ") || "—"}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-muted-foreground">Подходящих вариантов</dt>
+            <dd className="font-medium">{card.offerCount ?? "—"}</dd>
+          </div>
+        </dl>
+
+        <div className="mt-auto flex items-end justify-between gap-4 pt-3">
+          <div>
+            {card.fromPriceRub !== null ? (
+              <>
+                <div className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
+                  от
+                </div>
+                {card.fromPriceBeforeDiscountRub !== null && (
+                  <div className="text-xs text-muted-foreground line-through">
+                    {formatPrice(card.fromPriceBeforeDiscountRub * 2)}
+                  </div>
+                )}
+                <div
+                  className={cn(
+                    "font-serif text-[22px] leading-tight",
+                    card.fromPriceBeforeDiscountRub !== null && "text-brand",
+                  )}
+                >
+                  {formatPrice(card.fromPriceRub * 2)}{" "}
+                  <span className="font-sans text-xs font-normal text-muted-foreground">за пару</span>
+                </div>
+                <PriceSavings
+                  oldPrice={card.fromPriceBeforeDiscountRub}
+                  price={card.fromPriceRub}
+                  discountPercent={card.fromDiscountPercent}
+                  quantity={2}
+                  className="mt-1"
+                />
+              </>
+            ) : (
+              <div className="text-sm text-muted-foreground">цена по запросу</div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={toggle}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground px-5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-foreground hover:text-background"
+          >
+            Варианты
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+          </button>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
+          <button type="button" disabled={adding} onClick={() => void addFirstOffer()}
+            className="rounded-full bg-brand px-3 py-2.5 font-semibold text-white disabled:opacity-50">{adding ? "Добавляем…" : "В корзину"}</button>
+          <a href={phoneHref} className="rounded-full border border-border px-3 py-2.5">Позвонить</a>
+          <button type="button" onClick={() => document.dispatchEvent(new CustomEvent("open-callback", { detail: { subject: `Консультация по линзам ${card.title}` } }))}
+            className="rounded-full border border-border px-3 py-2.5">Консультация по телефону</button>
+          <button type="button" onClick={onBook} className="rounded-full border border-border px-3 py-2.5">Записаться к врачу</button>
+        </div>
+      </article>
+
+      <div className="pb-5">
+        {open && (
+          <div className="rounded-b-2xl border border-t-0 border-border bg-card px-5 pb-5">
+            {loading && (
+              <div className="flex justify-center py-6">
+                <LoaderCircle className="h-5 w-5 animate-spin text-muted-foreground" />
+              </div>
+            )}
+            {offers && visibleOffers(offers).length > 0 && (
+              <ul className="@container divide-y divide-border rounded-xl border border-border bg-background">
+                {visibleOffers(offers).map((offer) => (
+                  <LensSearchRow key={offer.id} offer={offer} phoneHref={phoneHref} onShowDetail={setDetailOffer} onBook={onBook} />
+                ))}
+              </ul>
+            )}
+            {offers && visibleOffers(offers).length === 0 && !loading && (
+              <div className="py-4 text-center text-sm text-muted-foreground">
+                Не удалось загрузить варианты — попробуйте ещё раз.
+              </div>
+            )}
+            <div className="mt-3 text-xs text-muted-foreground">
+              Точную цену под ваш рецепт посчитает{" "}
+              <Link to="/podbor-linz" className="font-medium text-brand hover:underline">
+                подборщик линз →
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <LensDetailDialog
+          offer={detailOffer}
+          onOpenChange={(open) => !open && setDetailOffer(null)}
         />
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {brandDisplayLabel(card.supplier)}
-        </span>
-        <span
-          className={cn(
-            "rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]",
-            card.availability === "warehouse"
-              ? "bg-emerald-50 text-emerald-700"
-              : "bg-surface text-muted-foreground",
-          )}
-        >
-          {card.availability === "warehouse" ? "В наличии" : "Под заказ"}
-        </span>
-      </div>
-
-      <h3 className="mt-3 font-serif text-xl leading-snug">{card.title}</h3>
-      {designLine && (
-        <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-          {designLine}
-        </div>
-      )}
-
-      <div className="mt-4 flex items-baseline gap-2.5">
-        <span className="font-serif text-4xl leading-none">{indexLabel(card.indexes)}</span>
-        <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-          {card.indexes.length > 1 ? "индексы" : "индекс"}
-        </span>
-      </div>
-
-      <dl className="mt-4 border-t border-border pt-1 text-[13px]">
-        <div className="flex justify-between gap-4 border-b border-border/55 py-2">
-          <dt className="shrink-0 text-muted-foreground">Типы в линейке</dt>
-          <dd className="text-right font-medium">{card.variantLabels.join(", ") || "—"}</dd>
-        </div>
-        <div className="flex justify-between gap-4 py-2">
-          <dt className="text-muted-foreground">Подходящих вариантов</dt>
-          <dd className="font-medium">{card.offerCount ?? "—"}</dd>
-        </div>
-      </dl>
-
-      <div className="mt-auto flex items-end justify-between gap-4 pt-3">
-        <div>
-          {card.fromPriceRub !== null ? (
-            <>
-              <div className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
-                от
-              </div>
-              {card.fromPriceBeforeDiscountRub !== null && (
-                <div className="text-xs text-muted-foreground line-through">
-                  {formatPrice(card.fromPriceBeforeDiscountRub * 2)}
-                </div>
-              )}
-              <div
-                className={cn(
-                  "font-serif text-[22px] leading-tight",
-                  card.fromPriceBeforeDiscountRub !== null && "text-brand",
-                )}
-              >
-                {formatPrice(card.fromPriceRub * 2)}{" "}
-                <span className="font-sans text-xs font-normal text-muted-foreground">за пару</span>
-              </div>
-              <PriceSavings
-                oldPrice={card.fromPriceBeforeDiscountRub}
-                price={card.fromPriceRub}
-                discountPercent={card.fromDiscountPercent}
-                quantity={2}
-                className="mt-1"
-              />
-            </>
-          ) : (
-            <div className="text-sm text-muted-foreground">цена по запросу</div>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={toggle}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground px-5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-foreground hover:text-background"
-        >
-          Варианты
-          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-        </button>
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
-        <button type="button" disabled={adding} onClick={() => void addFirstOffer()}
-          className="rounded-full bg-brand px-3 py-2.5 font-semibold text-white disabled:opacity-50">{adding ? "Добавляем…" : "В корзину"}</button>
-        <a href={phoneHref} className="rounded-full border border-border px-3 py-2.5">Позвонить</a>
-        <button type="button" onClick={() => document.dispatchEvent(new CustomEvent("open-callback", { detail: { subject: `Консультация по линзам ${card.title}` } }))}
-          className="rounded-full border border-border px-3 py-2.5">Консультация по телефону</button>
-        <button type="button" onClick={onBook} className="rounded-full border border-border px-3 py-2.5">Записаться к врачу</button>
-      </div>
-
-      {open && (
-        <div className="mt-4">
-          {loading && (
-            <div className="flex justify-center py-6">
-              <LoaderCircle className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          )}
-          {offers && visibleOffers(offers).length > 0 && (
-            <ul className="@container divide-y divide-border rounded-xl border border-border bg-background">
-              {visibleOffers(offers).map((offer) => (
-                <LensSearchRow key={offer.id} offer={offer} phoneHref={phoneHref} onShowDetail={setDetailOffer} onBook={onBook} />
-              ))}
-            </ul>
-          )}
-          {offers && visibleOffers(offers).length === 0 && !loading && (
-            <div className="py-4 text-center text-sm text-muted-foreground">
-              Не удалось загрузить варианты — попробуйте ещё раз.
-            </div>
-          )}
-          <div className="mt-3 text-xs text-muted-foreground">
-            Точную цену под ваш рецепт посчитает{" "}
-            <Link to="/podbor-linz" className="font-medium text-brand hover:underline">
-              подборщик линз →
-            </Link>
-          </div>
-        </div>
-      )}
-
-      <LensDetailDialog
-        offer={detailOffer}
-        onOpenChange={(open) => !open && setDetailOffer(null)}
-      />
-    </article>
+    </div>
   );
 }
