@@ -123,6 +123,25 @@ test("MiSight: ссылки с акции открывают карточку с
   assert.doesNotMatch(page, /× 2 упаковки/);
 });
 
+test("MiSight: при «Разные параметры» выбор упаковок на каждый глаз (решение 08.12)", async () => {
+  const { PACK_CHOICES, PER_EYE_PACK_CHOICES, perEyePackLabel, perEyePackQty } =
+    await import("../src/data/promotions.ts");
+  const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
+
+  // на два глаза — не больше предела корзины
+  assert.deepEqual(PER_EYE_PACK_CHOICES, Array.from({ length: 10 }, (_, i) => i + 1));
+  assert.equal(PER_EYE_PACK_CHOICES.at(-1) * 2, PACK_CHOICES.at(-1));
+  assert.deepEqual([1, 2, 5, 10].map(perEyePackLabel),
+    ["1 упаковка (всего 2)", "2 упаковки (всего 4)", "5 упаковок (всего 10)", "10 упаковок (всего 20)"]);
+  // ссылка с акции (?packs=2) при разных глазах = по одной на глаз
+  assert.deepEqual([1, 2, 3, 4, 20].map(perEyePackQty), [1, 1, 2, 2, 10]);
+
+  assert.match(page, /Упаковок на каждый глаз/);
+  assert.match(page, /PER_EYE_PACK_CHOICES\.map/);
+  assert.match(page, /lensEyeMode === "different" \? 2 \* perEyePacks/);
+  assert.doesNotMatch(page, /lensEyeMode === "different" \? 2 :/);
+});
+
 test("MiSight: текст дизайнера и кнопки мессенджеров в блоке акции (№ 54)", async () => {
   const { MISIGHT_PROMO } = await import("../src/data/promotions.ts");
   const page = await read("../src/routes/catalog_s.$category.$slug.tsx");

@@ -4,7 +4,16 @@ import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
 import { Heart, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { catalogSectionTitle, categoryForCatalogPath, productCatalogHref } from "@/data/categories";
-import { isMisightPromoProduct, MISIGHT_PROMO, PACK_CHOICES, packLabel, requestedPackQty } from "@/data/promotions";
+import {
+  isMisightPromoProduct,
+  MISIGHT_PROMO,
+  PACK_CHOICES,
+  packLabel,
+  PER_EYE_PACK_CHOICES,
+  perEyePackLabel,
+  perEyePackQty,
+  requestedPackQty,
+} from "@/data/promotions";
 import type { Product } from "@/data/types";
 import { useCart, formatPrice } from "@/lib/store/cart";
 import { ProductCard } from "@/components/ProductCard";
@@ -193,10 +202,15 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
   const [sameEyePackQty, setSameEyePackQty] = useState(1);
+  // «Разные параметры»: упаковок на каждый глаз (решение 08.12), всего вдвое больше.
+  const [perEyePacks, setPerEyePacks] = useState(1);
   // После монтирования: в готовом HTML параметров адреса нет.
   useEffect(() => {
     const qty = requestedPackQty(search);
-    if (qty) setSameEyePackQty(qty);
+    if (qty) {
+      setSameEyePackQty(qty);
+      setPerEyePacks(perEyePackQty(qty));
+    }
   }, [search]);
   const vtoSku = product.vtoSku ?? "rayban_wayfarer_havane_marron";
   const hasOffers = !isLens && colorChoices.some((item) => item.offerId !== undefined);
@@ -228,7 +242,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
     city === "spb" &&
     (((isFrame || isSpectacleLens) && product.price > 3500) || (isLens && isMisight));
   const hasPackChoice = isLens && isMisightPromoProduct(product);
-  const lensQty = isLens && lensEyeMode === "different" ? 2 : hasPackChoice ? sameEyePackQty : 1;
+  const lensQty = isLens && lensEyeMode === "different" ? 2 * perEyePacks : hasPackChoice ? sameEyePackQty : 1;
   const usesOffers = !isLens && (hasOffers || product.requiresOffer);
   const availableOffer = colorChoices.some((item) =>
     item.offerId && item.inStock && hasProductPrice(item.price),
@@ -453,6 +467,19 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                   className="min-h-11 rounded-lg border border-border bg-card px-3"
                 >
                   {PACK_CHOICES.map((qty) => <option key={qty} value={qty}>{packLabel(qty)}</option>)}
+                </select>
+              </label>
+            )}
+
+            {hasPackChoice && canBuy && lensEyeMode === "different" && (
+              <label className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                Упаковок на каждый глаз
+                <select
+                  value={perEyePacks}
+                  onChange={(event) => setPerEyePacks(Number(event.target.value))}
+                  className="min-h-11 rounded-lg border border-border bg-card px-3"
+                >
+                  {PER_EYE_PACK_CHOICES.map((qty) => <option key={qty} value={qty}>{perEyePackLabel(qty)}</option>)}
                 </select>
               </label>
             )}

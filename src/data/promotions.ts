@@ -69,6 +69,18 @@ export function packLabel(qty: number): string {
   return `${qty} ${form === "one" ? "упаковка" : form === "few" ? "упаковки" : "упаковок"}`;
 }
 
+/** «Разные параметры»: столько упаковок на каждый глаз, всего вдвое больше — до предела корзины. */
+export const PER_EYE_PACK_CHOICES = PACK_CHOICES.filter((qty) => qty * 2 <= PACK_CHOICES[PACK_CHOICES.length - 1]);
+
+export function perEyePackLabel(qty: number): string {
+  return `${packLabel(qty)} (всего ${qty * 2})`;
+}
+
+/** Общее число упаковок (например, ?packs=2 с акции) → упаковок на каждый глаз. */
+export function perEyePackQty(total: number): number {
+  return Math.min(PER_EYE_PACK_CHOICES[PER_EYE_PACK_CHOICES.length - 1], Math.max(1, Math.ceil(total / 2)));
+}
+
 /** MiSight 1 day по 90 шт. (СПб: misight_1_day_90sht_, НВК: misight_1_day_90sht_8359); акция — только СПб. */
 export function isMisightPromoProduct(product: { slug: string; name: string }): boolean {
   const slug = product.slug.toLowerCase();
