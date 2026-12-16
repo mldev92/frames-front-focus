@@ -217,7 +217,7 @@ export function Footer({ showHomepagePanels = false }: { showHomepagePanels?: bo
             <a href={contact.email.href} className="hover:text-foreground">
               {contact.email.label}
             </a>
-            {import.meta.env.DEV && <CookieConsentPreview />}
+            <CookieConsentPreview />
           </div>
           <div className="flex gap-4">
             <AdminEditAction href={siteContentEditor(`contact_${city}`)} label="Редактировать контакты региона" action="Редактировать контакты" />
