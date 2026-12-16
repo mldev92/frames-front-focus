@@ -1,31 +1,24 @@
-/** Выбор посетителя в баннере cookie: «analytics» — «Принять все», «necessary» — закрыт крестиком. */
-export const COOKIE_CHOICE_KEY = "o100-cookie-consent-preview-v1";
+// Аналитика включается у всех посетителей; баннер cookie только уведомляет
+// (решение дизайнера 16.12.2026: «Гугл аналитика и Яндекс Метрика должны включаться
+// вне зависимости от согласия пользователя»).
 
 // Существующий ресурс владельца; просмотры SPA учитываются Enhanced Measurement.
-// GA4 загружается только после согласия (ответ дизайнера 16.12: «Принять все» и крестик):
-// при «Принять все» баннер вызывает window.o100LoadAnalytics(), при следующих визитах
-// согласие читается из localStorage. Крестик — согласия нет, GA4 не загружается.
 export const GOOGLE_ANALYTICS_BOOTSTRAP = `(function(){
   if(location.hostname!=="optika100.com"&&location.hostname!=="www.optika100.com")return;
-  window.o100LoadAnalytics=function(){
-    if(document.getElementById("o100-ga4"))return;
-    window.dataLayer=window.dataLayer||[];
-    window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
-    window.gtag("js",new Date());
-    window.gtag("config","G-167W399Z32");
-    var script=document.createElement("script");
-    script.id="o100-ga4";
-    script.async=true;
-    script.src="https://www.googletagmanager.com/gtag/js?id=G-167W399Z32";
-    document.head.appendChild(script);
-  };
-  try{if(localStorage.getItem("${COOKIE_CHOICE_KEY}")!=="analytics")return;}catch(_error){return;}
-  window.o100LoadAnalytics();
+  if(document.getElementById("o100-ga4"))return;
+  window.dataLayer=window.dataLayer||[];
+  window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
+  window.gtag("js",new Date());
+  window.gtag("config","G-167W399Z32");
+  var script=document.createElement("script");
+  script.id="o100-ga4";
+  script.async=true;
+  script.src="https://www.googletagmanager.com/gtag/js?id=G-167W399Z32";
+  document.head.appendChild(script);
 })();`;
 
 // Счётчик Метрики старого сайта (те же параметры, что на страницах Битрикса). Переходы
-// внутри React-сайта отправляются отдельными хитами из корневого маршрута. Метрика по-прежнему
-// загружается у всех посетителей (согласие из баннера на неё не влияет).
+// внутри React-сайта отправляются отдельными хитами из корневого маршрута.
 export const YANDEX_METRIKA_ID = 47843477;
 export const YANDEX_METRIKA_BOOTSTRAP = `(function(m,e,t,r,i){
   if(location.hostname!=="optika100.com"&&location.hostname!=="www.optika100.com")return;
