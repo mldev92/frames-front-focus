@@ -21,7 +21,7 @@ import { CartDrawer } from "@/components/layout/CartDrawer";
 import { installClientErrorReporting } from "@/lib/monitoring";
 import { useEffect } from "react";
 import { useCityStore } from "@/lib/store/city";
-import { GOOGLE_ANALYTICS_BOOTSTRAP } from "@/lib/google-analytics";
+import { GOOGLE_ANALYTICS_BOOTSTRAP, YANDEX_METRIKA_BOOTSTRAP, YANDEX_METRIKA_ID } from "@/lib/google-analytics";
 import { catalogHref } from "@/data/categories";
 
 function NotFoundComponent() {
@@ -121,6 +121,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+declare global {
+  interface Window {
+    ym?: (id: number, method: string, ...args: unknown[]) => void;
+  }
+}
+
 const REGIONAL_REDIRECT_BOOTSTRAP = `(function(){try{
   var stored=JSON.parse(localStorage.getItem("o100-city-v2")||"null");
   if(!stored||!stored.state||stored.state.city!=="nvk")return;
@@ -147,6 +153,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
         {import.meta.env.VITE_PRIVATE_BETA === "false" && (
           <script dangerouslySetInnerHTML={{ __html: GOOGLE_ANALYTICS_BOOTSTRAP }} />
         )}
+        {import.meta.env.VITE_PRIVATE_BETA === "false" && (
+          <script dangerouslySetInnerHTML={{ __html: YANDEX_METRIKA_BOOTSTRAP }} />
+        )}
         {!hasCanonical && <link rel="canonical" href={`https://optika100.com${canonicalPath}`} />}
         {privatePage && <meta name="robots" content="noindex, follow" />}
       </head>
@@ -161,11 +170,24 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   const isHomepage = useRouterState({ select: (state) => state.location.pathname === "/" });
   useEffect(() => {
     installClientErrorReporting();
     void useCityStore.persist.rehydrate();
   }, []);
+  // Метрика сама не видит переходы внутри React-сайта: первый просмотр отправляет init,
+  // каждый следующий адрес — отдельный хит с прежним адресом как referer.
+  useEffect(
+    () =>
+      router.subscribe("onResolved", ({ fromLocation, hrefChanged }) => {
+        if (!fromLocation || !hrefChanged) return;
+        window.ym?.(YANDEX_METRIKA_ID, "hit", window.location.href, {
+          referer: new URL(fromLocation.href, window.location.origin).href,
+        });
+      }),
+    [router],
+  );
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip">
