@@ -37,10 +37,7 @@ export const Route = createFileRoute("/catalog_s/linzy_dlya_ochkov/lineyka/$line
     const canonical = lensLineCanonicalUrl(line);
     const image = new URL(lensLineBrandMark(line).src, canonical).href;
     return {
-      scripts: lensLineSchemaScripts(line, brand, {
-        brandImage: image,
-        validUntil: import.meta.env.VITE_PRICE_VALID_UNTIL || undefined,
-      }),
+      scripts: lensLineSchemaScripts(line, brand, { brandImage: image }),
       meta: [
         { title },
         { name: "description", content: description },
