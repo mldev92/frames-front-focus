@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { LensLinePage } from "@/components/LensLinePage";
+import { StorefrontNotFound } from "@/components/StorefrontNotFound";
 import { lensLineBrandMark } from "@/lib/lens-line-brand";
 import { brandDisplayLabel } from "@/components/LensWizard/LensWizard";
 import { fetchLensLines } from "@/lib/api/lens-recommend";
@@ -53,14 +54,7 @@ export const Route = createFileRoute("/catalog_s/linzy_dlya_ochkov/lineyka/$line
     };
   },
   component: LensLineRoutePage,
-  notFoundComponent: () => (
-    <div className="storefront-container py-32 text-center">
-      <h1 className="font-serif text-3xl">Линейка линз не найдена</h1>
-      <a href="/catalog_s/linzy_dlya_ochkov/" className="mt-4 inline-block text-brand">
-        Все линзы для очков
-      </a>
-    </div>
-  ),
+  notFoundComponent: StorefrontNotFound,
 });
 
 function LensLineRoutePage() {

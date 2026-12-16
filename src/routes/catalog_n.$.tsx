@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { isMissingCatalogPage, NOT_FOUND_TITLE } from "@/lib/not-found";
 import { CatalogRouteView } from "@/components/CatalogRouteView";
 import { categoryForCatalogPath } from "@/data/categories";
 import { ProductPage } from "@/routes/catalog_s.$category.$slug";
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/catalog_n/$")({
         links: [{ rel: "canonical", href: productUrl }],
       };
     }
+    if (isMissingCatalogPage(loaderData.result)) return { meta: [{ title: NOT_FOUND_TITLE }] };
     const category = categoryForCatalogPath(loaderData.sectionPath);
     const config = category ? catalogConfig[category] : undefined;
     const sectionSeo = config && catalogSectionMetadata(loaderData.sectionPath, config, "nvk");

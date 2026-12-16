@@ -22,36 +22,7 @@ import { installClientErrorReporting } from "@/lib/monitoring";
 import { useEffect } from "react";
 import { useCityStore } from "@/lib/store/city";
 import { GOOGLE_ANALYTICS_BOOTSTRAP, YANDEX_METRIKA_BOOTSTRAP, YANDEX_METRIKA_ID } from "@/lib/google-analytics";
-import { catalogHref } from "@/data/categories";
-
-function NotFoundComponent() {
-  const city = useCityStore((state) => state.city);
-  return (
-    <div className="storefront-container py-16 sm:py-24" data-storefront-not-found>
-      <div className="mx-auto max-w-xl rounded-2xl bg-cream px-6 py-10 text-center sm:px-12 sm:py-14">
-        <p className="text-sm font-semibold text-brand">404</p>
-        <h1 className="mt-3 font-serif text-4xl sm:text-5xl">Страница не найдена</h1>
-        <p className="mt-4 text-base text-muted-foreground">
-          Проверьте адрес или выберите нужный раздел каталога.
-        </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
-          >
-            На главную
-          </Link>
-          <a
-            href={catalogHref("opravy", city)}
-            className="inline-flex items-center justify-center rounded-full border border-foreground px-5 py-2.5 text-sm font-semibold hover:bg-background"
-          >
-            В каталог
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { StorefrontNotFound } from "@/components/StorefrontNotFound";
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
@@ -117,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   shellComponent: RootShell,
   component: RootComponent,
-  notFoundComponent: NotFoundComponent,
+  notFoundComponent: StorefrontNotFound,
   errorComponent: ErrorComponent,
 });
 

@@ -1,4 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { StorefrontNotFound } from "@/components/StorefrontNotFound";
+import { isMissingCatalogPage, NOT_FOUND_TITLE } from "@/lib/not-found";
 import { CatalogRouteView } from "@/components/CatalogRouteView";
 import { ProductPage } from "./catalog_s.$category.$slug";
 import { categoryForCatalogPath } from "@/data/categories";
@@ -30,6 +32,7 @@ export const Route = createFileRoute("/catalog_n/$category/$slug")({
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Товар · ОПТИКА 100%" }] };
     if (loaderData.kind === "catalog") {
+      if (isMissingCatalogPage(loaderData.result)) return { meta: [{ title: NOT_FOUND_TITLE }] };
       const category = categoryForCatalogPath(loaderData.sectionPath);
       const sectionSeo = catalogSectionMetadata(loaderData.sectionPath, category ? catalogConfig[category] : {
         title: "Каталог", metaTitle: "Каталог · ОПТИКА 100%", metaDescription: "Каталог ОПТИКА 100%.",
@@ -71,14 +74,7 @@ export const Route = createFileRoute("/catalog_n/$category/$slug")({
     };
   },
   component: ProductRoutePage,
-  notFoundComponent: () => (
-    <div className="py-32 text-center">
-      <h1 className="font-serif text-3xl">Товар не найден</h1>
-      <a href="/catalog_n/opravy/" className="text-brand mt-4 inline-block">
-        В каталог
-      </a>
-    </div>
-  ),
+  notFoundComponent: StorefrontNotFound,
 });
 
 function ProductRoutePage() {

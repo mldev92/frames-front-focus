@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { publishedMatches } from "./published-page.mjs";
+import { notFoundPage, publishedMatches } from "./published-page.mjs";
 import { preparePriceRefresh, readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
 import { appendStandaloneSitemap } from "./standalone-pages.mjs";
@@ -224,6 +224,10 @@ execFileSync(
 );
 const client = "dist/client";
 await writeFile(path.join(client, "robots.txt"), robots);
+// Страница 404 (аудит № 39): /local/tools/o100-frontend-404.php отдаёт этот файл с кодом 404
+// и noindex. Это оболочка приложения, как у карточек из запасного обработчика: браузер
+// рисует оформленную страницу «Страница не найдена» с шапкой и подвалом.
+await writeFile(path.join(client, "404.html"), notFoundPage(await readFile(path.join(client, "_shell.html"), "utf8")));
 await writeFile(
   path.join(client, "sitemap.xml"),
   appendStandaloneSitemap(sitemap, standalonePaths, additionalCatalogPaths),
