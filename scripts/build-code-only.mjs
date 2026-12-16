@@ -135,6 +135,7 @@ if (decision.stellestRockIndexing) {
 const lensLinePages = decision.lensLineCatalog
   ? lensLinePaths(loadLensLineCatalog(backendSha, baseline.frontendSha, true))
   : [];
+const lensLineSitemapPaths = [];
 const redirects = redirectPaths(await readFile("deploy/redirects.production.txt", "utf8"));
 for (const route of standalonePaths) {
   if (
@@ -160,13 +161,17 @@ for (const route of lensLinePages) {
     !isLensLinePath(route) ||
     routes.includes(route) ||
     redirects.has(route) ||
-    baseline.retiredPaths.includes(route) ||
-    !robotsAllows(robots, route)
+    baseline.retiredPaths.includes(route)
   ) {
     throw Error("Lens line page conflicts with published routing: " + route);
   }
   routes.push(route);
-  additionalCatalogPaths.push(route);
+  // Страница открыта всем; в sitemap — только адреса, разрешённые robots.txt
+  // (старое правило «Disallow: *clear*» закрывает, например, ZEISS ClearView).
+  if (robotsAllows(robots, route)) {
+    additionalCatalogPaths.push(route);
+    lensLineSitemapPaths.push(route);
+  }
 }
 for (const line of routingRedirects) {
   const { source, target, retarget = false } = exactReleaseRedirect(line);
@@ -346,7 +351,11 @@ const manifest = {
     ...(decision.stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(decision.progressiveCatalog ? { progressiveCatalogSha256: digest(await readFile(progressiveDataFile)) } : {}),
     ...(lensLinePages.length
-      ? { lensLinePaths: lensLinePages, lensLineCatalogSha256: digest(await readFile(lensLineDataFile)) }
+      ? {
+          lensLinePaths: lensLinePages,
+          lensLineSitemapPaths,
+          lensLineCatalogSha256: digest(await readFile(lensLineDataFile)),
+        }
       : {}),
     ...(routingRedirects.length ? { routingRedirects } : {}),
     ...(decision.seoRouting ? { seoRouting: true } : {}),
