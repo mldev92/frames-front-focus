@@ -49,12 +49,12 @@ export function isStellestRockProduct(product: Pick<Product, "id" | "canonicalPa
 /**
  * Разметка Schema.org для поисковиков: те же цена, наличие и канонический адрес,
  * что на странице. Рейтинг магазина рейтингом товара не является и сюда не входит.
+ *
+ * Срок действия цены (priceValidUntil) ставим только там, где его назвал владелец.
+ * Придуманная дата («выпуск + 30 дней») превращала обычную цену в акционную, и Google
+ * Merchant listings требовал validFrom (GSC, 11.12.2026).
  */
-export function productSchemaScripts(
-  product: Product,
-  canonical: string,
-  validUntil: string | undefined = import.meta.env?.VITE_PRICE_VALID_UNTIL || undefined,
-) {
+export function productSchemaScripts(product: Product, canonical: string) {
   // 500 000 ₽ — старая заглушка вместо цены: тот же порог, что в фиде.
   if (!hasProductPrice(product.price) || product.price >= 500000) return [];
   const rock = isStellestRockProduct(product)
@@ -79,7 +79,8 @@ export function productSchemaScripts(
       url: canonical,
       price: product.price,
       priceCurrency: "RUB",
-      priceValidUntil: rock && product.price === 8760 ? "2027-12-31" : validUntil,
+      // Акция на Rock в СПб: владелец подтвердила цену до 31.12.2027 (25.11.2026).
+      priceValidUntil: rock && product.price === 8760 ? "2027-12-31" : undefined,
       availability,
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@type": "Organization", name: "ОПТИКА 100%" },

@@ -90,6 +90,7 @@ test("title, description и разметка Product/AggregateOffer с цено�
   assert.equal(product.offers.priceCurrency, "RUB");
   assert.equal(product.offers.offerCount, 12);
   assert.equal(product.offers.availability, "https://schema.org/MadeToOrder");
+  assert.equal("priceValidUntil" in product.offers, false);
   assert.equal(breadcrumbs["@type"], "BreadcrumbList");
   assert.deepEqual(breadcrumbs.itemListElement.map(({ name }) => name), ["Главная", "Линзы для очков", "AS Lineis"]);
 
