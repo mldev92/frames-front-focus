@@ -133,6 +133,7 @@ test("проверка PHP принимает ровно новые страни
   const pages = lensLinePaths(cards);
   const candidate = (overrides = {}, codeOnly = {}) => {
     const paths = codeOnly.lensLinePaths ?? pages;
+    const sitemapPaths = codeOnly.lensLineSitemapPaths ?? paths;
     return {
       ...parent,
       routeCount: parent.routeCount + paths.length,
@@ -141,13 +142,14 @@ test("проверка PHP принимает ровно новые страни
         parentSha,
         parentManifestSha256: digest(manifest),
         lensLinePaths: pages,
+        lensLineSitemapPaths: sitemapPaths,
         lensLineCatalogSha256: "f".repeat(64),
         ...codeOnly,
       },
       files: {
         ...parent.files,
         ...Object.fromEntries(paths.map((path) => [path.slice(1) + "index.html", "0".repeat(64)])),
-        "sitemap.xml": digest(appendStandaloneSitemap(sitemap, [], paths)),
+        "sitemap.xml": digest(appendStandaloneSitemap(sitemap, [], sitemapPaths)),
       },
       ...overrides,
     };
@@ -155,6 +157,16 @@ test("проверка PHP принимает ровно новые страни
 
   const accepted = verify(candidate());
   assert.equal(accepted.status, 0, accepted.stderr);
+
+  // Страница, закрытая robots.txt, публикуется без записи в sitemap.
+  const robotsBlocked = verify(candidate({}, { lensLineSitemapPaths: [pages[1]] }));
+  assert.equal(robotsBlocked.status, 0, robotsBlocked.stderr);
+  const foreignSitemap = verify(candidate({}, { lensLineSitemapPaths: [pages[0], "/unrelated/"] }));
+  assert.notEqual(foreignSitemap.status, 0);
+  assert.match(foreignSitemap.stderr, /Invalid lens line sitemap list/);
+  const reordered = verify(candidate({}, { lensLineSitemapPaths: [pages[1], pages[0]] }));
+  assert.notEqual(reordered.status, 0);
+  assert.match(reordered.stderr, /Invalid lens line sitemap list/);
 
   const outside = "/catalog_s/linzy_dlya_ochkov/progressivnye/new/";
   const wrongPath = verify(candidate({}, { lensLinePaths: [...pages, outside] }));

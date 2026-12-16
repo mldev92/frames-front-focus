@@ -113,6 +113,12 @@ if ($lensLinePaths && (!in_array('catalog_s/linzy_dlya_ochkov/index.html', $pare
     || !preg_match('~^[a-f0-9]{64}$~D', (string) ($binding['lensLineCatalogSha256'] ?? '')))) {
     throw new RuntimeException('Lens line pages lack the published lens catalog');
 }
+// В sitemap — только подмножество новых страниц, открытое robots.txt, в том же порядке.
+$lensLineSitemapPaths = $binding['lensLineSitemapPaths'] ?? [];
+if (!is_array($lensLineSitemapPaths) || !array_is_list($lensLineSitemapPaths)
+    || array_values(array_intersect($lensLinePaths, $lensLineSitemapPaths)) !== $lensLineSitemapPaths) {
+    throw new RuntimeException('Invalid lens line sitemap list');
+}
 foreach ($lensLinePaths as $path) {
     if (!is_string($path) || !preg_match('~^/catalog_s/linzy_dlya_ochkov/lineyka/[a-z0-9]+(?:-[a-z0-9]+)*/$~D', $path)
         || in_array($path, $parent['retiredPaths'], true) || file_exists($root.'/'.trim($path, '/'))) {
@@ -121,8 +127,8 @@ foreach ($lensLinePaths as $path) {
     $file = ltrim($path, '/').'index.html';
     if (in_array($file, $newRoutes, true)) throw new RuntimeException('Duplicate lens line page path');
     $newRoutes[] = $file;
-    $additionalCatalogPaths[] = $path;
 }
+$additionalCatalogPaths = array_merge($additionalCatalogPaths, $lensLineSitemapPaths);
 sort($newRoutes, SORT_STRING);
 $acceptancePaths = $seoRouting
     ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
