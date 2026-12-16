@@ -67,7 +67,9 @@ Options:
   --target-front <path>  Front pose reference. Default: scripts/photo-pipeline/references/target-front.jpg
   --target-angle <path>  Angled pose reference. Default: scripts/photo-pipeline/references/target-angle.jpg
   --only <pose>          Process only "front" or "angle". Default: both.
-  --model <model>        OpenAI image model. Default: gpt-image-2
+  --provider <name>      openai (default), openrouter, or server (self-hosted Qwen server).
+  --model <model>        Image model. Default: gpt-image-2; with --provider openrouter: qwen/qwen-image-3
+                         (also try bytedance-seed/seedream-5-0-lite or bytedance-seed/seedream-5-0-pro).
   --size <size>          Output size. Default: 1536x768
   --quality <quality>    low, medium, high, or auto. Default: high
   --format <format>      jpeg, png, or webp. Default: jpeg
@@ -81,13 +83,20 @@ Options:
   --base-url <url>       Image API base URL. Default: PHOTO_PIPELINE_BASE_URL or https://api.openai.com/v1
                          Point it at the self-hosted Qwen server (scripts/photo-pipeline/qwen-server)
                          to run without OpenAI, e.g. http://gpu-host:8000/v1
-  --seed <number>        Fixed seed, passed to the Qwen server (OpenAI ignores it).
+  --seed <number>        Fixed seed for the Qwen server and OpenRouter (OpenAI ignores it).
+  --resolution <tier>    OpenRouter only: 1K, 2K or 4K. Default: 2K (Qwen: 1K/2K, Seedream: 2K/4K).
+  --aspect-ratio <r>     OpenRouter only, e.g. 2:1. Default: taken from --size.
   --help                 Show this help.
 
 Environment:
   Set OPENAI_API_KEY before live runs. The script also reads .env.local and .env from this repo if present.
   With any other --base-url the script reads PHOTO_PIPELINE_TOKEN instead (the Qwen server's
   QWEN_SERVER_TOKEN), so the OpenAI key is never sent to a self-hosted server.
+  With --provider openrouter the script reads OPENROUTER_API_KEY. OpenRouter returns its own
+  size for the tier (about 2048 px wide at 2K), not exactly --size.
+  OpenRouter's terms forbid using a model from a country its provider blocks (OpenAI and Google
+  block Russia), so the script refuses openai/ and google/ models there unless you pass
+  --allow-restricted-model.
 `);
 }
 
@@ -111,6 +120,11 @@ function parseArgs(args) {
     apiKeyEnv: "OPENAI_API_KEY",
     baseUrl: null,
     seed: null,
+    provider: null,
+    resolution: "2K",
+    aspectRatio: null,
+    modelExplicit: false,
+    allowRestrictedModel: false,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -142,6 +156,19 @@ function parseArgs(args) {
         break;
       case "--model":
         options.model = readValue();
+        options.modelExplicit = true;
+        break;
+      case "--provider":
+        options.provider = readValue();
+        break;
+      case "--resolution":
+        options.resolution = readValue();
+        break;
+      case "--aspect-ratio":
+        options.aspectRatio = readValue();
+        break;
+      case "--allow-restricted-model":
+        options.allowRestrictedModel = true;
         break;
       case "--size":
         options.size = readValue();
@@ -208,16 +235,61 @@ function parseArgs(args) {
   if (options.seed !== null && !Number.isInteger(options.seed)) {
     throw new Error("--seed must be an integer.");
   }
+  if (options.provider && !["openai", "openrouter", "server"].includes(options.provider)) {
+    throw new Error('--provider must be "openai", "openrouter", or "server".');
+  }
+  if (!["512", "768", "1K", "1.5K", "2K", "4K"].includes(options.resolution)) {
+    throw new Error("--resolution must be 1K, 2K or 4K (or 512, 768, 1.5K).");
+  }
+  if (options.aspectRatio && !/^\d+(\.\d+)?:\d+(\.\d+)?$/.test(options.aspectRatio)) {
+    throw new Error("--aspect-ratio must look like 2:1.");
+  }
 
   options.product = resolve(options.product);
   return options;
 }
 
 const openAiBaseUrl = "https://api.openai.com/v1";
+const openRouterBaseUrl = "https://openrouter.ai/api/v1";
+const openRouterDefaultModel = "qwen/qwen-image-3";
+// Model providers that block Russia; OpenRouter's terms (s. 5.7) forbid reaching them from there.
+const restrictedOpenRouterPrefixes = ["openai/", "google/", "anthropic/"];
+const openRouterAspectRatios = [
+  "1:1", "2:1", "1:2", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "21:9", "9:21",
+];
 
 function resolveBaseUrl(options) {
-  const raw = options.baseUrl || env.PHOTO_PIPELINE_BASE_URL || openAiBaseUrl;
+  const fallback = options.provider === "openrouter" ? openRouterBaseUrl : openAiBaseUrl;
+  const raw = options.baseUrl || env.PHOTO_PIPELINE_BASE_URL || fallback;
   return raw.replace(/\/+$/, "");
+}
+
+function isOpenRouter(baseUrl) {
+  return /^https:\/\/openrouter\.ai(\/|$)/.test(baseUrl);
+}
+
+function aspectRatioFromSize(size) {
+  const match = /^(\d+)x(\d+)$/.exec(size || "");
+  if (!match) return "auto";
+  const target = Number(match[1]) / Number(match[2]);
+  let best = "1:1";
+  let bestDistance = Infinity;
+  for (const ratio of openRouterAspectRatios) {
+    const [w, h] = ratio.split(":").map(Number);
+    const distance = Math.abs(Math.log(w / h) - Math.log(target));
+    if (distance < bestDistance) {
+      best = ratio;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+function extensionFromMediaType(mediaType) {
+  if (mediaType === "image/png") return "png";
+  if (mediaType === "image/webp") return "webp";
+  if (mediaType === "image/jpeg") return "jpg";
+  return null;
 }
 
 function isOpenAi(baseUrl) {
@@ -333,7 +405,47 @@ function shouldRetry(status) {
   return status === 408 || status === 409 || status === 429 || status >= 500;
 }
 
+async function dataUrl(filePath) {
+  const bytes = await readFile(filePath);
+  return `data:${imageMimeType(filePath)};base64,${bytes.toString("base64")}`;
+}
+
+async function buildOpenRouterRequest({ productPath, targetPath, prompt, options }) {
+  // Image 1 = product photo, Image 2 = pose reference, same order as the OpenAI request.
+  const body = {
+    model: options.model,
+    prompt,
+    input_references: [
+      { type: "image_url", image_url: { url: await dataUrl(productPath) } },
+      { type: "image_url", image_url: { url: await dataUrl(targetPath) } },
+    ],
+    resolution: options.resolution,
+    aspect_ratio: options.aspectRatio || aspectRatioFromSize(options.size),
+    n: 1,
+  };
+  if (options.seed !== null) body.seed = options.seed;
+  if (/seedream/.test(options.model) && (options.format === "jpeg" || options.format === "png")) {
+    body.output_format = options.format;
+  }
+  return {
+    url: `${options.baseUrl}/images`,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
 async function createImageEdit({ apiKey, productPath, targetPath, prompt, options }) {
+  if (options.provider === "openrouter") {
+    const request = await buildOpenRouterRequest({ productPath, targetPath, prompt, options });
+    return sendWithRetries({
+      apiKey,
+      options,
+      url: request.url,
+      extraHeaders: request.headers,
+      buildBody: () => request.body,
+    });
+  }
+
   const productFile = await filePart(productPath);
   const targetFile = await filePart(targetPath);
 
@@ -360,15 +472,28 @@ async function createImageEdit({ apiKey, productPath, targetPath, prompt, option
     return form;
   };
 
+  return sendWithRetries({
+    apiKey,
+    options,
+    url: `${options.baseUrl}/images/edits`,
+    extraHeaders: {},
+    buildBody: buildForm,
+  });
+}
+
+async function sendWithRetries({ apiKey, options, url, extraHeaders, buildBody }) {
   for (let attempt = 0; attempt <= options.retries; attempt += 1) {
     let response;
     let responseText = "";
 
     try {
-      response = await fetch(`${options.baseUrl}/images/edits`, {
+      response = await fetch(url, {
         method: "POST",
-        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
-        body: buildForm(),
+        headers: {
+          ...extraHeaders,
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+        },
+        body: buildBody(),
       });
       responseText = await response.text();
     } catch (error) {
@@ -447,9 +572,16 @@ async function processPose({ productPath, pose, options, apiKey }) {
     productPath,
     targetPath,
     pose,
+    provider: options.provider,
     model: options.model,
     baseUrl: options.baseUrl,
     seed: options.seed,
+    ...(options.provider === "openrouter"
+      ? {
+          resolution: options.resolution,
+          aspectRatio: options.aspectRatio || aspectRatioFromSize(options.size),
+        }
+      : {}),
     size: options.size,
     quality: options.quality,
     format: options.format,
@@ -468,14 +600,25 @@ async function processPose({ productPath, pose, options, apiKey }) {
   }
 
   const result = await createImageEdit({ apiKey, productPath, targetPath, prompt, options });
-  const b64 = result.body?.data?.[0]?.b64_json;
+  const item = result.body?.data?.[0];
+  const b64 = item?.b64_json;
   if (!b64) {
     throw new Error(`Image API response did not include an image for ${productPath} (${pose}).`);
   }
 
-  await writeFile(imagePath, Buffer.from(b64, "base64"));
+  // OpenRouter may return another format than --format; keep the real extension.
+  const returnedExtension = extensionFromMediaType(item.media_type);
+  let finalImagePath = imagePath;
+  if (returnedExtension && returnedExtension !== extension) {
+    finalImagePath = join(options.outDir, `${slug}-${pose}.${returnedExtension}`);
+    await ensureWritableOutput(finalImagePath, options.force);
+  }
+
+  await writeFile(finalImagePath, Buffer.from(b64, "base64"));
   await writeJson(metadataPath, {
     ...metadata,
+    imagePath: finalImagePath,
+    media_type: item.media_type,
     requestId: result.requestId,
     created: result.body.created,
     background: result.body.background,
@@ -483,7 +626,7 @@ async function processPose({ productPath, pose, options, apiKey }) {
     usage: result.body.usage,
   });
 
-  return { pose, imagePath, promptPath, metadataPath, dryRun: false };
+  return { pose, imagePath: finalImagePath, promptPath, metadataPath, dryRun: false };
 }
 
 async function main() {
@@ -498,12 +641,31 @@ async function main() {
   await mkdir(options.outDir, { recursive: true });
 
   options.baseUrl = resolveBaseUrl(options);
-  if (!isOpenAi(options.baseUrl) && !options.apiKeyEnvExplicit) {
+  if (options.provider === "server" && isOpenAi(options.baseUrl)) {
+    throw new Error("--provider server needs --base-url pointing at the self-hosted server.");
+  }
+  if (!options.provider) {
+    if (isOpenAi(options.baseUrl)) options.provider = "openai";
+    else if (isOpenRouter(options.baseUrl)) options.provider = "openrouter";
+    else options.provider = "server";
+  }
+  if (options.provider === "openrouter") {
+    if (!options.modelExplicit) options.model = openRouterDefaultModel;
+    if (!options.apiKeyEnvExplicit) options.apiKeyEnv = "OPENROUTER_API_KEY";
+    const restricted = restrictedOpenRouterPrefixes.find((prefix) => options.model.startsWith(prefix));
+    if (restricted && !options.allowRestrictedModel) {
+      throw new Error(
+        `${options.model} comes from a provider that blocks Russia; OpenRouter's terms forbid using it from there. ` +
+          "Use qwen/qwen-image-3 or bytedance-seed/seedream-5-0-lite, or pass --allow-restricted-model if you run it from a supported country.",
+      );
+    }
+  } else if (!isOpenAi(options.baseUrl) && !options.apiKeyEnvExplicit) {
     // Never send the OpenAI key to a self-hosted server.
     options.apiKeyEnv = "PHOTO_PIPELINE_TOKEN";
   }
   const apiKey = env[options.apiKeyEnv];
-  if (!options.dryRun && !apiKey && isOpenAi(options.baseUrl)) {
+  const keyRequired = options.provider === "openai" || options.provider === "openrouter";
+  if (!options.dryRun && !apiKey && keyRequired) {
     throw new Error(
       `${options.apiKeyEnv} is not set. Set it in your environment, .env.local, or run with --dry-run.`,
     );

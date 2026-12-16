@@ -1,5 +1,8 @@
 # Qwen-сервер для frame-photo-pipeline
 
+Проще начать с OpenRouter без своего сервера: см. [../OPENROUTER.md](../OPENROUTER.md).
+Этот сервер нужен, только если OpenRouter не подойдёт.
+
 Замена OpenAI для обработки фото оправ. Сервер принимает тот же запрос, что
 `POST /v1/images/edits` у OpenAI, но считает картинку открытой моделью
 Qwen-Image-Edit-2511 (лицензия Apache 2.0) на своей видеокарте. Аккаунт
