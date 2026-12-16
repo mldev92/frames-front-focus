@@ -2,12 +2,18 @@ import { Link } from "@tanstack/react-router";
 import { Cookie } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { COOKIE_CHOICE_KEY } from "@/lib/google-analytics";
 
 type CookieChoice = "necessary" | "analytics";
 
-const choiceKey = "o100-cookie-consent-preview-v1";
+const choiceKey = COOKIE_CHOICE_KEY;
 const bannerId = "cookie-consent-preview";
-const loopbackHosts = ["127.0.0.1", "localhost", "[::1]"];
+
+declare global {
+  interface Window {
+    o100LoadAnalytics?: () => void;
+  }
+}
 
 export function CookieConsentPreview() {
   const [choice, setChoice] = useState<CookieChoice | null>();
@@ -15,9 +21,8 @@ export function CookieConsentPreview() {
   const settingsButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
+  // Баннер показывается при первом визите на рабочем сайте и локально (решение 16.12).
   useEffect(() => {
-    if (!loopbackHosts.includes(window.location.hostname)) return;
-
     try {
       const saved = window.localStorage.getItem(choiceKey);
       setChoice(saved === "necessary" || saved === "analytics" ? saved : null);
@@ -46,6 +51,8 @@ export function CookieConsentPreview() {
       // Если хранилище недоступно, выбор действует до перезагрузки страницы.
     }
     setChoice(nextChoice);
+    // Аналитика включается только после согласия; отказ действует со следующей загрузки страницы.
+    if (nextChoice === "analytics") window.o100LoadAnalytics?.();
     if (settingsOpen) closeSettings();
   }
 
