@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { StorefrontNotFound } from "@/components/StorefrontNotFound";
+import { isMissingCatalogPage } from "@/lib/not-found";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CatalogListing, type CatalogStateChange } from "@/components/CatalogListing";
 import { CatalogBreadcrumbs, CatalogCategoryNav } from "@/components/CatalogNavigation";
@@ -107,11 +109,7 @@ export function CatalogRouteView({
   useEffect(() => setCity(city), [city, setCity]);
 
   const category = categoryForCatalogPath(sectionPath);
-  if (!category) {
-    return (
-      <CatalogMessage title="Раздел не найден" text="Проверьте адрес страницы." onRetry={onRetry} />
-    );
-  }
+  if (!category) return <StorefrontNotFound />;
 
   const config = catalogConfig[category];
   const isContactLensRoot = city === "spb" && normalizedSectionPath === "kontaktnye_linzy_";
@@ -209,6 +207,8 @@ export function CatalogRouteView({
     );
   }
 
+  // Ни товара, ни раздела с таким адресом: оформленная страница 404, а не «сбой связи».
+  if (isMissingCatalogPage(result)) return <StorefrontNotFound />;
   if (result.state !== "ok") {
     return (
       <div className="w-full px-6 py-10">

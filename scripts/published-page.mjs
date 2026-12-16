@@ -103,3 +103,13 @@ export function routeFile(pathname) {
   }
   return decoded.replace(/^\/|\/$/g, "") + (decoded === "/" ? "" : "/") + "index.html";
 }
+
+// Страница 404 рабочего сайта из оболочки приложения: без canonical и описания главной, с noindex.
+export function notFoundPage(shell) {
+  const title = /<title\b[^>]*>[^<]*<\/title>/i;
+  if (!title.test(shell) || !shell.includes('id="$tsr-stream-barrier"')) throw Error("Unexpected shell for the 404 page");
+  return shell
+    .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, "")
+    .replace(/<meta\b[^>]*(?:name=["'](?:robots|description)["']|property=["']og:[^"']+["'])[^>]*>/gi, "")
+    .replace(title, '<title>Страница не найдена · ОПТИКА 100%</title><meta name="robots" content="noindex, nofollow">');
+}
