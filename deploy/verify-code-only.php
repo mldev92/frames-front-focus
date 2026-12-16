@@ -105,13 +105,31 @@ foreach ($pages as $path) {
     if (in_array($file, $newRoutes, true)) throw new RuntimeException('Duplicate standalone page path');
     $newRoutes[] = $file;
 }
+// Первая публикация страниц линеек очковых линз: только раздел lineyka внутри опубликованного каталога линз.
+$lensLinePaths = $binding['lensLinePaths'] ?? [];
+if (!is_array($lensLinePaths) || !array_is_list($lensLinePaths)) throw new RuntimeException('Invalid lens line page list');
+if ($lensLinePaths && (!in_array('catalog_s/linzy_dlya_ochkov/index.html', $parentRoutes, true)
+    || in_array('/catalog_s/linzy_dlya_ochkov/', $parent['retiredPaths'], true)
+    || !preg_match('~^[a-f0-9]{64}$~D', (string) ($binding['lensLineCatalogSha256'] ?? '')))) {
+    throw new RuntimeException('Lens line pages lack the published lens catalog');
+}
+foreach ($lensLinePaths as $path) {
+    if (!is_string($path) || !preg_match('~^/catalog_s/linzy_dlya_ochkov/lineyka/[a-z0-9]+(?:-[a-z0-9]+)*/$~D', $path)
+        || in_array($path, $parent['retiredPaths'], true) || file_exists($root.'/'.trim($path, '/'))) {
+        throw new RuntimeException('Invalid lens line page path');
+    }
+    $file = ltrim($path, '/').'index.html';
+    if (in_array($file, $newRoutes, true)) throw new RuntimeException('Duplicate lens line page path');
+    $newRoutes[] = $file;
+    $additionalCatalogPaths[] = $path;
+}
 sort($newRoutes, SORT_STRING);
 $acceptancePaths = $seoRouting
     ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
     : $parent['acceptancePaths'];
 if ($routes($manifest['files']) !== $newRoutes
-    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) - (int) $seoRouting
-    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages)) {
+    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) - (int) $seoRouting
+    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths)) {
     throw new RuntimeException('Changed published routes outside the reviewed update');
 }
 $sitemapHash = $parent['files']['sitemap.xml'];

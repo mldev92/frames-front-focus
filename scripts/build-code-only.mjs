@@ -12,6 +12,7 @@ import { redirectPaths } from "./catalog-link-check.mjs";
 import { robotsAllows } from "./seo-inventory.mjs";
 import { allowStellestCanonical, loadStellestCatalog, stellestCanonical, stellestPage, stellestRock } from "./stellest-published-catalog.mjs";
 import { loadProgressiveCatalog, progressiveDataFile, progressivePage } from "./progressive-published-catalog.mjs";
+import { isLensLinePath, lensLineDataFile, lensLineListing, lensLinePaths, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const parent = path.resolve(process.env.O100_PUBLISHED_DIR || process.argv[2] || "");
@@ -130,6 +131,10 @@ if (decision.stellestRockIndexing) {
   robots = allowStellestCanonical(robots, stellestRock);
   additionalCatalogPaths.push(stellestRock.path);
 }
+// Страницы линеек: только новые адреса раздела lineyka внутри опубликованного каталога линз.
+const lensLinePages = decision.lensLineCatalog
+  ? lensLinePaths(loadLensLineCatalog(backendSha, baseline.frontendSha, true))
+  : [];
 const redirects = redirectPaths(await readFile("deploy/redirects.production.txt", "utf8"));
 for (const route of standalonePaths) {
   if (
@@ -147,6 +152,21 @@ for (const route of standalonePaths) {
   const section = route.slice(0, route.lastIndexOf("/", route.length - 2) + 1);
   if (section !== "/" && !routes.includes(section))
     throw Error("Standalone parent route missing: " + route);
+}
+if (lensLinePages.length && (!routes.includes(lensLineListing) || baseline.retiredPaths.includes(lensLineListing)))
+  throw Error("Lens catalog listing is not published");
+for (const route of lensLinePages) {
+  if (
+    !isLensLinePath(route) ||
+    routes.includes(route) ||
+    redirects.has(route) ||
+    baseline.retiredPaths.includes(route) ||
+    !robotsAllows(robots, route)
+  ) {
+    throw Error("Lens line page conflicts with published routing: " + route);
+  }
+  routes.push(route);
+  additionalCatalogPaths.push(route);
 }
 for (const line of routingRedirects) {
   const { source, target, retarget = false } = exactReleaseRedirect(line);
@@ -168,6 +188,7 @@ await writeFile(
     count: routes.length,
     retiredProductPaths: baseline.retiredPaths,
     standalonePaths,
+    lensLinePaths: lensLinePages,
   }),
 );
 const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"));
@@ -175,6 +196,7 @@ const preload = (name) => new URL(name, import.meta.url).href;
 const env = {
   ...process.env,
   O100_PROGRESSIVE_CATALOG: decision.progressiveCatalog ? "1" : "",
+  O100_LENS_LINE_CATALOG: decision.lensLineCatalog ? "1" : "",
   O100_PUBLISHED_DIR: parent,
   O100_PRICE_FILE: priceRefresh?.file ?? "",
   VITE_RELEASE_SHA: sha,
@@ -270,6 +292,7 @@ const outputPages = Object.keys(files).filter(
 const expectedPages = new Set([
   ...pageFiles.filter((file) => file !== removedPage),
   ...standalonePaths.map((route) => route.slice(1) + "index.html"),
+  ...lensLinePages.map((route) => route.slice(1) + "index.html"),
 ]);
 if (outputPages.length !== expectedPages.size || outputPages.some((f) => !expectedPages.has(f)))
   throw Error("Code-only release changed routes");
@@ -299,6 +322,7 @@ const manifest = {
   acceptancePaths: [
     ...baseline.acceptancePaths.filter((route) => !removedPage || route !== multifocalSource),
     ...standalonePaths,
+    ...lensLinePages,
   ],
   files,
   templateFiles,
@@ -321,6 +345,9 @@ const manifest = {
     ...(decision.stellestCatalog ? { stellestCatalog: true } : {}),
     ...(decision.stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(decision.progressiveCatalog ? { progressiveCatalogSha256: digest(await readFile(progressiveDataFile)) } : {}),
+    ...(lensLinePages.length
+      ? { lensLinePaths: lensLinePages, lensLineCatalogSha256: digest(await readFile(lensLineDataFile)) }
+      : {}),
     ...(routingRedirects.length ? { routingRedirects } : {}),
     ...(decision.seoRouting ? { seoRouting: true } : {}),
     ...(decision.uxRouting ? { uxRouting: true } : {}),

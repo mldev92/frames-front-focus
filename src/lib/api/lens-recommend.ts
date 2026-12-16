@@ -399,8 +399,11 @@ export async function fetchLensLines(
   return body.cards.map(normalizeLensLine);
 }
 
-export async function fetchLensLine(id: string, signal?: AbortSignal): Promise<LensLineCard> {
-  const city = useCityStore.getState().city;
+export async function fetchLensLine(
+  id: string,
+  signal?: AbortSignal,
+  city = useCityStore.getState().city,
+): Promise<LensLineCard> {
   const res = await apiFetch(getStoreApiUrl(`lens_lines.php?id=${encodeURIComponent(id)}&city=${city}`), {
     signal,
   });

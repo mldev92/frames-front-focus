@@ -70,7 +70,7 @@ test("attaches an image to every curated card", () => {
 
 test("product images suppress the beta referrer rejected by the production host", async () => {
   const source = await readFile(
-    new URL("../../src/components/LensLinesCatalog.tsx", import.meta.url),
+    new URL("../../src/components/LensLineParts.tsx", import.meta.url),
     "utf8",
   );
   assert.ok(source.includes('referrerPolicy="no-referrer"'));
