@@ -7,6 +7,7 @@ import ts from "typescript";
 import { registry, standalonePages } from "./standalone-pages.mjs";
 import { allowStellestCanonical, stellestDataFile, stellestRock } from "./stellest-published-catalog.mjs";
 import { progressiveDataFile } from "./progressive-published-catalog.mjs";
+import { lensLineDataFile } from "./lens-line-published-catalog.mjs";
 
 const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
@@ -144,6 +145,20 @@ const progressiveSource = new Map([
   ["src/lib/api/lens-recommend.ts", "ac15e602eb9bc1f670032b051f6465fd59eac1f9"],
   ["src/lib/catalog-route.ts", "ae34845778d991b0216dad36b28506638fcb451b"],
   ["src/lib/progressive-lenses.ts", "d1f277e060a19131c774143b42e80eb3fe4f51fe"],
+]);
+
+// Первая публикация страниц линеек очковых линз поверх выпуска 5646b1a (дизайнер 16.12.2026):
+// новые адреса раздела lineyka собираются из проверенного lens_lines.php?city=spb без снимка API.
+// Любая другая версия этих файлов или другой родитель снова требуют полного снимка.
+const lensLineParent = "5646b1a8c5c5190a22ea8969d9f200ad81e0383c";
+export const lensLineSource = new Map([
+  ["scripts/generate-production-manifest.mjs", "b8c386582a6715cfba881b93e0b9f9f3457e5d37"],
+  ["scripts/lens-line-published-catalog.mjs", "99f747dd7a103eab8129b71757e6a3b0bfdb6907"],
+  ["src/lib/api/lens-recommend.ts", "9c263a7d115c3e55ed897da635b1c3dd7b3a4d84"],
+  ["src/lib/lens-line-pages.ts", "0cfa04b173ab1e3fe95f3da227c60c217b78d2c9"],
+  ["src/lib/lens-lines-cache.ts", "38455da84af71e0df2905498486c007f7bd6f337"],
+  ["src/routeTree.gen.ts", "e7f3437f73c75138dd7f1113870ab9ba4428d25d"],
+  ["src/routes/catalog_s.linzy_dlya_ochkov.lineyka.$line.tsx", "30a2fec5468bddbd75fcc17785905ca99e12a81e"],
 ]);
 
 export function exactReleaseRedirect(line) {
@@ -426,6 +441,12 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
     && [...progressiveSource].every(([file, blob]) =>
       git("ls-tree", target, "--", file).trim() === `100644 blob ${blob}\t${file}`)
     && JSON.parse(git("show", target + ":" + progressiveDataFile)).parent === parent;
+  const lensLineCatalog = parent === lensLineParent
+    && paths.includes(lensLineDataFile)
+    && git("diff", "--name-status", parent, target, "--", lensLineDataFile).startsWith("A\t")
+    && [...lensLineSource].every(([file, blob]) =>
+      git("ls-tree", target, "--", file).trim() === `100644 blob ${blob}\t${file}`)
+    && JSON.parse(git("show", target + ":" + lensLineDataFile)).parent === parent;
   const seoRouting = paths.includes(apacheTemplate) && paths.includes(redirectTemplate)
     && reviewedSeoRouting(parent, target);
   const uxRouting = !seoRouting && paths.includes(apacheTemplate) && reviewedUxRouting(parent, target);
@@ -460,6 +481,7 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
     // Стили страниц и скрипт beta-сборки не участвуют в данных и составе маршрутов.
     if (/^src\/content\/[^/]+\.css$/.test(file) || file === "scripts/generate-beta-index.mjs") continue;
     if (progressiveCatalog && (file === progressiveDataFile || progressiveSource.has(file))) continue;
+    if (lensLineCatalog && (file === lensLineDataFile || lensLineSource.has(file))) continue;
     if (stellestRockIndexing && [robotsTemplate, "scripts/stellest-published-catalog.mjs"].includes(file)) continue;
     if (stellestCatalog && [
       stellestDataFile,
@@ -548,6 +570,7 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
     ...(stellestCatalog ? { stellestCatalog: true } : {}),
     ...(stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(progressiveCatalog ? { progressiveCatalog: true } : {}),
+    ...(lensLineCatalog ? { lensLineCatalog: true } : {}),
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

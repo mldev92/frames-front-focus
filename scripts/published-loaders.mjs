@@ -5,12 +5,14 @@ import { publishedMatches, routeFile } from "./published-page.mjs";
 import { readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { amendStellestMatches, loadStellestCatalog } from "./stellest-published-catalog.mjs";
 import { amendProgressiveMatches, loadProgressiveCatalog } from "./progressive-published-catalog.mjs";
+import { isLensLinePath, lensLineLoaderData, lensLineRouteId, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
 
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(readFileSync(path.join(parent, "release-manifest.json")));
 const cache = new Map();
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
 const progressive = loadProgressiveCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const lensLines = loadLensLineCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
 const prices = readPriceFile(process.env.O100_PRICE_FILE);
 function page(pathname) {
   if (cache.has(pathname)) return cache.get(pathname);
@@ -33,6 +35,9 @@ globalThis.o100PublishedLoaders = (router) => {
   for (const route of Object.values(router.looseRoutesById)) {
     if (!route.options.loader) continue;
     route.options.loader = ({ location }) => {
+      // Новые страницы линеек ещё не опубликованы: их данные — из проверенного файла.
+      if (lensLines && route.id === lensLineRouteId && isLensLinePath(location.pathname))
+        return lensLineLoaderData(location.pathname, lensLines);
       const id = router
         .matchRoutes(location.pathname, location.search)
         .find((m) => m.routeId === route.id)?.id;

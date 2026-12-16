@@ -9,16 +9,20 @@ import { catalogHtmlProblems } from "./catalog-html-validation.mjs";
 import { catalogLinks, redirectPaths } from "./catalog-link-check.mjs";
 import { amendStellestMatches, loadStellestCatalog } from "./stellest-published-catalog.mjs";
 import { amendProgressiveMatches, loadProgressiveCatalog, progressivePage } from "./progressive-published-catalog.mjs";
+import { loadLensLineCatalog, matchesLensLineRoute } from "./lens-line-published-catalog.mjs";
 
 const [index, count] = process.argv.slice(2).map(Number);
-const { routes, standalonePaths = [] } = JSON.parse(
+const { routes, standalonePaths = [], lensLinePaths = [] } = JSON.parse(
   await readFile("generated/production-routes.json"),
 );
 const standalone = new Set(standalonePaths);
+const lensLinePages = new Set(lensLinePaths);
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(await readFile(path.join(parent, "release-manifest.json")));
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
 const progressive = loadProgressiveCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const lensLines = loadLensLineCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+if (lensLinePages.size && !lensLines) throw Error("Lens line pages require the reviewed catalog");
 const prices = readPriceFile(process.env.O100_PRICE_FILE);
 const priceChanges = new Map();
 const allowed = new Set([
@@ -56,7 +60,7 @@ for (let i = index; i < routes.length; i += count) {
     file = routeFile(route);
   try {
     let source;
-    if (!standalone.has(route)) {
+    if (!standalone.has(route) && !lensLinePages.has(route)) {
       const bytes = await readFile(path.join(parent, file));
       if (createHash("sha256").update(bytes).digest("hex") !== manifest.files[file])
         throw Error("Published checksum mismatch");
@@ -68,7 +72,14 @@ for (let i = index; i < routes.length; i += count) {
     const html = await response.text();
     if (networkRequest) throw Error("Unexpected network dependency");
     const matches = publishedMatches(html);
-    if (source === undefined) {
+    if (lensLinePages.has(route)) {
+      if (!matchesLensLineRoute(matches, route, lensLines)) {
+        throw Error("Lens line page rendered a different route or data");
+      }
+      if (identity.test(html) || !isDeepStrictEqual(canonicals(html), ["https://optika100.com" + route])) {
+        throw Error("Lens line page must have one matching canonical and no product identity");
+      }
+    } else if (source === undefined) {
       if (!matchesStandaloneRoute(matches, route)) {
         throw Error("Standalone page rendered a different route or has loader data");
       }

@@ -34,7 +34,8 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
   const cityHydrated = useCityStore((state) => state.hydrated);
   const city: CityCode = cityHydrated ? storeCity : initialCity;
   const [line, setLine] = useState(initialLine);
-  const [lineCity, setLineCity] = useState(initialCity);
+  // Город, для которого цена «от» уже перечитана в браузере (опубликованный HTML может устареть).
+  const [freshCity, setFreshCity] = useState<CityCode | null>(null);
   const [offers, setOffers] = useState<LensRecommendCard[] | null>(null);
   const [offersFailed, setOffersFailed] = useState(false);
   const [reload, setReload] = useState(0);
@@ -45,9 +46,9 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
   const phoneHref = useStorefrontContact(city).phone.href;
   const addLens = useCart((state) => state.addLens);
 
-  // Цена «от» и наличие — для города посетителя (у Новокузнецка свои цены).
+  // Цена «от» и наличие — свежие и для города посетителя (у Новокузнецка свои цены).
   useEffect(() => {
-    if (city === lineCity) return;
+    if (!cityHydrated || city === freshCity) return;
     const ctl = new AbortController();
     const cached = cachedLensLines(city);
     (cached ? Promise.resolve(cached) : fetchLensLines(ctl.signal, city))
@@ -56,11 +57,11 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
         rememberLensLines(city, lines);
         const next = lines.find(({ id }) => id === line.id);
         if (next) setLine(next);
-        setLineCity(city);
+        setFreshCity(city);
       })
       .catch(() => undefined);
     return () => ctl.abort();
-  }, [city, lineCity, line.id]);
+  }, [cityHydrated, city, freshCity, line.id]);
 
   // Варианты загружаются в браузере, когда известен город посетителя.
   useEffect(() => {
