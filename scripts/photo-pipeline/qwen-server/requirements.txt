@@ -1,0 +1,9 @@
+# Install torch for your CUDA version first (https://pytorch.org/get-started/locally/).
+torch>=2.5
+diffusers>=0.43.0
+transformers>=4.51
+accelerate>=1.2
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.20
+pillow>=10.4

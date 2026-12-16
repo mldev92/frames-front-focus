@@ -78,10 +78,16 @@ Options:
   --force                Overwrite existing output files.
   --dry-run              Write prompt/manifest files only; do not call the API.
   --api-key-env <name>   Environment variable containing the API key. Default: OPENAI_API_KEY
+  --base-url <url>       Image API base URL. Default: PHOTO_PIPELINE_BASE_URL or https://api.openai.com/v1
+                         Point it at the self-hosted Qwen server (scripts/photo-pipeline/qwen-server)
+                         to run without OpenAI, e.g. http://gpu-host:8000/v1
+  --seed <number>        Fixed seed, passed to the Qwen server (OpenAI ignores it).
   --help                 Show this help.
 
 Environment:
   Set OPENAI_API_KEY before live runs. The script also reads .env.local and .env from this repo if present.
+  With any other --base-url the script reads PHOTO_PIPELINE_TOKEN instead (the Qwen server's
+  QWEN_SERVER_TOKEN), so the OpenAI key is never sent to a self-hosted server.
 `);
 }
 
@@ -103,6 +109,8 @@ function parseArgs(args) {
     force: false,
     dryRun: false,
     apiKeyEnv: "OPENAI_API_KEY",
+    baseUrl: null,
+    seed: null,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -158,6 +166,13 @@ function parseArgs(args) {
         break;
       case "--api-key-env":
         options.apiKeyEnv = readValue();
+        options.apiKeyEnvExplicit = true;
+        break;
+      case "--base-url":
+        options.baseUrl = readValue();
+        break;
+      case "--seed":
+        options.seed = Number.parseInt(readValue(), 10);
         break;
       case "--force":
         options.force = true;
@@ -190,9 +205,23 @@ function parseArgs(args) {
   if (!Number.isInteger(options.retries) || options.retries < 0) {
     throw new Error("--retries must be a non-negative integer.");
   }
+  if (options.seed !== null && !Number.isInteger(options.seed)) {
+    throw new Error("--seed must be an integer.");
+  }
 
   options.product = resolve(options.product);
   return options;
+}
+
+const openAiBaseUrl = "https://api.openai.com/v1";
+
+function resolveBaseUrl(options) {
+  const raw = options.baseUrl || env.PHOTO_PIPELINE_BASE_URL || openAiBaseUrl;
+  return raw.replace(/\/+$/, "");
+}
+
+function isOpenAi(baseUrl) {
+  return /^https:\/\/api\.openai\.com(\/|$)/.test(baseUrl);
 }
 
 function supportsInputFidelity(model) {
@@ -324,6 +353,9 @@ async function createImageEdit({ apiKey, productPath, targetPath, prompt, option
     if (options.format === "jpeg" || options.format === "webp") {
       form.append("output_compression", "95");
     }
+    if (options.seed !== null && !isOpenAi(options.baseUrl)) {
+      form.append("seed", String(options.seed));
+    }
 
     return form;
   };
@@ -333,11 +365,9 @@ async function createImageEdit({ apiKey, productPath, targetPath, prompt, option
     let responseText = "";
 
     try {
-      response = await fetch("https://api.openai.com/v1/images/edits", {
+      response = await fetch(`${options.baseUrl}/images/edits`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-        },
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
         body: buildForm(),
       });
       responseText = await response.text();
@@ -365,7 +395,7 @@ async function createImageEdit({ apiKey, productPath, targetPath, prompt, option
     if (attempt < options.retries && shouldRetry(response.status)) {
       const delayMs = 2 ** attempt * 1500;
       console.warn(
-        `  OpenAI image edit returned ${response.status}. Retrying in ${Math.round(
+        `  Image edit returned ${response.status}. Retrying in ${Math.round(
           delayMs / 1000,
         )}s...`,
       );
@@ -377,7 +407,7 @@ async function createImageEdit({ apiKey, productPath, targetPath, prompt, option
     const bodySummary = compactErrorBody(responseText);
     throw new Error(
       [
-        `OpenAI image edit failed (${response.status})`,
+        `Image edit failed at ${options.baseUrl} (${response.status})`,
         requestId ? `request id: ${requestId}` : null,
         bodySummary ? `response: ${bodySummary}` : null,
       ]
@@ -386,7 +416,7 @@ async function createImageEdit({ apiKey, productPath, targetPath, prompt, option
     );
   }
 
-  throw new Error("OpenAI image edit failed after retries.");
+  throw new Error("Image edit failed after retries.");
 }
 
 async function writeJson(filePath, payload) {
@@ -418,6 +448,8 @@ async function processPose({ productPath, pose, options, apiKey }) {
     targetPath,
     pose,
     model: options.model,
+    baseUrl: options.baseUrl,
+    seed: options.seed,
     size: options.size,
     quality: options.quality,
     format: options.format,
@@ -438,7 +470,7 @@ async function processPose({ productPath, pose, options, apiKey }) {
   const result = await createImageEdit({ apiKey, productPath, targetPath, prompt, options });
   const b64 = result.body?.data?.[0]?.b64_json;
   if (!b64) {
-    throw new Error(`OpenAI response did not include an image for ${productPath} (${pose}).`);
+    throw new Error(`Image API response did not include an image for ${productPath} (${pose}).`);
   }
 
   await writeFile(imagePath, Buffer.from(b64, "base64"));
@@ -465,8 +497,13 @@ async function main() {
   assertPathExists(options.targetAngle, "Angled target reference");
   await mkdir(options.outDir, { recursive: true });
 
+  options.baseUrl = resolveBaseUrl(options);
+  if (!isOpenAi(options.baseUrl) && !options.apiKeyEnvExplicit) {
+    // Never send the OpenAI key to a self-hosted server.
+    options.apiKeyEnv = "PHOTO_PIPELINE_TOKEN";
+  }
   const apiKey = env[options.apiKeyEnv];
-  if (!options.dryRun && !apiKey) {
+  if (!options.dryRun && !apiKey && isOpenAi(options.baseUrl)) {
     throw new Error(
       `${options.apiKeyEnv} is not set. Set it in your environment, .env.local, or run with --dry-run.`,
     );
