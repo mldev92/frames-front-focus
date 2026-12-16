@@ -6,6 +6,7 @@ import { reconcileRetiredProducts } from "./reconcile-retired-products.mjs";
 import { loadInventory, productForPath, robotsAllows } from "./seo-inventory.mjs";
 import { FRAME_BRAND_LANDINGS } from "../src/data/frame-brand-landings.ts";
 import { registry, standalonePages } from "./standalone-pages.mjs";
+import { lensLinePath, lensLineSlugCollisions } from "../src/lib/lens-line-pages.ts";
 
 const origin = (process.env.VITE_BITRIX_API || "https://optika100.com").replace(/\/$/, "");
 const outputDir = new URL("../generated/", import.meta.url);
@@ -154,6 +155,8 @@ async function catalogPaths() {
   // Общий подбор очковых линз доступен в обоих городах.
   paths.add("/catalog_n/linzy_dlya_ochkov/");
   regionalSectionPaths.add("/catalog_n/linzy_dlya_ochkov/");
+  // Страницы линеек очковых линз (дизайнер 16.12.2026) — по тому же списку, что и каталог.
+  for (const path of await lensLinePaths()) paths.add(path);
   // Наличие в магазине не определяет существование индексируемой карточки.
   for (const product of inventory.products) {
     if (!product.sectionActive) continue;
@@ -161,6 +164,21 @@ async function catalogPaths() {
     paths.add(product.canonicalPath);
   }
   return paths;
+}
+
+async function lensLinePaths() {
+  const response = await fetch(`${origin}/api/store/lens_lines.php?city=spb`);
+  if (!response.ok) throw new Error(`Lens lines: ${response.status}`);
+  const { cards } = await response.json();
+  if (!Array.isArray(cards) || !cards.length) throw new Error("Empty lens line list");
+  const collisions = lensLineSlugCollisions(cards);
+  if (collisions.length) throw new Error("Lens line pages share an address: " + collisions.join("; "));
+  return cards.map((card) => {
+    const path = lensLinePath(card);
+    // Проверка сборки узнаёт карточку товара по последнему сегменту адреса.
+    if (productForPath(path, productIndex)) throw new Error("Lens line address matches a catalog product: " + path);
+    return path;
+  });
 }
 
 const routeSet = new Set([...staticRoutes, ...articleRoutes]);

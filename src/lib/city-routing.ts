@@ -1,4 +1,5 @@
 import { regionalCatalogHref, catalogHref, categoryForCatalogPath } from "@/data/categories";
+import { LENS_LINE_SECTION_PATH } from "@/lib/lens-line-pages";
 import { diagnosticsHref } from "@/data/services";
 import type { CityCode } from "@/lib/store/city";
 
@@ -33,6 +34,10 @@ export function regionalLocationHref(
 ) {
   // Ассортимент и коды товаров городов различаются: переключение города
   // возвращает в соответствующую категорию, не выдумывает адрес другого товара.
+  // Страница линейки линз одна на оба города: цены меняются на месте, адрес остаётся.
+  if (location.pathname.startsWith(LENS_LINE_SECTION_PATH)) {
+    return `${location.pathname}${location.search}${location.hash}`;
+  }
   if (/^\/catalog_[sn]\//.test(location.pathname)) {
     const currentCity = location.pathname.startsWith("/catalog_n/") ? "nvk" : "spb";
     if (currentCity === city) return `${location.pathname}${location.search}${location.hash}`;

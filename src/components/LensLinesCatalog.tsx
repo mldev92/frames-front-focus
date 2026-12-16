@@ -10,19 +10,19 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import {
-  fetchLensLine,
-  fetchLensLines,
-  type LensLineCard,
-  type LensRecommendCard,
-} from "@/lib/api/lens-recommend";
-import { brandDisplayLabel, LensDetailDialog } from "@/components/LensWizard/LensWizard";
-import { LensSearchRow } from "@/components/LensSearch";
-import { formatPrice, useCart } from "@/lib/store/cart";
-import { useStorefrontContact } from "@/lib/storefront-content";
-import { AppointmentModal } from "@/components/AppointmentModal";
-import { PriceSavings } from "@/components/PriceSavings";
+import { fetchLensLine, fetchLensLines, type LensLineCard } from "@/lib/api/lens-recommend";
+import { brandDisplayLabel } from "@/components/LensWizard/LensWizard";
+import { LensAvailabilityBadge, LensLineBrandMark, LensLinePrice } from "@/components/LensLineParts";
+import { useCart } from "@/lib/store/cart";
 import type { CityCode } from "@/lib/store/city";
+import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
+import {
+  cheapestLensOffer,
+  lensDesignLine,
+  lensIndexLabel,
+  lensLineSlug,
+  visibleLensLineOffers,
+} from "@/lib/lens-line-pages";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
@@ -47,14 +47,6 @@ import {
  * section; the manual cards' own grid no longer renders here.
  */
 
-const DESIGN_RU: Record<string, string> = {
-  single: "Однофокальные",
-  progressive: "Прогрессивные",
-  office: "Офисные",
-  bifocal: "Бифокальные",
-  myopia_control: "Контроль миопии",
-};
-const DESIGN_ORDER = ["single", "progressive", "office", "bifocal", "myopia_control"];
 const PAGE_SIZE = 24;
 const lineNoun = (count: number) =>
   count % 10 === 1 && count % 100 !== 11
@@ -62,33 +54,6 @@ const lineNoun = (count: number) =>
     : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)
       ? "линейки"
       : "линеек";
-const LENS_BRAND_MARKS: Record<string, string> = {
-  essilor: "/lens-brands/essilor.png",
-  hoya: "/lens-brands/hoya.svg",
-  zeiss: "/lens-brands/zeiss.svg",
-  synchrony: "/lens-brands/synchrony.png",
-};
-
-const LENS_LINE_BRAND_MARKS = [
-  { matches: /stellest/i, src: "/lens-brands/stellest.png", alt: "Stellest" },
-  { matches: /elements/i, src: "/lens-brands/elements.png", alt: "Elements" },
-];
-
-function lensLineBrandMark(card: LensLineCard): { src: string; alt: string } {
-  return (
-    LENS_LINE_BRAND_MARKS.find(({ matches }) => matches.test(card.title)) ?? {
-      src: LENS_BRAND_MARKS[card.supplier],
-      alt: brandDisplayLabel(card.supplier),
-    }
-  );
-}
-
-function indexLabel(indexes: number[]): string {
-  if (indexes.length === 0) return "—";
-  if (indexes.length === 1) return String(indexes[0]);
-  return `${Math.min(...indexes)}–${Math.max(...indexes)}`;
-}
-
 interface LensLinesCatalogProps {
   city: CityCode;
   initialCards?: LensLineCard[];
@@ -137,8 +102,9 @@ export function LensLinesCatalog({
   page,
   onStateChange,
 }: LensLinesCatalogProps) {
-  const phoneHref = useStorefrontContact(city).phone.href;
-  const [catalogLines, setCatalogLines] = useState<LensLineCard[] | null>(initialCards ?? null);
+  const [catalogLines, setCatalogLines] = useState<LensLineCard[] | null>(
+    () => initialCards ?? cachedLensLines(city) ?? null,
+  );
   const model = getSpectacleMyopiaModel(modelSlug);
   const cards = useMemo(() => {
     if (!catalogLines) return null;
@@ -149,14 +115,15 @@ export function LensLinesCatalog({
   const [reload, setReload] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileFilters, setMobileFilters] = useState(false);
-  const [appointmentOpen, setAppointmentOpen] = useState(false);
 
   useEffect(() => {
     const ctl = new AbortController();
     setError(false);
     fetchLensLines(ctl.signal, city)
       .then((lines) => {
-        if (!ctl.signal.aborted) setCatalogLines(lines);
+        if (ctl.signal.aborted) return;
+        rememberLensLines(city, lines);
+        setCatalogLines(lines);
       })
       .catch((e: unknown) => {
         if (!ctl.signal.aborted && (e as Error).name !== "AbortError") setError(true);
@@ -440,13 +407,9 @@ export function LensLinesCatalog({
         )}
 
         {shown.length > 0 ? (
-          // Каждая карточка занимает две строки сетки (subgrid): верхняя — сама карточка,
-          // её высота выравнивается с соседями; нижняя — раскрытые «Варианты». Так
-          // раскрытие растит только свою колонку, а соседние карточки не тянутся вниз
-          // пустыми блоками (жалоба дизайнера 15.12, только на ширине ПК).
-          <div className="grid grid-cols-1 gap-x-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((card) => (
-              <LensLineCardView key={card.id} card={card} phoneHref={phoneHref} onBook={() => setAppointmentOpen(true)} />
+              <LensLineCardView key={card.id} card={card} />
             ))}
           </div>
         ) : (
@@ -542,30 +505,25 @@ export function LensLinesCatalog({
           </div>
         </div>
       )}
-      <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} />
     </div>
   );
 }
 
-function LensLineCardView({ card, phoneHref, onBook }: { card: LensLineCard; phoneHref: string; onBook: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [offers, setOffers] = useState<LensRecommendCard[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [detailOffer, setDetailOffer] = useState<LensRecommendCard | null>(null);
+/**
+ * Карточка линейки (дизайнер 16.12): вся карточка — ссылка на страницу линейки,
+ * на карточке только «В корзину» и «Подробнее». «Варианты», звонок, консультация
+ * и запись к врачу — на странице линейки.
+ */
+function LensLineCardView({ card }: { card: LensLineCard }) {
   const addLens = useCart((state) => state.addLens);
   const [adding, setAdding] = useState(false);
-  const visibleOffers = (all: LensRecommendCard[]) => {
-    if (!card.filterVariants?.length) return all;
-    const ids = new Set(card.filterVariants.map((variant) => variant.offerId));
-    return all.filter((offer) => ids.has(offer.id));
-  };
+  const slug = lensLineSlug(card.title);
 
   const addFirstOffer = async () => {
     setAdding(true);
     try {
       const full = await fetchLensLine(card.id);
-      const first = visibleOffers(full.offers ?? [])
-        .sort((a, b) => (a.priceRub ?? Infinity) - (b.priceRub ?? Infinity))[0];
+      const first = cheapestLensOffer(visibleLensLineOffers(card, full.offers ?? []));
       if (first) addLens(first);
       else toast.error("Варианты линз пока недоступны. Позвоните в салон.");
     } catch {
@@ -575,171 +533,77 @@ function LensLineCardView({ card, phoneHref, onBook }: { card: LensLineCard; pho
     }
   };
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next && offers === null && !loading) {
-      setLoading(true);
-      fetchLensLine(card.id)
-        .then((full) => setOffers(full.offers ?? []))
-        .catch(() => setOffers([]))
-        .finally(() => setLoading(false));
-    }
-  };
-
-  const designLine = card.designs
-    .slice()
-    .sort((a, b) => DESIGN_ORDER.indexOf(a) - DESIGN_ORDER.indexOf(b))
-    .map((d) => DESIGN_RU[d])
-    .join(" / ");
-  const brandMark = lensLineBrandMark(card);
+  const designLine = lensDesignLine(card.designs);
 
   return (
-    <div className="row-span-2 grid grid-rows-subgrid">
-      <article
-        data-lens-line-id={card.id}
-        className={cn(
-          "flex flex-col rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.12)]",
-          open && "rounded-b-none border-b-0",
-        )}
-      >
-        <div className="mb-5 flex h-20 items-center justify-start bg-white">
-          <img
-            src={brandMark.src}
-            alt={brandMark.alt}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="max-h-16 max-w-40 object-contain object-left"
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {brandDisplayLabel(card.supplier)}
-          </span>
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em]",
-              card.availability === "warehouse"
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-surface text-muted-foreground",
-            )}
-          >
-            {card.availability === "warehouse" ? "В наличии" : "Под заказ"}
-          </span>
-        </div>
-
-        <h3 className="mt-3 font-serif text-xl leading-snug">{card.title}</h3>
-        {designLine && (
-          <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-            {designLine}
-          </div>
-        )}
-
-        <div className="mt-4 flex items-baseline gap-2.5">
-          <span className="font-serif text-4xl leading-none">{indexLabel(card.indexes)}</span>
-          <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-            {card.indexes.length > 1 ? "индексы" : "индекс"}
-          </span>
-        </div>
-
-        <dl className="mt-4 border-t border-border pt-1 text-[13px]">
-          <div className="flex justify-between gap-4 border-b border-border/55 py-2">
-            <dt className="shrink-0 text-muted-foreground">Типы в линейке</dt>
-            <dd className="text-right font-medium">{card.variantLabels.join(", ") || "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-4 py-2">
-            <dt className="text-muted-foreground">Подходящих вариантов</dt>
-            <dd className="font-medium">{card.offerCount ?? "—"}</dd>
-          </div>
-        </dl>
-
-        <div className="mt-auto flex items-end justify-between gap-4 pt-3">
-          <div>
-            {card.fromPriceRub !== null ? (
-              <>
-                <div className="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
-                  от
-                </div>
-                {card.fromPriceBeforeDiscountRub !== null && (
-                  <div className="text-xs text-muted-foreground line-through">
-                    {formatPrice(card.fromPriceBeforeDiscountRub * 2)}
-                  </div>
-                )}
-                <div
-                  className={cn(
-                    "font-serif text-[22px] leading-tight",
-                    card.fromPriceBeforeDiscountRub !== null && "text-brand",
-                  )}
-                >
-                  {formatPrice(card.fromPriceRub * 2)}{" "}
-                  <span className="font-sans text-xs font-normal text-muted-foreground">за пару</span>
-                </div>
-                <PriceSavings
-                  oldPrice={card.fromPriceBeforeDiscountRub}
-                  price={card.fromPriceRub}
-                  discountPercent={card.fromDiscountPercent}
-                  quantity={2}
-                  className="mt-1"
-                />
-              </>
-            ) : (
-              <div className="text-sm text-muted-foreground">цена по запросу</div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={toggle}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground px-5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-foreground hover:text-background"
-          >
-            Варианты
-            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-          </button>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
-          <button type="button" disabled={adding} onClick={() => void addFirstOffer()}
-            className="rounded-full bg-brand px-3 py-2.5 font-semibold text-white disabled:opacity-50">{adding ? "Добавляем…" : "В корзину"}</button>
-          <a href={phoneHref} className="rounded-full border border-border px-3 py-2.5">Позвонить</a>
-          <button type="button" onClick={() => document.dispatchEvent(new CustomEvent("open-callback", { detail: { subject: `Консультация по линзам ${card.title}` } }))}
-            className="rounded-full border border-border px-3 py-2.5">Консультация по телефону</button>
-          <button type="button" onClick={onBook} className="rounded-full border border-border px-3 py-2.5">Записаться к врачу</button>
-        </div>
-      </article>
-
-      <div className="pb-5">
-        {open && (
-          <div className="rounded-b-2xl border border-t-0 border-border bg-card px-5 pb-5">
-            {loading && (
-              <div className="flex justify-center py-6">
-                <LoaderCircle className="h-5 w-5 animate-spin text-muted-foreground" />
-              </div>
-            )}
-            {offers && visibleOffers(offers).length > 0 && (
-              <ul className="@container divide-y divide-border rounded-xl border border-border bg-background">
-                {visibleOffers(offers).map((offer) => (
-                  <LensSearchRow key={offer.id} offer={offer} phoneHref={phoneHref} onShowDetail={setDetailOffer} onBook={onBook} />
-                ))}
-              </ul>
-            )}
-            {offers && visibleOffers(offers).length === 0 && !loading && (
-              <div className="py-4 text-center text-sm text-muted-foreground">
-                Не удалось загрузить варианты — попробуйте ещё раз.
-              </div>
-            )}
-            <div className="mt-3 text-xs text-muted-foreground">
-              Точную цену под ваш рецепт посчитает{" "}
-              <Link to="/podbor-linz" className="font-medium text-brand hover:underline">
-                подборщик линз →
-              </Link>
-            </div>
-          </div>
-        )}
-
-        <LensDetailDialog
-          offer={detailOffer}
-          onOpenChange={(open) => !open && setDetailOffer(null)}
-        />
+    <article
+      data-lens-line-id={card.id}
+      className="relative flex flex-col rounded-2xl border border-border bg-card p-5 transition-shadow focus-within:ring-2 focus-within:ring-ink/30 hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.12)]"
+    >
+      <div className="mb-5 flex h-20 items-center justify-start bg-white">
+        <LensLineBrandMark card={card} className="max-h-16 max-w-40" />
       </div>
-    </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          {brandDisplayLabel(card.supplier)}
+        </span>
+        <LensAvailabilityBadge availability={card.availability} />
+      </div>
+
+      <h3 className="mt-3 font-serif text-xl leading-snug">
+        {/* Растянутая ссылка: клик по любому месту карточки открывает страницу линейки. */}
+        <Link
+          to="/catalog_s/linzy_dlya_ochkov/lineyka/$line/"
+          params={{ line: slug }}
+          className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+        >
+          {card.title}
+        </Link>
+      </h3>
+      {designLine && (
+        <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          {designLine}
+        </div>
+      )}
+
+      <div className="mt-4 flex items-baseline gap-2.5">
+        <span className="font-serif text-4xl leading-none">{lensIndexLabel(card.indexes)}</span>
+        <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          {card.indexes.length > 1 ? "индексы" : "индекс"}
+        </span>
+      </div>
+
+      <dl className="mt-4 border-t border-border pt-1 text-[13px]">
+        <div className="flex justify-between gap-4 border-b border-border/55 py-2">
+          <dt className="shrink-0 text-muted-foreground">Типы в линейке</dt>
+          <dd className="text-right font-medium">{card.variantLabels.join(", ") || "—"}</dd>
+        </div>
+        <div className="flex justify-between gap-4 py-2">
+          <dt className="text-muted-foreground">Подходящих вариантов</dt>
+          <dd className="font-medium">{card.offerCount ?? "—"}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-auto pt-3">
+        <LensLinePrice card={card} />
+      </div>
+      <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 text-center text-[13px]">
+        <button
+          type="button"
+          disabled={adding}
+          onClick={() => void addFirstOffer()}
+          className="rounded-full bg-brand px-3 py-2.5 font-semibold text-white disabled:opacity-50"
+        >
+          {adding ? "Добавляем…" : "В корзину"}
+        </button>
+        <Link
+          to="/catalog_s/linzy_dlya_ochkov/lineyka/$line/"
+          params={{ line: slug }}
+          className="rounded-full border border-foreground px-3 py-2.5 font-semibold transition-colors hover:bg-foreground hover:text-background"
+        >
+          Подробнее
+        </Link>
+      </div>
+    </article>
   );
 }

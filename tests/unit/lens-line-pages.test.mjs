@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import {
+  cheapestLensOffer,
+  findLensLineBySlug,
+  LENS_LINE_SECTION_PATH,
+  lensLineCanonicalUrl,
+  lensLineMetaDescription,
+  lensLineMetaTitle,
+  lensLinePath,
+  lensLineSchemaScripts,
+  lensLineSlug,
+  lensLineSlugCollisions,
+  visibleLensLineOffers,
+} from "../../src/lib/lens-line-pages.ts";
+
+const line = {
+  id: "aslineis",
+  title: "AS Lineis",
+  supplier: "essilor",
+  designs: ["single"],
+  indexes: [1.6, 1.67],
+  variantLabels: ["Прозрачные", "Фотохромные"],
+  availability: "order",
+  offerCount: 12,
+  fromPriceRub: 10600,
+};
+
+test("адрес линейки: транслитерация названия под сегментом lineyka", () => {
+  assert.equal(LENS_LINE_SECTION_PATH, "/catalog_s/linzy_dlya_ochkov/lineyka/");
+  assert.equal(lensLineSlug("AS Day&Night Protection"), "as-day-night-protection");
+  assert.equal(lensLineSlug("Рецептурные линзы MiYOSMART: бесцветные"), "retsepturnye-linzy-miyosmart-bestsvetnye");
+  assert.equal(lensLineSlug("Crizal Eyezen Orma (0.4/ 0.6/ 0.85 add)"), "crizal-eyezen-orma-0-4-0-6-0-85-add");
+  assert.equal(lensLineSlug("Orma Transitions XTRActive NG Supra***"), "orma-transitions-xtractive-ng-supra");
+  assert.equal(lensLinePath(line), "/catalog_s/linzy_dlya_ochkov/lineyka/as-lineis/");
+  assert.equal(lensLineCanonicalUrl(line), "https://optika100.com/catalog_s/linzy_dlya_ochkov/lineyka/as-lineis/");
+  // Коды Битрикса пишутся через подчёркивание — в адресе линейки его нет.
+  assert.doesNotMatch(lensLineSlug("ZEISS Single Vision ClearView"), /_/);
+});
+
+test("неизвестный и неточный адрес не находят линейку (страница 404)", () => {
+  const lines = [line, { id: "orma", title: "Orma" }];
+  assert.equal(findLensLineBySlug(lines, "as-lineis"), line);
+  assert.equal(findLensLineBySlug(lines, "AS-Lineis"), undefined);
+  assert.equal(findLensLineBySlug(lines, "aslineis"), undefined);
+  assert.equal(findLensLineBySlug(lines, "net-takoy"), undefined);
+});
+
+test("совпадающие адреса разных линеек останавливают сборку", () => {
+  assert.deepEqual(lensLineSlugCollisions([line, { id: "orma", title: "Orma" }]), []);
+  assert.deepEqual(lensLineSlugCollisions([{ id: "a", title: "Orma BCT" }, { id: "b", title: "Orma  BCT!" }]), ["orma-bct: a, b"]);
+  assert.deepEqual(lensLineSlugCollisions([{ id: "c", title: "***" }]), ["(пусто): c"]);
+});
+
+test("варианты линейки и кнопка «В корзину» — самый дешёвый из показанных", () => {
+  const offers = [
+    { id: "x", priceRub: 900 },
+    { id: "y", priceRub: 500 },
+    { id: "z", priceRub: null },
+  ];
+  assert.deepEqual(visibleLensLineOffers({}, offers), offers);
+  const visible = visibleLensLineOffers({ filterVariants: [{ offerId: "x" }, { offerId: "z" }] }, offers);
+  assert.deepEqual(visible.map(({ id }) => id), ["x", "z"]);
+  assert.equal(cheapestLensOffer(visible).id, "x");
+  assert.equal(cheapestLensOffer(offers).id, "y");
+  assert.equal(cheapestLensOffer([]), undefined);
+});
+
+test("title, description и разметка Product/AggregateOffer с ценой за пару", () => {
+  assert.equal(lensLineMetaTitle(line, "Essilor"), "Essilor AS Lineis — линзы для очков, цены · ОПТИКА 100%");
+  assert.equal(lensLineMetaTitle({ title: "ZEISS MyoCare" }, "ZEISS"), "ZEISS MyoCare — линзы для очков, цены · ОПТИКА 100%");
+  const description = lensLineMetaDescription(line, "Essilor");
+  assert.match(description, /^AS Lineis \(Essilor\): однофокальные линзы для очков, индекс 1\.6–1\.67\./);
+  assert.match(description, /Цена от 21\s200 ₽ за пару\./);
+
+  const scripts = lensLineSchemaScripts(line, "Essilor", { brandImage: "/lens-brands/essilor.png" });
+  assert.equal(scripts.length, 2);
+  const [product, breadcrumbs] = scripts.map(({ type, children }) => {
+    assert.equal(type, "application/ld+json");
+    return JSON.parse(children);
+  });
+  assert.equal(product["@type"], "Product");
+  assert.equal(product.url, "https://optika100.com/catalog_s/linzy_dlya_ochkov/lineyka/as-lineis/");
+  assert.deepEqual(product.image, ["https://optika100.com/lens-brands/essilor.png"]);
+  assert.equal(product.brand.name, "Essilor");
+  assert.equal(product.offers["@type"], "AggregateOffer");
+  assert.equal(product.offers.lowPrice, 21200);
+  assert.equal(product.offers.priceCurrency, "RUB");
+  assert.equal(product.offers.offerCount, 12);
+  assert.equal(product.offers.availability, "https://schema.org/MadeToOrder");
+  assert.equal(breadcrumbs["@type"], "BreadcrumbList");
+  assert.deepEqual(breadcrumbs.itemListElement.map(({ name }) => name), ["Главная", "Линзы для очков", "AS Lineis"]);
+
+  const noPrice = lensLineSchemaScripts({ ...line, fromPriceRub: null }, "Essilor");
+  assert.equal(noPrice.length, 1);
+  assert.equal(JSON.parse(noPrice[0].children)["@type"], "BreadcrumbList");
+  assert.doesNotMatch(lensLineSchemaScripts({ ...line, title: "</script>" }, "Essilor")[0].children, /</);
+});
+
+test("карточка каталога: вся — ссылка, кнопки только «В корзину» и «Подробнее»", async () => {
+  const source = await readFile(new URL("../../src/components/LensLinesCatalog.tsx", import.meta.url), "utf8");
+  const card = source.slice(source.indexOf("function LensLineCardView("));
+  assert.match(card, /after:absolute after:inset-0/);
+  assert.equal(card.match(/to="\/catalog_s\/linzy_dlya_ochkov\/lineyka\/\$line\/"/g)?.length, 2);
+  assert.match(card, />\s*Подробнее\s*</);
+  assert.match(card, /"В корзину"/);
+  // Подписи кнопок, переехавших на страницу линейки, в разметке карточки не встречаются.
+  for (const moved of ["Варианты", "Позвонить", "Консультация по телефону", "Записаться к врачу"]) {
+    assert.doesNotMatch(card, new RegExp(`>\\s*${moved}\\s*<`), moved);
+  }
+  assert.doesNotMatch(card, /LensSearchRow|open-callback|AppointmentModal|tel:|phoneHref/);
+});
+
+test("страница линейки: варианты и четыре кнопки, цены по городу посетителя", async () => {
+  const page = await readFile(new URL("../../src/components/LensLinePage.tsx", import.meta.url), "utf8");
+  for (const label of ["Варианты", "Позвонить", "Консультация по телефону", "Записаться к врачу", "В корзину"]) {
+    assert.match(page, new RegExp(label), label);
+  }
+  assert.match(page, /<LensSearchRow/);
+  assert.match(page, /<LensDetailDialog/);
+  assert.match(page, /fetchLensLine\(line\.id, ctl\.signal, city\)/);
+  const route = await readFile(new URL("../../src/routes/catalog_s.linzy_dlya_ochkov.lineyka.$line.tsx", import.meta.url), "utf8");
+  assert.match(route, /if \(!line\) throw notFound\(\)/);
+  assert.match(route, /rel: "canonical"/);
+});

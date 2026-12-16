@@ -66,6 +66,7 @@ import { Route as Catalog_nCategorySlugRouteImport } from './routes/catalog_n.$c
 import { Route as BlogCategorySlugRouteImport } from './routes/blog.$category.$slug'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRouteImport } from './routes/blog.linzy-dlya-ochkov.pokrytiya-linz-dlya-ochkov.index'
+import { Route as Catalog_sLinzy_dlya_ochkovLineykaLineRouteImport } from './routes/catalog_s.linzy_dlya_ochkov.lineyka.$line'
 
 const WarrantyRoute = WarrantyRouteImport.update({
   id: '/warranty',
@@ -366,6 +367,12 @@ const BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute =
     path: '/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/',
     getParentRoute: () => BlogRoute,
   } as any)
+const Catalog_sLinzy_dlya_ochkovLineykaLineRoute =
+  Catalog_sLinzy_dlya_ochkovLineykaLineRouteImport.update({
+    id: '/catalog_s/linzy_dlya_ochkov/lineyka/$line',
+    path: '/catalog_s/linzy_dlya_ochkov/lineyka/$line',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -424,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/blog/kontaktnye-linzy/': typeof BlogKontaktnyeLinzyIndexRoute
   '/catalog_n/$category/': typeof Catalog_nCategoryIndexRoute
   '/catalog_s/$category/': typeof Catalog_sCategoryIndexRoute
+  '/catalog_s/linzy_dlya_ochkov/lineyka/$line': typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
 }
 export interface FileRoutesByTo {
@@ -479,6 +487,7 @@ export interface FileRoutesByTo {
   '/blog/kontaktnye-linzy': typeof BlogKontaktnyeLinzyIndexRoute
   '/catalog_n/$category': typeof Catalog_nCategoryIndexRoute
   '/catalog_s/$category': typeof Catalog_sCategoryIndexRoute
+  '/catalog_s/linzy_dlya_ochkov/lineyka/$line': typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
 }
 export interface FileRoutesById {
@@ -539,6 +548,7 @@ export interface FileRoutesById {
   '/blog/kontaktnye-linzy/': typeof BlogKontaktnyeLinzyIndexRoute
   '/catalog_n/$category/': typeof Catalog_nCategoryIndexRoute
   '/catalog_s/$category/': typeof Catalog_sCategoryIndexRoute
+  '/catalog_s/linzy_dlya_ochkov/lineyka/$line': typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
 }
 export interface FileRouteTypes {
@@ -600,6 +610,7 @@ export interface FileRouteTypes {
     | '/blog/kontaktnye-linzy/'
     | '/catalog_n/$category/'
     | '/catalog_s/$category/'
+    | '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -655,6 +666,7 @@ export interface FileRouteTypes {
     | '/blog/kontaktnye-linzy'
     | '/catalog_n/$category'
     | '/catalog_s/$category'
+    | '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov'
   id:
     | '__root__'
@@ -714,6 +726,7 @@ export interface FileRouteTypes {
     | '/blog/kontaktnye-linzy/'
     | '/catalog_n/$category/'
     | '/catalog_s/$category/'
+    | '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/'
   fileRoutesById: FileRoutesById
 }
@@ -764,6 +777,7 @@ export interface RootRouteChildren {
   PersonalPrivateRoute: typeof PersonalPrivateRoute
   LinzyDlyaKontrolyaMiopiiIndexRoute: typeof LinzyDlyaKontrolyaMiopiiIndexRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  Catalog_sLinzy_dlya_ochkovLineykaLineRoute: typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1167,6 +1181,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRouteImport
       parentRoute: typeof BlogRoute
     }
+    '/catalog_s/linzy_dlya_ochkov/lineyka/$line': {
+      id: '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
+      path: '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
+      fullPath: '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
+      preLoaderRoute: typeof Catalog_sLinzy_dlya_ochkovLineykaLineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1290,6 +1311,8 @@ const rootRouteChildren: RootRouteChildren = {
   PersonalPrivateRoute: PersonalPrivateRoute,
   LinzyDlyaKontrolyaMiopiiIndexRoute: LinzyDlyaKontrolyaMiopiiIndexRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  Catalog_sLinzy_dlya_ochkovLineykaLineRoute:
+    Catalog_sLinzy_dlya_ochkovLineykaLineRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
