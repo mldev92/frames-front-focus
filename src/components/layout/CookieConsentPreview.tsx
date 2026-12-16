@@ -1,58 +1,116 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { COOKIE_CHOICE_KEY } from "@/lib/google-analytics";
 
-// Отметка, что посетитель закрыл уведомление (прежние значения «necessary»/«analytics»
-// тоже считаются закрытием).
-const noticeKey = "o100-cookie-consent-preview-v1";
+// «analytics» — «Принять все»; «necessary» — закрыт крестиком (согласия на аналитику нет).
+// Прежняя отметка «accepted» от уведомления с «Хорошо» выбором не считается: баннер покажется снова.
+type CookieChoice = "necessary" | "analytics";
+
+const bannerId = "cookie-consent-preview";
+
+declare global {
+  interface Window {
+    o100LoadAnalytics?: () => void;
+  }
+}
 
 /**
- * Уведомление о cookie при первом визите (текст дизайнера 16.12.2026). Аналитика
- * работает у всех посетителей, кнопка «Хорошо» только скрывает уведомление.
+ * Баннер cookie при первом визите (ответ дизайнера 16.12: «Принять все» и крестик).
+ * Текст и ссылка на политику — прежние. «Настройки cookie» в подвале открывают баннер снова.
  */
 export function CookieConsentPreview() {
-  const [dismissed, setDismissed] = useState<boolean>();
+  const [choice, setChoice] = useState<CookieChoice | null>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  const banner = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
-      setDismissed(window.localStorage.getItem(noticeKey) !== null);
+      const saved = window.localStorage.getItem(COOKIE_CHOICE_KEY);
+      setChoice(saved === "necessary" || saved === "analytics" ? saved : null);
     } catch {
-      setDismissed(false);
+      setChoice(null);
     }
   }, []);
 
-  if (dismissed !== false) return null;
+  useEffect(() => {
+    if (settingsOpen) banner.current?.focus({ preventScroll: true });
+  }, [settingsOpen]);
 
-  function dismiss() {
+  if (choice === undefined) return null;
+
+  const bannerOpen = choice === null || settingsOpen;
+
+  function closeSettings() {
+    setSettingsOpen(false);
+    settingsButton.current?.focus({ preventScroll: true });
+  }
+
+  function saveChoice(nextChoice: CookieChoice) {
     try {
-      window.localStorage.setItem(noticeKey, "accepted");
+      window.localStorage.setItem(COOKIE_CHOICE_KEY, nextChoice);
     } catch {
-      // Если хранилище недоступно, уведомление скрыто до перезагрузки страницы.
+      // Если хранилище недоступно, выбор действует до перезагрузки страницы.
     }
-    setDismissed(true);
+    setChoice(nextChoice);
+    // Аналитика включается только после согласия; отказ действует со следующей загрузки страницы.
+    if (nextChoice === "analytics") window.o100LoadAnalytics?.();
+    if (settingsOpen) closeSettings();
   }
 
   return (
-    <section
-      aria-label="Уведомление о cookie"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[45] mx-auto max-w-5xl rounded-2xl border border-border bg-background p-4 text-foreground shadow-xl sm:inset-x-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-5"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <p className="text-sm leading-relaxed">
-          Мы используем cookies для работы сайта и сбора статистики.
-          <br />
-          Используя сайт, вы принимаете{" "}
-          <Link
-            to="/politika-konfidentsialnosti"
-            className="font-medium underline underline-offset-2 hover:text-brand"
+    <>
+      {choice !== null && (
+        <button
+          ref={settingsButton}
+          type="button"
+          aria-controls={bannerOpen ? bannerId : undefined}
+          aria-expanded={bannerOpen}
+          onClick={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
+          className="ms-3 inline-block py-2 underline underline-offset-2 hover:text-foreground"
+        >
+          Настройки cookie
+        </button>
+      )}
+      {bannerOpen && (
+        <section
+          ref={banner}
+          id={bannerId}
+          tabIndex={-1}
+          aria-label="Файлы cookie"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && settingsOpen) closeSettings();
+          }}
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[45] mx-auto max-w-5xl rounded-2xl border border-border bg-background p-4 pe-12 text-foreground shadow-xl outline-none sm:inset-x-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-5 sm:pe-14"
+        >
+          <button
+            type="button"
+            aria-label="Закрыть"
+            onClick={() => saveChoice("necessary")}
+            className="absolute end-2 top-2 inline-flex size-10 items-center justify-center rounded-full text-foreground hover:bg-surface sm:end-3 sm:top-3"
           >
-            политику конфиденциальности и обработки персональных данных
-          </Link>
-        </p>
-        <Button type="button" className="min-h-11 shrink-0 px-8" onClick={dismiss}>
-          Хорошо
-        </Button>
-      </div>
-    </section>
+            <X aria-hidden="true" className="size-5" />
+          </button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <p className="text-sm leading-relaxed">
+              Мы используем cookies для работы сайта и сбора статистики.
+              <br />
+              Используя сайт, вы принимаете{" "}
+              <Link
+                to="/politika-konfidentsialnosti"
+                className="font-medium underline underline-offset-2 hover:text-brand"
+              >
+                политику конфиденциальности и обработки персональных данных
+              </Link>
+            </p>
+            <Button type="button" className="min-h-11 shrink-0 px-6" onClick={() => saveChoice("analytics")}>
+              Принять все
+            </Button>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
