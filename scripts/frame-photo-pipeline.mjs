@@ -19,7 +19,7 @@ const supportedImageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const restorationPrompt = [
   "Quality restoration mode: the source product image may be low-resolution, blurry, compressed, or poorly lit.",
   "Reconstruct a clean high-resolution catalog photo with crisp product edges, clearer lens contours, cleaner rim lines, reduced compression artifacts, smoother background, and balanced exposure.",
-  "Restore visible materials faithfully: keep metal/plastic colors, transparency, reflections, nose pads, hinges, and temple tips consistent with Image 1.",
+  "Restore visible materials faithfully: keep metal/plastic colors, lens tint or lens transparency, lens reflectivity, reflections, nose pads, hinges, and temple tips consistent with Image 1.",
   "Do not invent new decorations, logos, readable markings, model numbers, colors, or parts that are not supported by Image 1. If small text is blurry or unreadable, leave it absent or softly indistinct rather than hallucinating text.",
   "The result should look like a professionally retouched product photo of the same frame, not a different model.",
 ].join("\n");
@@ -30,9 +30,21 @@ const poseSpecs = {
     prompt: [
       "Create a standardized ecommerce catalog product photo of the eyeglass frame from Image 1.",
       "Image 1 is the only source of product identity: preserve its frame shape, lens shape, bridge, rim thickness, colors, material finish, hinge style, temple colors, visible markings, proportions, and overall character.",
-      "Image 2 is only a pose and composition reference. Match its straight-on front view, centered crop, opened temples receding behind the frame, camera height, white background, and catalog framing.",
+      "Preserve lens material exactly as product identity. If Image 1 has tinted, sun-protection, mirrored, gradient, smoky, brown, gray, green, blue, yellow, polarized-looking, or colored lenses, keep that lens tint, opacity, darkness, reflectivity, and gradient in the output.",
+      "Do not automatically make lenses transparent or clear. Use clear transparent lenses only when Image 1 clearly has clear optical demo lenses.",
+      "Image 2 is only a pose and composition reference. Match its straight-on front view, centered composition, camera height, white background, and catalog framing.",
+      "Mandatory front-view pose: the glasses are open, but the side temples must sit behind the front frame like Image 2 and must be mostly hidden from the lens openings. This is a clean frontal catalog view, not an x-ray view through the lenses.",
+      "The lens openings must look empty and clean. Do not draw any temple arms, side arms, spring hinges, horizontal bars, diagonal bars, curved arms, or temple tips inside either lens opening.",
+      "If the open temples would be visible through transparent lenses, hide or occlude them behind the front rim/top outer frame instead. It is better to show only small rear temple hints above/behind the top outer corners than to place arms across the lenses.",
+      "Preserve physical part ownership: colored caps, round disks, buttons, rubber sleeves, decorative pads, logos, or markings located on temple tips or earpieces in Image 1 must remain attached to the far ends of the temples after the pose change. If the temple tips are hidden in this front view, those attached caps/details must be hidden too.",
+      "Do not transplant temple-tip caps/details onto the front rim, lens corners, hinges, bridge, or any area beside the lenses. Do not duplicate them as loose circular ornaments near the frame.",
+      "Never output folded, closed, collapsed, crossed, stacked, or temple arms visible through the lenses. Do not preserve a folded source pose; convert it into the clean open front catalog pose from Image 2.",
       "Do not copy the product, brand, color, lens shape, text, or decorative details from Image 2.",
-      "Open the temples naturally if they are folded or hidden in Image 1, but keep the design plausible for the same frame. If a tiny marking is not legible, omit it instead of inventing text.",
+      "If Image 1 shows folded or hidden temples, reconstruct them naturally from the visible hinges and temple design while keeping the result plausible for the same frame. If a tiny marking is not legible, omit it instead of inventing text.",
+      "Final quality check before output: both lens openings must remain clean and unobstructed; no side-arm geometry may appear inside the lenses; no temple-tip cap or earpiece detail may appear on the front rim or beside the lenses.",
+      "The entire eyeglass frame must be fully visible inside the image. Do not crop, cut off, or let any part touch the image edge, including outer rims, hinges, temples, and temple tips.",
+      "Leave clear white safety margin around the full product: at least 8% of image width on the left and right, and at least 6% of image height above and below.",
+      "If the frame is wide, make it smaller within the canvas rather than cropping it.",
       "Use a clean pure-white studio background, even product lighting, sharp focus, no hands, no props, no watermark, no added labels, no text overlays, and no heavy shadow.",
       "Output exactly one finished catalog image.",
     ].join("\n"),
@@ -42,9 +54,20 @@ const poseSpecs = {
     prompt: [
       "Create a standardized ecommerce catalog product photo of the eyeglass frame from Image 1.",
       "Image 1 is the only source of product identity: preserve its frame shape, lens shape, bridge, rim thickness, colors, material finish, hinge style, temple colors, visible markings, proportions, and overall character.",
-      "Image 2 is only a pose and composition reference. Match its three-quarter angled product view, opened temples, camera perspective, white background, and wide catalog crop.",
+      "Preserve lens material exactly as product identity. If Image 1 has tinted, sun-protection, mirrored, gradient, smoky, brown, gray, green, blue, yellow, polarized-looking, or colored lenses, keep that lens tint, opacity, darkness, reflectivity, and gradient in the output.",
+      "Do not automatically make lenses transparent or clear. Use clear transparent lenses only when Image 1 clearly has clear optical demo lenses.",
+      "Image 2 is only a pose and composition reference. Match its three-quarter angled product view, opened temples, camera perspective, white background, and wide catalog composition.",
+      "Mandatory pose requirement: the final eyeglass frame must be fully open and ready to wear. Both temples must be unfolded from the hinges: the near temple should extend outward/backward in the three-quarter view, and the far temple should also be open and visible where the reference pose shows it.",
+      "The temples must not run across, cover, or fill the lens openings. They should attach at the outer hinges and extend backward in perspective, separate from the clear lens areas.",
+      "Preserve physical part ownership: colored caps, round disks, buttons, rubber sleeves, decorative pads, logos, or markings located on temple tips or earpieces in Image 1 must remain attached to the far ends of the temples after the pose change.",
+      "Do not transplant temple-tip caps/details onto the front rim, lens corners, hinges, bridge, or any area beside the lenses. Do not duplicate them as loose circular ornaments near the frame.",
+      "Never output folded, closed, collapsed, crossed, stacked, or partially hidden temples. Never place temple arms inside the lenses. Do not preserve a folded source pose; convert it into the open catalog pose from Image 2.",
       "Do not copy the product, brand, color, lens shape, text, or decorative details from Image 2.",
-      "Open the temples naturally if they are folded or hidden in Image 1, but keep the design plausible for the same frame. If a tiny marking is not legible, omit it instead of inventing text.",
+      "If Image 1 shows folded or hidden temples, reconstruct them naturally from the visible hinges and temple design while keeping the result plausible for the same frame. If a tiny marking is not legible, omit it instead of inventing text.",
+      "Final quality check before output: both lens openings must remain clean and unobstructed, both open temples must be visibly attached to the hinges behind/outside the front frame, and all temple-tip caps/details must stay on temple tips only.",
+      "The entire eyeglass frame must be fully visible inside the image. Do not crop, cut off, or let any part touch the image edge, including outer rims, hinges, temples, and temple tips.",
+      "Leave clear white safety margin around the full product: at least 8% of image width on the left and right, and at least 6% of image height above and below.",
+      "If the frame is wide, make it smaller within the canvas rather than cropping it.",
       "Use a clean pure-white studio background, even product lighting, sharp focus, no hands, no props, no watermark, no added labels, no text overlays, and no heavy shadow.",
       "Output exactly one finished catalog image.",
     ].join("\n"),
@@ -68,8 +91,8 @@ Options:
   --target-angle <path>  Angled pose reference. Default: scripts/photo-pipeline/references/target-angle.jpg
   --only <pose>          Process only "front" or "angle". Default: both.
   --provider <name>      openai (default), openrouter, or server (self-hosted Qwen server).
-  --model <model>        Image model. Default: gpt-image-2; with --provider openrouter: qwen/qwen-image-3
-                         (also try bytedance-seed/seedream-5-0-lite or bytedance-seed/seedream-5-0-pro).
+  --model <model>        Image model. Default: gpt-image-2; with --provider openrouter: bytedance-seed/seedream-5-0-pro
+                         (also bytedance-seed/seedream-5-0-lite, qwen/qwen-image-3).
   --size <size>          Output size. Default: 1536x768
   --quality <quality>    low, medium, high, or auto. Default: high
   --format <format>      jpeg, png, or webp. Default: jpeg
@@ -251,7 +274,7 @@ function parseArgs(args) {
 
 const openAiBaseUrl = "https://api.openai.com/v1";
 const openRouterBaseUrl = "https://openrouter.ai/api/v1";
-const openRouterDefaultModel = "qwen/qwen-image-3";
+const openRouterDefaultModel = "bytedance-seed/seedream-5-0-pro";
 // Model providers that block Russia; OpenRouter's terms (s. 5.7) forbid reaching them from there.
 const restrictedOpenRouterPrefixes = ["openai/", "google/", "anthropic/"];
 const openRouterAspectRatios = [

@@ -8,9 +8,9 @@
 
 | Модель | `--model` | Образцов | Цена за кадр |
 |---|---|---|---|
-| Qwen Image 3 (по умолчанию) | `qwen/qwen-image-3` | до 3 | от $0.03 |
+| Qwen Image 3 | `qwen/qwen-image-3` | до 3 | от $0.03 |
 | Seedream 5.0 Lite | `bytedance-seed/seedream-5-0-lite` | до 14 | от $0.035 |
-| Seedream 5.0 Pro | `bytedance-seed/seedream-5-0-pro` | до 14 | около $0.09 |
+| Seedream 5.0 Pro (по умолчанию) | `bytedance-seed/seedream-5-0-pro` | до 14 | около $0.09 |
 
 Цены по странице OpenRouter на 16.12.2026, перед запуском сверьте на openrouter.ai.
 
@@ -18,6 +18,12 @@
 Россию, а правила OpenRouter (п. 5.7) запрещают использовать такие модели из закрытых стран,
 в том числе через VPN. Флаг `--allow-restricted-model` снимает запрет, если скрипт запускают
 из страны, где эти модели разрешены.
+
+Промпты совпадают с админкой Bitrix (`o100_photo_pipeline.php`). На проверке 17.12.2026 Qwen
+с ними оставлял дужки сложенными и переносил надписи с образца, поэтому по умолчанию стоит
+Seedream 5.0 Pro. Мелкий текст и артикул на дужках проверяйте на каждом кадре.
+
+С боевого сервера OpenRouter не открывается (ответ 403), запускайте на своем компьютере.
 
 ## Запуск (Windows, PowerShell, из папки репозитория)
 
@@ -30,20 +36,20 @@ $env:OPENROUTER_API_KEY = "sk-or-..."
 Одна оправа, проверка, что ключ и доступ из России работают:
 
 ```powershell
-npm run photo:pipeline -- --provider openrouter --product "C:\photos\compare-src\frame1.jpg" --out-dir generated\check-qwen --only front --force
+npm run photo:pipeline -- --provider openrouter --product "C:\photos\compare-src\frame1.jpg" --out-dir generated\check --only front --force
 ```
 
 Ответ 403 значит, что OpenRouter или владелец модели не пускает этот аккаунт или страну,
 402 значит, что на балансе нет денег.
 
-Вся папка, Qwen и Seedream:
+Вся папка, Seedream и для сравнения Qwen:
 
 ```powershell
-npm run photo:pipeline -- --provider openrouter --product "C:\photos\compare-src" --out-dir generated\compare-qwen --seed 1 --force
-npm run photo:pipeline -- --provider openrouter --model bytedance-seed/seedream-5-0-lite --product "C:\photos\compare-src" --out-dir generated\compare-seedream --seed 1 --force
+npm run photo:pipeline -- --provider openrouter --model qwen/qwen-image-3 --product "C:\photos\compare-src" --out-dir generated\compare-qwen --seed 1 --force
+npm run photo:pipeline -- --provider openrouter --product "C:\photos\compare-src" --out-dir generated\compare-seedream --seed 1 --force
 ```
 
-Размер задаётся уровнем `--resolution` (по умолчанию `2K`, у Qwen есть `1K`/`2K`, у Seedream `2K`/`4K`)
+Размер задаётся уровнем `--resolution` (по умолчанию `2K`, у Qwen есть `1K`/`2K`, у Seedream 5.0 Lite `2K`/`4K`, у Seedream 5.0 Pro `1K`/`2K`)
 и пропорцией, которую скрипт берёт из `--size` (1536x768 даёт `2:1`). Ровно 1536x768 OpenRouter
 не отдаёт: при 2K картинка выйдет около 2048 px по ширине. Формат файла берётся из ответа
 (Qwen может вернуть PNG, даже если указан `--format jpeg`).
