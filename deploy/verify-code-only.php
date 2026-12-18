@@ -129,13 +129,38 @@ foreach ($lensLinePaths as $path) {
     $newRoutes[] = $file;
 }
 $additionalCatalogPaths = array_merge($additionalCatalogPaths, $lensLineSitemapPaths);
+// Первая публикация новых карточек товаров: адрес внутри опубликованного раздела /catalog_s/.
+$newProductPaths = $binding['newProductPaths'] ?? [];
+if (!is_array($newProductPaths) || !array_is_list($newProductPaths)) throw new RuntimeException('Invalid new product page list');
+if ($newProductPaths && !preg_match('~^[a-f0-9]{64}$~D', (string) ($binding['newProductCatalogSha256'] ?? ''))) {
+    throw new RuntimeException('New product pages lack the reviewed data');
+}
+$newProductSitemapPaths = $binding['newProductSitemapPaths'] ?? [];
+if (!is_array($newProductSitemapPaths) || !array_is_list($newProductSitemapPaths)
+    || array_values(array_intersect($newProductPaths, $newProductSitemapPaths)) !== $newProductSitemapPaths) {
+    throw new RuntimeException('Invalid new product sitemap list');
+}
+foreach ($newProductPaths as $path) {
+    if (!is_string($path) || !preg_match('~^/catalog_s/(?:[a-z0-9_]+/){2,}$~D', $path) || str_contains($path, '/lineyka/')
+        || in_array($path, $parent['retiredPaths'], true) || file_exists($root.'/'.trim($path, '/'))) {
+        throw new RuntimeException('Invalid new product page path');
+    }
+    $section = substr($path, 0, strrpos(rtrim($path, '/'), '/') + 1);
+    if (!in_array(ltrim($section, '/').'index.html', $parentRoutes, true) || in_array($section, $parent['retiredPaths'], true)) {
+        throw new RuntimeException('New product section is not published');
+    }
+    $file = ltrim($path, '/').'index.html';
+    if (in_array($file, $newRoutes, true)) throw new RuntimeException('Duplicate new product page path');
+    $newRoutes[] = $file;
+}
+$additionalCatalogPaths = array_merge($additionalCatalogPaths, $newProductSitemapPaths);
 sort($newRoutes, SORT_STRING);
 $acceptancePaths = $seoRouting
     ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
     : $parent['acceptancePaths'];
 if ($routes($manifest['files']) !== $newRoutes
-    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) - (int) $seoRouting
-    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths)) {
+    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) + count($newProductPaths) - (int) $seoRouting
+    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths, $newProductPaths)) {
     throw new RuntimeException('Changed published routes outside the reviewed update');
 }
 $sitemapHash = $parent['files']['sitemap.xml'];

@@ -1,0 +1,248 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve, sep } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  galleryRequests,
+  isNewProductPath,
+  matchesNewProductRoute,
+  newProductHtmlProblems,
+  newProductPaths,
+  newProductReplay,
+  newProductRouteId,
+  productRequests,
+  validateNewProductCatalog,
+} from "../scripts/new-product-published-catalog.mjs";
+import { appendStandaloneSitemap } from "../scripts/standalone-pages.mjs";
+import { newProductParent, newProductSource } from "../scripts/storefront-release-mode.mjs";
+
+const parentSha = "a".repeat(40);
+const backendSha = "b".repeat(40);
+const section = "/catalog_s/linzy_dlya_ochkov/detskie/";
+const myocare = section + "zeiss_myocare_1_59_dv_kids_uv_do10let/";
+const myocareS = section + "zeiss_myocares_1_59_dv_kids_uv_ot_10_let/";
+const productKey = (path) => productRequests(path).product;
+const relatedKey = "products.php?category=detskie&limit=8&city=spb";
+const related = [
+  { id: 56365, slug: "as_stellest_crizal_prevencia", images: ["/upload/a.jpg", "/upload/b.jpg"], price: 8760 },
+  { id: 777, slug: "one_photo", images: ["/upload/c.jpg", " "], price: 5000 },
+];
+const galleryKey = "galleries.php?slugs=one_photo&city=spb";
+const page = (path, id, name) => ({
+  path,
+  productId: id,
+  responses: {
+    [productKey(path)]: {
+      id,
+      slug: path.split("/").at(-2),
+      name,
+      brand: "ZEISS",
+      price: 8400,
+      oldPrice: 9850,
+      canonicalPath: path,
+      images: ["/upload/m.jpg"],
+    },
+    [relatedKey]: { products: related, total: 2 },
+    [galleryKey]: { galleries: { one_photo: ["/upload/c.jpg", "/upload/d.jpg"] } },
+  },
+});
+const pages = [page(myocare, 91001, "MyoCare 1,59 DuraVision Kids UV (до 10 лет)"), page(myocareS, 91002, "MyoCare S 1,59 DuraVision Kids UV (от 10 лет)")];
+const data = (overrides = {}) => ({
+  parent: parentSha,
+  backend: backendSha,
+  capturedAt: new Date(Date.now() - 3600_000).toISOString(),
+  pages,
+  ...overrides,
+});
+
+test("запросы карточки совпадают с загрузчиком /catalog_s/$", () => {
+  assert.deepEqual(productRequests(myocare), {
+    slug: "zeiss_myocare_1_59_dv_kids_uv_do10let",
+    section: "detskie",
+    sectionPath: "linzy_dlya_ochkov/detskie",
+    product: "product.php?slug=zeiss_myocare_1_59_dv_kids_uv_do10let&city=spb&section=detskie",
+    related: relatedKey,
+  });
+  assert.deepEqual(galleryRequests(related), [galleryKey]);
+  assert.deepEqual(galleryRequests(related.slice(0, 1)), []);
+  assert.equal(isNewProductPath(myocare), true);
+  assert.equal(isNewProductPath("/catalog_n/linzy_dlya_ochkov/detskie/x/"), false);
+  assert.equal(isNewProductPath("/catalog_s/linzy_dlya_ochkov/"), false);
+  assert.equal(isNewProductPath("/catalog_s/linzy_dlya_ochkov/lineyka/orma/"), false);
+  assert.equal(isNewProductPath("/catalog_s/linzy_dlya_ochkov/detskie/MyoCare/"), false);
+});
+
+test("файл карточек принимается только для своего выпуска, свежим и полным", () => {
+  assert.deepEqual(newProductPaths(validateNewProductCatalog(data(), backendSha, parentSha)), [myocare, myocareS]);
+  assert.deepEqual(newProductPaths(null), []);
+  const invalid = (value, backend = backendSha, parent = parentSha) =>
+    assert.throws(() => validateNewProductCatalog(value, backend, parent), /Invalid reviewed new product/);
+  invalid(data(), backendSha, "c".repeat(40));
+  invalid(data(), "c".repeat(40));
+  invalid(data({ capturedAt: new Date(Date.now() - 25 * 3600_000).toISOString() }));
+  invalid(data({ capturedAt: new Date(Date.now() + 3600_000).toISOString() }));
+  invalid(data({ pages: [] }));
+  invalid(data({ pages: [pages[0], pages[0]] }));
+  invalid(data({ pages: [pages[0], { ...pages[1], productId: pages[0].productId }] }));
+  const withoutGallery = page(myocare, 91001, "MyoCare");
+  delete withoutGallery.responses[galleryKey];
+  invalid(data({ pages: [withoutGallery] }));
+  const extra = page(myocare, 91001, "MyoCare");
+  extra.responses["menu_counts.php?city=spb"] = {};
+  invalid(data({ pages: [extra] }));
+  const foreign = page(myocare, 91001, "MyoCare");
+  foreign.responses[productKey(myocare)].canonicalPath = myocareS;
+  invalid(data({ pages: [foreign] }));
+  const noPrice = page(myocare, 91001, "MyoCare");
+  noPrice.responses[productKey(myocare)].price = null;
+  invalid(data({ pages: [noPrice] }));
+  const missing = page(myocare, 91001, "MyoCare");
+  missing.responses[productKey(myocare)] = { error: "not found" };
+  invalid(data({ pages: [missing] }));
+});
+
+test("при рендере доступны только записанные ответы своей страницы", async () => {
+  const replay = newProductReplay(pages[0]);
+  const response = await replay.fetch("https://optika100.com/api/store/" + productKey(myocare));
+  assert.equal((await response.json()).id, 91001);
+  assert.equal((await (await replay.fetch("https://optika100.com/api/store/" + relatedKey)).json()).total, 2);
+  assert.deepEqual(replay.unexpected, []);
+  await assert.rejects(replay.fetch("https://optika100.com/api/store/" + productKey(myocareS)), /Network request/);
+  await assert.rejects(replay.fetch("https://optika100.com/api/store/csrf.php"), /Network request/);
+  await assert.rejects(replay.fetch("https://example.com/api/store/" + relatedKey), /Network request/);
+  await assert.rejects(replay.fetch("https://optika100.com/api/store/" + relatedKey, { method: "POST", body: "{}" }), /Network request/);
+  assert.equal(replay.unexpected.length, 4);
+});
+
+test("отрисован маршрут с карточкой этого товара и серверным HTML для поисковиков", () => {
+  const product = { id: 91001, canonicalPath: myocare, price: 8400 };
+  const rendered = (data, root = undefined) => [
+    { id: "__root__/", data: root },
+    { id: newProductRouteId + myocare.slice("/catalog_s/".length - 1, -1), data },
+  ];
+  const ok = { kind: "product", sectionPath: "linzy_dlya_ochkov/detskie", data: { product, related: [] } };
+  assert.equal(matchesNewProductRoute(rendered(ok), myocare, pages[0]), true);
+  assert.equal(matchesNewProductRoute(rendered(ok), myocare, pages[1]), false);
+  assert.equal(matchesNewProductRoute(rendered({ ...ok, kind: "catalog" }), myocare, pages[0]), false);
+  assert.equal(matchesNewProductRoute(rendered({ ...ok, sectionPath: "linzy_dlya_ochkov" }), myocare, pages[0]), false);
+  assert.equal(matchesNewProductRoute(rendered(ok, {}), myocare, pages[0]), false);
+  assert.equal(
+    matchesNewProductRoute(rendered({ ...ok, data: { product: { ...product, canonicalPath: myocareS }, related: [] } }), myocare, pages[0]),
+    false,
+  );
+
+  const schema = { "@context": "https://schema.org", "@type": "Product", name: "MyoCare", offers: { "@type": "Offer", price: 8400 } };
+  const html = `<head><script type="application/ld+json">${JSON.stringify(schema)}</script></head>`
+    + `<main data-catalog-product-id="91001"><h1>ZEISS MyoCare</h1><span>8 400 ₽</span></main>`;
+  assert.deepEqual(newProductHtmlProblems(html, pages[0]), []);
+  assert.deepEqual(newProductHtmlProblems(html, pages[1]), ["product identity"]);
+  assert.deepEqual(newProductHtmlProblems(html.replace(/<h1>.*<\/h1>/, ""), pages[0]), ["h1"]);
+  assert.deepEqual(newProductHtmlProblems(html.replace(/<script.*<\/script>/, ""), pages[0]), ["Product/Offer JSON-LD"]);
+});
+
+test("закрепление: опубликованный выпуск и просмотренные версии файлов", () => {
+  assert.match(newProductParent, /^[a-f0-9]{40}$/);
+  for (const file of [
+    "scripts/new-product-published-catalog.mjs",
+    "scripts/capture-new-product-pages.mjs",
+    "src/lib/api/bitrix.ts",
+    "src/lib/catalog-route.ts",
+    "src/routes/catalog_s.$.tsx",
+  ]) {
+    assert.ok(newProductSource.has(file), file);
+    const blob = spawnSync("git", ["hash-object", file], { encoding: "utf8" }).stdout.trim();
+    assert.equal(newProductSource.get(file), blob, "обновите хеш " + file);
+  }
+});
+
+test("проверка PHP принимает ровно новые карточки внутри опубликованного раздела", (t) => {
+  const fixture = mkdtempSync(join(tmpdir(), "o100-new-product-verify-"));
+  t.after(() => {
+    assert.ok(resolve(fixture).startsWith(resolve(tmpdir()) + sep + "o100-new-product-verify-"));
+    rmSync(fixture, { recursive: true, force: true });
+  });
+  const root = join(fixture, "public_html");
+  const published = join(root, "o100_frontend_current");
+  const stage = join(fixture, "candidate");
+  const write = (file, value) => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, value);
+  };
+  const digest = (value) => createHash("sha256").update(value).digest("hex");
+  const robots = "User-agent: *\nDisallow: */?*\n";
+  const sitemap = `<urlset>\n  <url><loc>https://optika100.com${section}</loc></url>\n</urlset>\n`;
+  const listing = "<main><h1>Детские линзы</h1></main>";
+  const sectionFile = section.slice(1) + "index.html";
+  const parent = {
+    frontendSha: parentSha,
+    backendSha,
+    backendFiles: { "api/store/product.php": "c".repeat(64) },
+    catalogFingerprint: "d".repeat(64),
+    inventorySha256: "e".repeat(64),
+    inventoryGeneratedAt: "2026-12-18",
+    settings: {},
+    retiredPaths: [],
+    queryAcceptancePaths: [],
+    routeCount: 1,
+    acceptancePaths: [section],
+    files: { "robots.txt": digest(robots), "sitemap.xml": digest(sitemap), [sectionFile]: digest(listing) },
+  };
+  const manifest = JSON.stringify(parent);
+  write(join(fixture, ".o100-backend-release.json"), JSON.stringify({ sha: backendSha, files: parent.backendFiles }));
+  write(join(published, ".release-sha"), parentSha);
+  write(join(published, "release-manifest.json"), manifest);
+  write(join(published, "robots.txt"), robots);
+  write(join(published, "sitemap.xml"), sitemap);
+  write(join(published, sectionFile), listing);
+  const verify = (candidate) => {
+    write(join(stage, "release-manifest.json"), JSON.stringify(candidate));
+    return spawnSync("php", ["-d", "display_errors=stderr", "deploy/verify-code-only.php", stage, root], { encoding: "utf8" });
+  };
+  const paths = [myocare, myocareS];
+  const candidate = (codeOnly = {}) => {
+    const routes = codeOnly.newProductPaths ?? paths;
+    const sitemapPaths = codeOnly.newProductSitemapPaths ?? routes;
+    return {
+      ...parent,
+      routeCount: parent.routeCount + routes.length,
+      acceptancePaths: [...parent.acceptancePaths, ...routes],
+      codeOnly: {
+        parentSha,
+        parentManifestSha256: digest(manifest),
+        newProductPaths: routes,
+        newProductSitemapPaths: sitemapPaths,
+        newProductCatalogSha256: "f".repeat(64),
+        ...codeOnly,
+      },
+      files: {
+        ...parent.files,
+        ...Object.fromEntries(routes.map((path) => [path.slice(1) + "index.html", "0".repeat(64)])),
+        "sitemap.xml": digest(appendStandaloneSitemap(sitemap, [], sitemapPaths)),
+      },
+    };
+  };
+  const rejected = (value, message) => {
+    const result = verify(value);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+  };
+
+  const accepted = verify(candidate());
+  assert.equal(accepted.status, 0, accepted.stderr);
+  rejected(candidate({ newProductCatalogSha256: undefined }), /lack the reviewed data/);
+  rejected(candidate({ newProductSitemapPaths: [myocareS, myocare] }), /Invalid new product sitemap list/);
+  rejected(candidate({ newProductSitemapPaths: [myocare, "/unrelated/"] }), /Invalid new product sitemap list/);
+  rejected(candidate({ newProductPaths: [...paths, "/catalog_n/linzy_dlya_ochkov/detskie/x/"] }), /Invalid new product page path/);
+  rejected(candidate({ newProductPaths: [...paths, "/catalog_s/linzy_dlya_ochkov/lineyka/orma/"] }), /Invalid new product page path/);
+  rejected(candidate({ newProductPaths: [...paths, "/catalog_s/opravy/detskie/x/"] }), /New product section is not published/);
+
+  const unlisted = candidate({ newProductPaths: [myocare] });
+  unlisted.files[myocareS.slice(1) + "index.html"] = "0".repeat(64);
+  rejected(unlisted, /Changed published routes outside the reviewed update/);
+  const extraSitemap = candidate();
+  extraSitemap.files["sitemap.xml"] = digest(appendStandaloneSitemap(sitemap, [], [...paths, "/unrelated/"]));
+  rejected(extraSitemap, /Unexpected published sitemap change/);
+});

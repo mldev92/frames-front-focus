@@ -6,6 +6,7 @@ import { readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { amendStellestMatches, loadStellestCatalog } from "./stellest-published-catalog.mjs";
 import { amendProgressiveMatches, loadProgressiveCatalog } from "./progressive-published-catalog.mjs";
 import { isLensLinePath, lensLineLoaderData, lensLineRouteId, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
+import { loadNewProductCatalog, newProductRouteId } from "./new-product-published-catalog.mjs";
 
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(readFileSync(path.join(parent, "release-manifest.json")));
@@ -13,6 +14,7 @@ const cache = new Map();
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
 const progressive = loadProgressiveCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
 const lensLines = loadLensLineCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const newProducts = loadNewProductCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
 const prices = readPriceFile(process.env.O100_PRICE_FILE);
 function page(pathname) {
   if (cache.has(pathname)) return cache.get(pathname);
@@ -34,10 +36,20 @@ function page(pathname) {
 globalThis.o100PublishedLoaders = (router) => {
   for (const route of Object.values(router.looseRoutesById)) {
     if (!route.options.loader) continue;
-    route.options.loader = ({ location }) => {
+    const loader = route.options.loader;
+    route.options.loader = (context) => {
+      const { location } = context;
       // Новые страницы линеек ещё не опубликованы: их данные — из проверенного файла.
       if (lensLines && route.id === lensLineRouteId && isLensLinePath(location.pathname))
         return lensLineLoaderData(location.pathname, lensLines);
+      // Новые карточки: настоящий загрузчик на записанных ответах API (их подставляет
+      // published-render), цены — как у опубликованных страниц, из файла ночного обновления.
+      if (newProducts && route.id === newProductRouteId && newProducts.has(location.pathname)) {
+        return Promise.resolve(loader(context)).then((data) => {
+          refreshPrices([{ data }], prices);
+          return data;
+        });
+      }
       const id = router
         .matchRoutes(location.pathname, location.search)
         .find((m) => m.routeId === route.id)?.id;
