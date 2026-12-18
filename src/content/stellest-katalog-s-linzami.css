@@ -165,6 +165,7 @@
 }
 .promo-item .star { color: oklch(0.92 0.05 90); font-size: 12px; }
 .promo-item b { font-weight: 700; }
+.stellest-page:not([data-city="spb"]) .promo-spb { display: none; }
 .promo-item .sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.45); }
 @keyframes promoScroll {
   0% { transform: translateX(0); }
