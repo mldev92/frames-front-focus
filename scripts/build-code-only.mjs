@@ -13,6 +13,7 @@ import { robotsAllows } from "./seo-inventory.mjs";
 import { allowStellestCanonical, loadStellestCatalog, stellestCanonical, stellestPage, stellestRock } from "./stellest-published-catalog.mjs";
 import { loadProgressiveCatalog, progressiveDataFile, progressivePage } from "./progressive-published-catalog.mjs";
 import { isLensLinePath, lensLineDataFile, lensLineListing, lensLinePaths, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
+import { isNewProductPath, loadNewProductCatalog, newProductDataFile, newProductPaths } from "./new-product-published-catalog.mjs";
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const parent = path.resolve(process.env.O100_PUBLISHED_DIR || process.argv[2] || "");
@@ -173,6 +174,29 @@ for (const route of lensLinePages) {
     lensLineSitemapPaths.push(route);
   }
 }
+// Новые карточки товаров: адрес внутри опубликованного раздела, ещё не опубликован и не перенаправлен.
+const newProductPages = decision.newProductCatalog
+  ? newProductPaths(loadNewProductCatalog(backendSha, baseline.frontendSha, true))
+  : [];
+const newProductSitemapPaths = [];
+for (const route of newProductPages) {
+  const section = route.slice(0, route.lastIndexOf("/", route.length - 2) + 1);
+  if (
+    !isNewProductPath(route) ||
+    routes.includes(route) ||
+    redirects.has(route) ||
+    baseline.retiredPaths.includes(route) ||
+    !routes.includes(section) ||
+    baseline.retiredPaths.includes(section)
+  ) {
+    throw Error("New product page conflicts with published routing: " + route);
+  }
+  routes.push(route);
+  if (robotsAllows(robots, route)) {
+    additionalCatalogPaths.push(route);
+    newProductSitemapPaths.push(route);
+  }
+}
 for (const line of routingRedirects) {
   const { source, target, retarget = false } = exactReleaseRedirect(line);
   const replacesListedSource = decision.seoRouting && source === multifocalSource;
@@ -194,6 +218,7 @@ await writeFile(
     retiredProductPaths: baseline.retiredPaths,
     standalonePaths,
     lensLinePaths: lensLinePages,
+    newProductPaths: newProductPages,
   }),
 );
 const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"), {
@@ -204,6 +229,7 @@ const env = {
   ...process.env,
   O100_PROGRESSIVE_CATALOG: decision.progressiveCatalog ? "1" : "",
   O100_LENS_LINE_CATALOG: decision.lensLineCatalog ? "1" : "",
+  O100_NEW_PRODUCT_CATALOG: decision.newProductCatalog ? "1" : "",
   O100_PUBLISHED_DIR: parent,
   O100_PRICE_FILE: priceRefresh?.file ?? "",
   VITE_RELEASE_SHA: sha,
@@ -308,6 +334,7 @@ const expectedPages = new Set([
   ...pageFiles.filter((file) => file !== removedPage),
   ...standalonePaths.map((route) => route.slice(1) + "index.html"),
   ...lensLinePages.map((route) => route.slice(1) + "index.html"),
+  ...newProductPages.map((route) => route.slice(1) + "index.html"),
 ]);
 if (outputPages.length !== expectedPages.size || outputPages.some((f) => !expectedPages.has(f)))
   throw Error("Code-only release changed routes");
@@ -338,6 +365,7 @@ const manifest = {
     ...baseline.acceptancePaths.filter((route) => !removedPage || route !== multifocalSource),
     ...standalonePaths,
     ...lensLinePages,
+    ...newProductPages,
   ],
   files,
   templateFiles,
@@ -366,6 +394,13 @@ const manifest = {
           lensLinePaths: lensLinePages,
           lensLineSitemapPaths,
           lensLineCatalogSha256: digest(await readFile(lensLineDataFile)),
+        }
+      : {}),
+    ...(newProductPages.length
+      ? {
+          newProductPaths: newProductPages,
+          newProductSitemapPaths,
+          newProductCatalogSha256: digest(await readFile(newProductDataFile)),
         }
       : {}),
     ...(routingRedirects.length ? { routingRedirects } : {}),
