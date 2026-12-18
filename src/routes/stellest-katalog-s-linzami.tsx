@@ -275,7 +275,8 @@ function StellestCatalogPage() {
   return (
     <>
       <style>{stellestCss}</style>
-      <div ref={rootRef} className="stellest-page">
+      {/* Строки бегущей ленты про салон на Кирочной показываются только для Санкт-Петербурга. */}
+      <div ref={rootRef} className="stellest-page" data-city={city}>
         <div className="contents" dangerouslySetInnerHTML={STELLEST_INTRO_HTML} />
         <section ref={offersRef} className="section section-cream scroll-mt-28" id="stellest-offers">
           <div className="container">
