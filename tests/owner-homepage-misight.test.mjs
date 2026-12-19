@@ -142,18 +142,22 @@ test("MiSight: при «Разные параметры» выбор упако�
   assert.doesNotMatch(page, /lensEyeMode === "different" \? 2 :/);
 });
 
-test("MiSight: текст дизайнера и кнопки мессенджеров в блоке акции (№ 54)", async () => {
+test("MiSight: шаги получения QR и кнопки мессенджеров в блоке акции (№ 54)", async () => {
   const { MISIGHT_PROMO } = await import("../src/data/promotions.ts");
   const page = await read("../src/routes/catalog_s.$category.$slug.tsx");
 
-  assert.equal(MISIGHT_PROMO.note,
-    "Для получения скидки Вам нужно нажать кнопку «Участвовать в акции», сохранить QR код " +
-    "на сайте производителя и отправить нам его в мессенджер. " +
-    // фраза владельца о купоне (27.10)
-    "Мы активируем для Вас персональный купон на скидку к заказу.");
+  // QR рисует производитель после «Участвовать в акции», сайт его не создаёт: клиент получает QR и присылает нам
+  assert.equal(MISIGHT_PROMO.steps.length, 3);
+  assert.match(MISIGHT_PROMO.steps[0], /«Участвовать в акции»/);
+  assert.match(MISIGHT_PROMO.steps[1], /QR-код/);
+  assert.match(MISIGHT_PROMO.steps[2], /Telegram или MAX/);
+  assert.match(MISIGHT_PROMO.steps[2], /купон/);
   // порядок: кнопка производителя, текст, мессенджеры
   const block = page.slice(page.indexOf("{isMisightPromo && ("), page.indexOf("Получение и обслуживание"));
-  const order = ["MISIGHT_PROMO.ctaHref", "MISIGHT_PROMO.note", "contact.telegram.href", "contact.max.href"]
+  const order = ["MISIGHT_PROMO.ctaHref", "MISIGHT_PROMO.steps.map", "contact.telegram.href", "contact.max.href"]
     .map((part) => block.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
+  // текст крупнее и чёрный (не text-sm / text-foreground)
+  assert.match(block, /text-base[^"]*text-black/);
+  assert.doesNotMatch(block, /text-sm leading-snug text-foreground/);
 });
