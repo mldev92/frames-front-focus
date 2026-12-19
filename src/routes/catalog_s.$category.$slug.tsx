@@ -515,20 +515,28 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             </div>
 
             {isMisightPromo && (
-              <div className="mt-2.5">
-                <p className="mb-2 text-sm text-foreground">{MISIGHT_PROMO.terms}</p>
+              <div className="mt-3 text-black">
+                <p className="mb-3 text-base font-medium leading-snug text-black">{MISIGHT_PROMO.terms}</p>
                 <a
                   href={MISIGHT_PROMO.ctaHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block w-full rounded-full border border-brand py-2.5 text-center text-sm font-medium text-brand transition-colors hover:bg-brand hover:text-brand-foreground"
+                  className="block w-full rounded-full border border-brand py-3 text-center text-base font-medium text-brand transition-colors hover:bg-brand hover:text-brand-foreground"
                 >
                   {MISIGHT_PROMO.ctaLabel}
                 </a>
-                <p className="mt-2 text-sm leading-snug text-foreground">
-                  {MISIGHT_PROMO.note}
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <ol className="mt-4 space-y-3 text-base leading-snug text-black">
+                  {MISIGHT_PROMO.steps.map((step, index) => (
+                    <li key={step} className="flex gap-3">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-black text-sm font-medium">
+                        {index + 1}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mb-2 mt-4 text-base font-medium text-black">{MISIGHT_PROMO.sendLabel}</p>
+                <div className="grid grid-cols-2 gap-2">
                   {[
                     { name: "Telegram", href: contact.telegram.href },
                     { name: "MAX", href: contact.max.href },
@@ -538,7 +546,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                       href={messenger.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="grid min-h-11 place-items-center rounded-full border border-foreground text-sm font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+                      className="grid min-h-12 place-items-center rounded-full border border-black text-base font-medium text-black transition-colors hover:bg-black hover:text-white"
                     >
                       {messenger.name}
                     </a>
