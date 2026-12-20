@@ -14,3 +14,10 @@ test("строки ленты про Санкт-Петербург помече�
   assert.match(css, /\.stellest-page:not\(\[data-city="spb"\]\) \.promo-spb \{ display: none; \}/);
   assert.match(route, /className="stellest-page" data-city=\{city\}/);
 });
+
+test("Новокузнецк: выделенная строка «Линзы Stellest в наличии» только для НВКЗ", () => {
+  const lines = [...html.matchAll(/<span class="promo-item promo-nvk"><span class="star">✦<\/span> <b class="promo-hl">Линзы Stellest в наличии<\/b> в Новокузнецке/g)];
+  assert.equal(lines.length, 2);
+  assert.match(css, /\.stellest-page:not\(\[data-city="nvk"\]\) \.promo-nvk \{ display: none; \}/);
+  assert.match(css, /\.promo-item \.promo-hl \{/);
+});
