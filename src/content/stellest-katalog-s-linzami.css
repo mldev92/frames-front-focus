@@ -166,6 +166,9 @@
 .promo-item .star { color: oklch(0.92 0.05 90); font-size: 12px; }
 .promo-item b { font-weight: 700; }
 .stellest-page:not([data-city="spb"]) .promo-spb { display: none; }
+.stellest-page:not([data-city="nvk"]) .promo-nvk { display: none; }
+/* Новокузнецк: линзы в наличии — выделяем, чтобы было видно, что ждать заказ 3 недели не нужно */
+.promo-item .promo-hl { background: #fff; color: var(--brand); padding: 3px 10px; border-radius: 999px; }
 .promo-item .sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.45); }
 @keyframes promoScroll {
   0% { transform: translateX(0); }
