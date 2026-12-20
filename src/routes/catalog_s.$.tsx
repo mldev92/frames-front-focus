@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isMissingCatalogPage, NOT_FOUND_TITLE } from "@/lib/not-found";
 import { CatalogRouteView } from "@/components/CatalogRouteView";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
-import { productMetaDescription, productCanonicalUrl, productSchemaScripts } from "@/lib/product-seo";
+import { productMetaDescription, productCanonicalUrl, productOgTitle, productPageTitle, productSchemaScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
 import { progressiveSchemas } from "@/lib/progressive-lenses";
 import { categoryForCatalogPath } from "@/data/categories";
@@ -35,10 +35,10 @@ export const Route = createFileRoute("/catalog_s/$")({
       return {
         scripts: productSchemaScripts(product, productUrl),
         meta: [
-          { title: `${product.brand} ${product.name} — купить · ОПТИКА 100%` },
+          { title: productPageTitle(product) },
           { name: "description", content: description },
           { property: "og:description", content: description },
-          { property: "og:title", content: `${product.brand} ${product.name}` },
+          { property: "og:title", content: productOgTitle(product) },
           { property: "og:image", content: product.images[0] },
         ],
         links: [{ rel: "canonical", href: productUrl }],

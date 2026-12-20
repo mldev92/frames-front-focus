@@ -46,7 +46,8 @@ import { useCityStore, type CityCode } from "@/lib/store/city";
 import { CatalogRouteView } from "@/components/CatalogRouteView";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
 import { catalogConfig } from "@/routes/catalog_s.$category";
-import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, productSchemaScripts } from "@/lib/product-seo";
+import { stellestCardHeading } from "@/lib/stellest-cards";
+import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, productOgTitle, productPageTitle, productSchemaScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
 import { progressiveSchemas } from "@/lib/progressive-lenses";
 import {
@@ -102,9 +103,9 @@ export const Route = createFileRoute("/catalog_s/$category/$slug")({
     return {
       scripts: productSchemaScripts(p, productUrl),
       meta: [
-        { title: `${p.brand} ${p.name} — купить · ОПТИКА 100%` },
+        { title: productPageTitle(p) },
         { name: "description", content: description },
-        { property: "og:title", content: `${p.brand} ${p.name}` },
+        { property: "og:title", content: productOgTitle(p) },
         { property: "og:description", content: description },
         { property: "og:image", content: p.images[0] },
         { property: "og:type", content: "product" },
@@ -362,7 +363,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {displayBrand}
             </div>
-            <h1 className="font-serif text-2xl lg:text-3xl mt-1 pr-10">{product.name}</h1>
+            <h1 className="font-serif text-2xl lg:text-3xl mt-1 pr-10">{stellestCardHeading(product)}</h1>
             <AdminProductAction id={product.id} name={product.name} />
 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
