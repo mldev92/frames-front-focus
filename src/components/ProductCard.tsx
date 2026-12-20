@@ -21,6 +21,7 @@ import {
 import { canBuySimpleProduct, isDirectPurchaseCandidate } from "@/lib/catalog-purchase";
 import { hasProductPromo } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
+import { isReserveOnlyProduct, RESERVE_LABEL } from "@/lib/reserve-only";
 
 interface ProductCardProps {
   product: Product;
@@ -85,7 +86,9 @@ export function ProductCard({
   const purchaseHref = `${href}#product-purchase`;
   const tryDirectPurchase = isDirectPurchaseCandidate(product);
   const purchaseLabel =
-    !hasProductPrice(product.price) || product.inStock === false
+    isReserveOnlyProduct(product)
+      ? RESERVE_LABEL
+      : !hasProductPrice(product.price) || product.inStock === false
       ? "Подробнее"
       : product.category === "opravy"
         ? "Выбрать способ покупки"
