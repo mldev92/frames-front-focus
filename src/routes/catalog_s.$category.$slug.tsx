@@ -30,6 +30,8 @@ import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { useStorefrontContact } from "@/lib/storefront-content";
 import { TBankWidget } from "@/components/TBankWidget";
+import { CallbackModal } from "@/components/CallbackModal";
+import { isReserveOnlyProduct, RESERVE_LABEL, reservePrescriptionText } from "@/lib/reserve-only";
 import { cn } from "@/lib/utils";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
 import {
@@ -195,6 +197,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [lensModal, setLensModal] = useState(false);
   const [vtoOpen, setVtoOpen] = useState(false);
+  const [reserveOpen, setReserveOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
   const [sameEyePackQty, setSameEyePackQty] = useState(1);
@@ -234,10 +237,13 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   // Ссылка CooperVision — с идентификатором салона СПб, поэтому кнопка только в каталоге СПб
   // (его же видит регион «Вся Россия»).
   const isMisightPromo = isLens && city === "spb" && isMisightPromoProduct(product);
+  // MiSight по договору с производителем не продаётся через интернет: вместо корзины — бронь.
+  const reserveOnly = isReserveOnlyProduct(product);
   const showInstallment =
     city === "spb" &&
+    !reserveOnly &&
     (((isFrame || isSpectacleLens) && product.price > 3500) || (isLens && isMisight));
-  const hasPackChoice = isLens && isMisightPromoProduct(product);
+  const hasPackChoice = isLens && !reserveOnly && isMisightPromoProduct(product);
   const lensQty = isLens && lensEyeMode === "different" ? 2 * perEyePacks : hasPackChoice ? sameEyePackQty : 1;
   const usesOffers = !isLens && (hasOffers || product.requiresOffer);
   const availableOffer = colorChoices.some((item) =>
@@ -306,7 +312,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
 
       {(hasPrice || availableOffer) && (
         <a href="#product-purchase" className="mb-4 inline-flex min-h-11 items-center rounded-full border border-brand px-4 text-sm font-medium text-brand lg:hidden">
-          {isLens && product.lensOptions ? "К параметрам и покупке" : "К покупке"}
+          {reserveOnly ? "К бронированию" : isLens && product.lensOptions ? "К параметрам и покупке" : "К покупке"}
           <ChevronRight aria-hidden="true" className="ml-1 h-4 w-4" />
         </a>
       )}
@@ -481,7 +487,31 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             )}
 
             <div className="mt-6 space-y-2.5">
-              {canBuy || (usesOffers && availableOffer) ? (
+              {reserveOnly ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setReserveOpen(true)}
+                    className="w-full rounded-full border border-brand bg-brand px-4 py-3.5 font-medium text-brand-foreground hover:opacity-90"
+                  >
+                    {RESERVE_LABEL}
+                  </button>
+                  <p className="text-sm text-muted-foreground">
+                    Оставьте имя и телефон — салон {city === "nvk" ? "в Новокузнецке" : "в Санкт-Петербурге"} перезвонит,
+                    подтвердит наличие и отложит линзы. Покупка и примерка — в салоне.
+                  </p>
+                  <CallbackModal
+                    open={reserveOpen}
+                    onOpenChange={setReserveOpen}
+                    title={RESERVE_LABEL}
+                    subjectLabel={product.name}
+                    subject={[
+                      `Бронирование линз: ${product.name}`,
+                      isLens ? reservePrescriptionText(product, prescription, lensEyeMode) : "",
+                    ].filter(Boolean).join(". ")}
+                  />
+                </>
+              ) : canBuy || (usesOffers && availableOffer) ? (
                 <>
                   {isFrame && (
                     <button
