@@ -105,6 +105,57 @@ export async function addStoreState(data, origin, { fetch = globalThis.fetch } =
   return { ...data, products: [...entries.values()] };
 }
 
+// Описание карточки меняют в Bitrix, а готовая страница хранит текст на момент публикации.
+// Списки магазина описаний не отдают, поэтому текст перечитывается только у товаров
+// из проверенного списка deploy/description-refresh.json, по одному запросу на товар.
+export const descriptionListFile = "deploy/description-refresh.json";
+const MAX_DESCRIPTIONS = 50;
+const MAX_DESCRIPTION_LENGTH = 20_000;
+
+export function readDescriptionList(file = descriptionListFile) {
+  const list = JSON.parse(readFileSync(file, "utf8"));
+  if (
+    !Array.isArray(list) ||
+    list.length > MAX_DESCRIPTIONS ||
+    list.some(
+      (item) =>
+        !Number.isSafeInteger(item.id) ||
+        !/^[a-z0-9_-]+$/.test(item.slug) ||
+        !["spb", "nvk"].includes(item.city),
+    ) ||
+    new Set(list.map((item) => item.id)).size !== list.length
+  )
+    throw Error("Invalid description list: " + file);
+  return list;
+}
+
+export async function addDescriptions(data, list, origin, { fetch = globalThis.fetch, pause = delay } = {}) {
+  const descriptions = [];
+  for (const { id, slug, city } of list) {
+    if (descriptions.length) await pause(1000);
+    const url = new URL("/api/store/product.php", origin);
+    url.search = new URLSearchParams({ slug, city });
+    const response = await fetch(url, {
+      headers: { "User-Agent": "o100-price-refresh" },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) throw Error(`${slug}: HTTP ${response.status}`);
+    const product = await response.json();
+    const text = product.descriptionHtml;
+    // Пустой или подозрительно длинный ответ не должен стереть опубликованный текст.
+    if (
+      Number(product.id) !== id ||
+      product.slug !== slug ||
+      typeof text !== "string" ||
+      !text.trim() ||
+      text.length > MAX_DESCRIPTION_LENGTH
+    )
+      throw Error(`${slug}: неожиданный ответ карточки`);
+    descriptions.push([id, slug, text]);
+  }
+  return descriptions.length ? { ...data, descriptions } : data;
+}
+
 export function readPriceFile(file) {
   if (!file) return null;
   const data = JSON.parse(readFileSync(file, "utf8"));
@@ -116,17 +167,25 @@ export function readPriceFile(file) {
     !data.products.length
   )
     throw Error("Invalid or outdated price file: " + file);
-  return new Map(
+  const prices = new Map(
     data.products.map(([id, slug, price, oldPrice, discountPercent, inStock]) => [
       id,
       { slug, price, oldPrice, discountPercent, inStock },
     ]),
   );
+  for (const [id, slug, descriptionHtml] of data.descriptions ?? []) {
+    if (typeof descriptionHtml !== "string" || !descriptionHtml.trim())
+      throw Error("Invalid description in price file: " + file);
+    const listed = prices.get(id);
+    if (!listed) prices.set(id, { slug, price: null, descriptionHtml });
+    else if (listed.slug === slug) listed.descriptionHtml = descriptionHtml;
+  }
+  return prices;
 }
 
 export async function preparePriceRefresh(
   file,
-  { env = process.env, fetch, pause, warn = console.warn } = {},
+  { env = process.env, fetch, pause, warn = console.warn, descriptionList = [] } = {},
 ) {
   if (env.O100_PRICE_REFRESH === "off") return null;
   const report = (message) => {
@@ -141,6 +200,11 @@ export async function preparePriceRefresh(
         data = await addStoreState(data, ORIGIN, { fetch });
       } catch (error) {
         report("Наличие в готовых страницах не обновлено. " + error.message);
+      }
+      try {
+        data = await addDescriptions(data, descriptionList, ORIGIN, { fetch, pause });
+      } catch (error) {
+        report("Описания в готовых страницах не обновлены. " + error.message);
       }
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(data) + "\n");
@@ -207,6 +271,15 @@ export function refreshPrices(matches, prices) {
     if (typeof current.inStock === "boolean" && value.inStock !== current.inStock) {
       change.inStock = current.inStock;
       setStock(value, current.inStock);
+    }
+    // Описание есть только у полной карточки товара; в списках и «Похожих» его нет.
+    if (
+      typeof current.descriptionHtml === "string" &&
+      typeof value.descriptionHtml === "string" &&
+      value.descriptionHtml !== current.descriptionHtml
+    ) {
+      change.description = true;
+      value.descriptionHtml = current.descriptionHtml;
     }
     if (Object.keys(change).length)
       changes.set(value.id, { id: value.id, slug: value.slug, ...change });

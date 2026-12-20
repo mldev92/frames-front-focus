@@ -222,6 +222,8 @@ const buildTools = new Set([
   "deploy/verify-release.php",
   "deploy/verify-code-only.php",
   "deploy/accept-catalog-release.php",
+  // Список карточек, чьи описания сборка перечитывает из магазина (price-refresh.mjs).
+  "deploy/description-refresh.json",
   ...[
     "published-page",
     "published-loaders",
