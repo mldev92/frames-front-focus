@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/accordion";
 import { serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
+import { hidesStellestSpec, stellestCardIntro, stellestCardLinks } from "@/lib/stellest-cards";
 
 const MEASUREMENTS = [
   {
@@ -74,11 +75,14 @@ export function ProductInfoSections({
     (spec) =>
       String(spec.value ?? "").trim() !== "" &&
       !measurementLabels.has(spec.label) &&
-      !HIDDEN_CHARACTERISTIC_LABELS.has(spec.label),
+      !HIDDEN_CHARACTERISTIC_LABELS.has(spec.label) &&
+      !hidesStellestSpec(product, spec.label),
   );
   const descriptionHtml = product.descriptionHtml?.trim() ?? "";
   const descriptionText = product.description.trim();
   const showDescription = usesDetailedContent && (descriptionHtml !== "" || descriptionText !== "");
+  const stellestIntro = stellestCardIntro(product);
+  const stellestLinks = stellestCardLinks(product);
   const showCharacteristics = measurements.length > 0 || detailSpecs.length > 0;
 
   return (
@@ -135,6 +139,31 @@ export function ProductInfoSections({
                 </div>
               ))}
             </dl>
+          </section>
+        </Reveal>
+      )}
+
+      {(stellestIntro || stellestLinks.length > 0) && (
+        <Reveal>
+          <section>
+            <SectionHeading title={stellestIntro?.title ?? "Линейка Stellest"} />
+            {stellestIntro?.paragraphs.map((paragraph) => (
+              <p key={paragraph} className="mb-4 max-w-3xl text-sm leading-7 text-muted-foreground">
+                {paragraph}
+              </p>
+            ))}
+            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              {stellestLinks.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </section>
         </Reveal>
       )}

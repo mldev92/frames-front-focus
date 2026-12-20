@@ -2,6 +2,7 @@ import { decodeHTML } from "entities";
 import type { Product } from "../data/types";
 import { getProductArticle } from "./product.ts";
 import { hasProductPrice } from "./product-price.ts";
+import { stellestCardHeading, stellestCardMetaDescription, stellestCardTitle } from "./stellest-cards.ts";
 
 // Канонический URL задаёт дерево товара в API, а не адрес открытого alias.
 export function productCanonicalUrl(product: Pick<Product, "canonicalPath">, fallback: string): string {
@@ -23,8 +24,10 @@ export function descriptionTextFromHtml(html: string): string {
 }
 
 export function productMetaDescription(
-  product: Pick<Product, "description" | "descriptionHtml" | "name">,
+  product: Pick<Product, "description" | "descriptionHtml" | "name"> & Partial<Pick<Product, "slug" | "canonicalPath">>,
 ): string {
+  const own = product.slug ? stellestCardMetaDescription({ slug: product.slug, canonicalPath: product.canonicalPath }) : undefined;
+  if (own) return own;
   const description = product.description?.trim();
   if (description) return description;
   const text = descriptionTextFromHtml(product.descriptionHtml ?? "");
@@ -33,6 +36,16 @@ export function productMetaDescription(
   const prefix = text.slice(0, 177);
   const lastSpace = prefix.lastIndexOf(" ");
   return `${lastSpace > 120 ? prefix.slice(0, lastSpace) : prefix}…`;
+}
+
+/** <title> карточки товара; og:title — тот же текст без хвоста. */
+export function productPageTitle(product: Pick<Product, "brand" | "name" | "slug" | "canonicalPath">): string {
+  return stellestCardTitle(product) ?? `${product.brand} ${product.name} — купить · ОПТИКА 100%`;
+}
+
+export function productOgTitle(product: Pick<Product, "brand" | "name" | "slug" | "canonicalPath">): string {
+  const heading = stellestCardHeading(product);
+  return heading === product.name ? `${product.brand} ${product.name}` : heading;
 }
 
 export function isStellestPrevenciaProduct(product: Pick<Product, "category" | "slug">): boolean {
@@ -68,7 +81,7 @@ export function productSchemaScripts(product: Product, canonical: string) {
   const schema = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
+    name: stellestCardHeading(product),
     url: canonical,
     image: images.length ? images : undefined,
     description: productMetaDescription(product),
