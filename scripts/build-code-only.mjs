@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { notFoundPage, publishedMatches } from "./published-page.mjs";
-import { preparePriceRefresh, readPriceFile, refreshPrices } from "./price-refresh.mjs";
+import { preparePriceRefresh, readDescriptionList, readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
 import { appendStandaloneSitemap } from "./standalone-pages.mjs";
 import { redirectPaths } from "./catalog-link-check.mjs";
@@ -196,7 +196,9 @@ await writeFile(
     lensLinePaths: lensLinePages,
   }),
 );
-const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"));
+const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"), {
+  descriptionList: readDescriptionList(),
+});
 const preload = (name) => new URL(name, import.meta.url).href;
 const env = {
   ...process.env,
@@ -277,17 +279,23 @@ try {
 // Счётчик цен держит порог ночной задачи, поэтому смена наличия считается отдельно.
 const priceChanges = new Map();
 const stockChanges = new Map();
+const descriptionChanges = new Map();
 for (let index = 0; index < count; index++) {
   const file = `generated/price-changes-${index}.json`;
   for (const change of JSON.parse(await readFile(file))) {
     if ("to" in change) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
     if ("inStock" in change) stockChanges.set(change.id, change);
+    if (change.description) descriptionChanges.set(change.id, change);
   }
 }
 await writeFile("generated/price-changes.json", JSON.stringify([...priceChanges.values()]));
 if (priceRefresh) {
   console.log("Prices refreshed in published pages:", priceChanges.size, "products");
   console.log("Stock refreshed in published pages:", stockChanges.size, "products");
+  console.log(
+    "Descriptions refreshed in published pages:",
+    [...descriptionChanges.values()].map(({ id, slug }) => id + " " + slug).join(", ") || "none",
+  );
   for (const { id, slug, from, to } of [...priceChanges.values()].slice(0, 100))
     console.log("  ", id, slug, from, "->", to);
 }
@@ -346,6 +354,7 @@ const manifest = {
             products: priceRefresh.products,
             changed: priceChanges.size,
             stockChanged: stockChanges.size,
+            descriptionsChanged: descriptionChanges.size,
           },
         }
       : {}),

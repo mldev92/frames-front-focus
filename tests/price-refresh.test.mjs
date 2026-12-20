@@ -7,6 +7,8 @@ import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import {
+  addDescriptions,
+  readDescriptionList,
   fetchLivePrices,
   preparePriceRefresh,
   readPriceFile,
@@ -380,4 +382,84 @@ test("без свежего файла наличия выпуск обновл�
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /Наличие/);
   }
+});
+
+const productResponse = (product) => ({ ok: true, json: async () => product });
+
+test("описание из Bitrix заменяет опубликованное только в полной карточке товара", async (t) => {
+  const directory = temporary(t);
+  const file = path.join(directory, "live-prices.json");
+  const api = storeApi();
+  const asked = [];
+  const fetch = async (address) => {
+    const url = new URL(address);
+    if (!url.pathname.endsWith("/product.php")) return api.fetch(address);
+    asked.push(url.search);
+    return productResponse({ id: "7001", slug: "item_7001", descriptionHtml: "<p>до -12,00</p>" });
+  };
+  const ready = await preparePriceRefresh(file, {
+    env: {},
+    fetch,
+    pause: async () => {},
+    descriptionList: [{ id: 7001, slug: "item_7001", city: "spb" }],
+  });
+  assert.deepEqual(asked, ["?slug=item_7001&city=spb"]);
+  assert.equal(ready.products, readPriceFile(file).size);
+  const prices = readPriceFile(file);
+  const full = card(7001, "item_7001", prices.get(7001).price, { descriptionHtml: "<p>до -6,0</p>" });
+  const listed = card(7001, "item_7001", prices.get(7001).price);
+  const other = card(1, "item_1", prices.get(1).price, { descriptionHtml: "<p>своё</p>" });
+  const changes = refreshPrices([{ id: "page", data: { product: full, related: [listed, other] } }], prices);
+  assert.equal(full.descriptionHtml, "<p>до -12,00</p>");
+  assert.equal("descriptionHtml" in listed, false);
+  assert.equal(other.descriptionHtml, "<p>своё</p>");
+  assert.deepEqual(changes, [{ id: 7001, slug: "item_7001", description: true }]);
+  // Повторный проход ничего не меняет.
+  assert.deepEqual(refreshPrices([{ id: "page", data: { product: full } }], prices), []);
+});
+
+test("пустой или чужой ответ карточки не стирает опубликованное описание", async (t) => {
+  const directory = temporary(t);
+  const list = [{ id: 7001, slug: "item_7001", city: "spb" }];
+  for (const product of [
+    { id: "7001", slug: "item_7001", descriptionHtml: "  " },
+    { id: "7002", slug: "item_7001", descriptionHtml: "<p>текст</p>" },
+    { id: "7001", slug: "item_7001" },
+  ]) {
+    await assert.rejects(
+      addDescriptions({}, list, "https://optika100.com", { fetch: async () => productResponse(product) }),
+      /неожиданный ответ/,
+    );
+    const api = storeApi();
+    const warnings = [];
+    const file = path.join(directory, "live-prices.json");
+    const ready = await preparePriceRefresh(file, {
+      env: {},
+      fetch: async (address) =>
+        String(address).includes("/product.php") ? productResponse(product) : api.fetch(address),
+      pause: async () => {},
+      warn: (message) => warnings.push(message),
+      descriptionList: list,
+    });
+    // Цены при этом обновляются как обычно.
+    assert.ok(ready.products > 700);
+    assert.equal(readPriceFile(file).get(7001).descriptionHtml, undefined);
+    assert.equal(warnings.filter((line) => /Описания/.test(line)).length, 1);
+  }
+});
+
+test("список карточек для обновления описаний проверяется при чтении", (t) => {
+  const directory = temporary(t);
+  const file = path.join(directory, "list.json");
+  assert.ok(readDescriptionList().every((item) => item.city === "spb" && item.id > 0));
+  for (const bad of [
+    { id: "1", slug: "a", city: "spb" },
+    { id: 1, slug: "../a", city: "spb" },
+    { id: 1, slug: "a", city: "msk" },
+  ]) {
+    writeFileSync(file, JSON.stringify([bad]));
+    assert.throws(() => readDescriptionList(file), /Invalid description list/);
+  }
+  writeFileSync(file, JSON.stringify([{ id: 1, slug: "a", city: "spb" }, { id: 1, slug: "b", city: "spb" }]));
+  assert.throws(() => readDescriptionList(file), /Invalid description list/);
 });
