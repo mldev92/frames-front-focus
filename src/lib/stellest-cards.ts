@@ -5,7 +5,7 @@ import type { Product } from "../data/types";
  * совпадали с карточками Stellest 2.0 (проверка 20.12.2026). Здесь у них свои заголовок,
  * описание для поиска и вводный текст; перекрёстные ссылки связывают оба поколения.
  *
- * ЧЕРНОВИК: вводные тексты ждут согласования владельца, до него не публиковать.
+ * Тексты согласованы владельцем 20.12.2026.
  */
 const BASE = "/catalog_s/linzy_dlya_ochkov/detskie/";
 export const STELLEST_LANDING = "/stellest-katalog-s-linzami/";
@@ -70,9 +70,12 @@ export function stellestCardMetaDescription(product: Pick<Product, "slug" | "can
   return plainCard(product)?.metaDescription;
 }
 
-/** Длинные списки межзрачковых расстояний одинаковы на всех карточках Stellest и покупателю не нужны. */
+/**
+ * Длинные списки межзрачковых расстояний одинаковы на всех карточках Stellest и покупателю не нужны.
+ * «Цена для НЗК» — новокузнецкая цена, на петербургской карточке её быть не должно (владелец, 20.12.2026).
+ */
 export function hidesStellestSpec(product: Pick<Product, "slug" | "canonicalPath">, label: string): boolean {
-  return spbCard(product) !== null && label.startsWith("Межзрачковое расстояние");
+  return spbCard(product) !== null && (label.startsWith("Межзрачковое расстояние") || label.startsWith("Цена для НЗК"));
 }
 
 export interface StellestCardIntro {

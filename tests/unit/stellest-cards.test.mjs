@@ -56,4 +56,6 @@ test('списки межзрачковых расстояний скрыты т
   assert.equal(hidesStellestSpec(rock, 'Межзрачковое расстояние / PD 2'), true);
   assert.equal(hidesStellestSpec(rock2, 'Межзрачковое расстояние / PD'), true);
   assert.equal(hidesStellestSpec(rock, 'Диаметр, мм'), false);
+  assert.equal(hidesStellestSpec(rock, 'Цена для НЗК'), true);
+  assert.equal(hidesStellestSpec(prevencia, 'Цена для НЗК'), true);
 });
