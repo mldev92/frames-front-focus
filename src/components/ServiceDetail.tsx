@@ -129,7 +129,11 @@ export function ServiceDetail({ service }: { service: Service }) {
               Записаться
             </button>
             <p className="text-xs text-muted-foreground">
-              Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.
+              Нажимая кнопку, вы соглашаетесь с обработкой персональных данных согласно{" "}
+              <a href="/politika-konfidentsialnosti/" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+                политике конфиденциальности
+              </a>
+              .
             </p>
           </form>
         </aside>

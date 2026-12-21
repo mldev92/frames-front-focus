@@ -933,6 +933,7 @@ export function CatalogListing({
   const [preorderOpen, setPreorderOpen] = useState(false);
   const [preorderSent, setPreorderSent] = useState(false);
   const [preorderForm, setPreorderForm] = useState({ fullName: "", phone: "", email: "" });
+  const [preorderConsent, setPreorderConsent] = useState(false);
   // Both opravy and sunglasses share the same Bitrix iblock structure
   // (gender from sections, STIL/MATERIAL_OPRAVY directories), so they both
   // use the FRAME_* defs for filter aliasing, facet rendering and counts.
@@ -1014,6 +1015,7 @@ export function CatalogListing({
     setPreorderOpen(false);
     setPreorderSent(false);
     setPreorderForm({ fullName: "", phone: "", email: "" });
+    setPreorderConsent(false);
     onStateChange({ filters: {}, priceMin: undefined, priceMax: undefined });
   };
 
@@ -1531,6 +1533,23 @@ export function CatalogListing({
                         }
                         className="w-full rounded-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink/50"
                       />
+                      {/* Согласие на обработку персональных данных — как в заявке на подбор линз. */}
+                      <label className="flex items-start gap-3 text-xs leading-relaxed text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={preorderConsent}
+                          onChange={(e) => setPreorderConsent(e.target.checked)}
+                          required
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]"
+                        />
+                        <span>
+                          Я согласен(а) на обработку персональных данных согласно{" "}
+                          <a href="/politika-konfidentsialnosti/" target="_blank" rel="noreferrer" className="underline">
+                            политике конфиденциальности
+                          </a>
+                          .
+                        </span>
+                      </label>
                       <button
                         type="submit"
                         className="w-full rounded-full bg-brand px-4 py-2.5 text-sm font-medium text-brand-foreground hover:opacity-90 transition-opacity"
