@@ -33,6 +33,7 @@ import { TBankWidget } from "@/components/TBankWidget";
 import { CallbackModal } from "@/components/CallbackModal";
 import { isReserveOnlyProduct, RESERVE_LABEL, reservePrescriptionText } from "@/lib/reserve-only";
 import { cn } from "@/lib/utils";
+import { RoundedSelect } from "@/components/ui/rounded-select";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
 import {
   defaultLensEye,
@@ -464,26 +465,30 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             {hasPackChoice && canBuy && lensEyeMode === "same" && (
               <label className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
                 Количество упаковок
-                <select
-                  value={sameEyePackQty}
-                  onChange={(event) => setSameEyePackQty(Number(event.target.value))}
-                  className="min-h-11 rounded-lg border border-border bg-card px-3"
-                >
-                  {PACK_CHOICES.map((qty) => <option key={qty} value={qty}>{packLabel(qty)}</option>)}
-                </select>
+                <div className="min-w-[11rem]">
+                  <RoundedSelect
+                    ariaLabel="Количество упаковок"
+                    value={String(sameEyePackQty)}
+                    onValueChange={(next) => setSameEyePackQty(Number(next))}
+                    className="min-h-11"
+                    options={PACK_CHOICES.map((qty) => ({ value: String(qty), label: packLabel(qty) }))}
+                  />
+                </div>
               </label>
             )}
 
             {hasPackChoice && canBuy && lensEyeMode === "different" && (
               <label className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
                 Упаковок на каждый глаз
-                <select
-                  value={perEyePacks}
-                  onChange={(event) => setPerEyePacks(Number(event.target.value))}
-                  className="min-h-11 rounded-lg border border-border bg-card px-3"
-                >
-                  {PER_EYE_PACK_CHOICES.map((qty) => <option key={qty} value={qty}>{perEyePackLabel(qty)}</option>)}
-                </select>
+                <div className="min-w-[11rem]">
+                  <RoundedSelect
+                    ariaLabel="Упаковок на каждый глаз"
+                    value={String(perEyePacks)}
+                    onValueChange={(next) => setPerEyePacks(Number(next))}
+                    className="min-h-11"
+                    options={PER_EYE_PACK_CHOICES.map((qty) => ({ value: String(qty), label: perEyePackLabel(qty) }))}
+                  />
+                </div>
               </label>
             )}
 
@@ -734,15 +739,13 @@ function LensPurchaseOptions({
                 return (
                   <label key={`${eye}-${key}`} className="block">
                     <span className="mb-1 block text-xs text-muted-foreground">{field.label}</span>
-                    <select
+                    <RoundedSelect
+                      ariaLabel={field.label}
                       value={prescription[eye][prescriptionKey] ?? ""}
-                      onChange={(event) => updateEye(eye, prescriptionKey, event.target.value)}
-                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm"
-                    >
-                      {orderedLensOptions(key, field.options).map((option) => (
-                        <option key={option.id} value={option.label}>{option.label}</option>
-                      ))}
-                    </select>
+                      onValueChange={(next) => updateEye(eye, prescriptionKey, next)}
+                      className="min-h-10"
+                      options={orderedLensOptions(key, field.options).map((option) => ({ value: option.label, label: option.label }))}
+                    />
                   </label>
                 );
               })}

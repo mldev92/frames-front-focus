@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
@@ -24,6 +23,7 @@ import {
   visibleLensLineOffers,
 } from "@/lib/lens-line-pages";
 import { cn } from "@/lib/utils";
+import { RoundedSelect, SORT_OPTIONS } from "@/components/ui/rounded-select";
 import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import type { CatalogStateChange } from "@/components/CatalogListing";
@@ -364,20 +364,16 @@ export function LensLinesCatalog({
           <span className="text-xs text-muted-foreground" aria-live="polite">
             Найдено {sorted.length} из {cards.length} {lineNoun(cards.length)}
           </span>
-          <div className="relative ml-auto">
-            <select
+          <div className="ml-auto w-[190px]">
+            <RoundedSelect
+              ariaLabel="Сортировка"
               value={appliedSort}
-              onChange={(event) =>
-                onStateChange({ sort: event.target.value as NonNullable<CatalogQuery["sort"]> })
+              onValueChange={(next) =>
+                onStateChange({ sort: next as NonNullable<CatalogQuery["sort"]> })
               }
-              className="h-9 w-[170px] appearance-none rounded-full border border-border bg-background pl-4 pr-9 text-xs outline-none hover:border-ink"
-            >
-              <option value="default">Популярные</option>
-              <option value="price_asc">Сначала дешёвые</option>
-              <option value="price_desc">Сначала дорогие</option>
-              <option value="name">По названию</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2" />
+              options={SORT_OPTIONS}
+              className="min-h-9 text-xs"
+            />
           </div>
         </div>
 
