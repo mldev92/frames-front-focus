@@ -3,7 +3,7 @@ import { StorefrontNotFound } from "@/components/StorefrontNotFound";
 import { isMissingCatalogPage, NOT_FOUND_TITLE } from "@/lib/not-found";
 import { useEffect, useState } from "react";
 import { formatProductPrice, hasProductPrice } from "@/lib/product-price";
-import { Heart, ChevronRight } from "lucide-react";
+import { Heart, ChevronRight, ShieldCheck, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { catalogSectionTitle, categoryForCatalogPath, productCatalogHref } from "@/data/categories";
 import {
@@ -588,6 +588,19 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
 
             <section className="mt-6 space-y-2 border-t border-border pt-4 text-sm leading-relaxed">
               <h2 className="font-medium">Получение и обслуживание</h2>
+              <ul className="space-y-2 pb-1 text-base font-medium text-black">
+                {/* Товары «только бронь» онлайн не продаются, доставку для них не обещаем */}
+                {!reserveOnly && (
+                  <li className="flex items-center gap-3">
+                    <Truck className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    Доставка во все города России
+                  </li>
+                )}
+                <li className="flex items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  Гарантия качества
+                </li>
+              </ul>
               <p>Город каталога: {city === "nvk" ? "Новокузнецк" : "Санкт-Петербург"}.</p>
               <p>Способы и стоимость доставки или самовывоза уточняются при оформлении.</p>
               <p>Наличие в конкретном салоне можно уточнить у консультанта.</p>

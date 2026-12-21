@@ -135,6 +135,8 @@ test("shared pages derive regional text and links from the selected city", async
   assert.match(productInfo, /serviceHref\("diagnostika", city\)/);
   assert.match(product, /Город каталога: \{city === "nvk" \? "Новокузнецк" : "Санкт-Петербург"\}/);
   assert.match(product, /Способы и стоимость доставки или самовывоза уточняются при оформлении/);
+  // аудит № 62: крупные чёрные строки; у товаров «только бронь» доставку не обещаем
+  assert.match(product, /text-base font-medium text-black[\s\S]*?!reserveOnly && \([\s\S]*?Доставка во все города России[\s\S]*?Гарантия качества/);
   assert.match(appointment, /chosenSalon\s*\?\?\s*APPOINTMENT_SALONS\.find/);
   assert.match(appointment, /APPOINTMENT_SALONS\.map\(\(salon\) => \(/);
   assert.match(appointment, /if \(!open \|\| \(step !== 1 && step !== 2\)\) \{/);
