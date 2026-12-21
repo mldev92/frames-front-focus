@@ -5,7 +5,7 @@ import { cartTotals } from "@/lib/cart-totals";
 import { LensCartLine } from "@/components/LensCartLine";
 import { CartPrescription } from "@/components/CartPrescription";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
-import { CartAccessorySuggestions } from "./CartAccessorySuggestions";
+import { CartRecommendations } from "@/components/CartRecommendations";
 import { hasProductPromo } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
 
@@ -117,7 +117,7 @@ export function CartDrawer() {
                   </button>
                 </div>
               ))}
-              <CartAccessorySuggestions />
+              <CartRecommendations variant="drawer" />
             </div>
             <footer className="border-t border-border p-5 space-y-3">
               {lines.length > 0 && <div className="flex justify-between text-sm">

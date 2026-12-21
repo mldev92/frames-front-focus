@@ -38,14 +38,14 @@ test("открытая панель корзины не сохраняется �
   const values = new Map();
   const storage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
   const options = { name: "cart", storage: createJSONStorage(() => storage), merge: mergePersistedCart, partialize: persistedCartState, skipHydration: true };
-  const initial = () => ({ lines: [], isOpen: false, accessorySource: null, legacySyncStatus: "idle" });
+  const initial = () => ({ lines: [], isOpen: false, legacySyncStatus: "idle" });
 
   // Покупатель добавил товар: панель открылась, корзина записана в хранилище.
   const shopping = createStore(persist(initial, options));
-  shopping.setState({ lines: [{ lineId: "spb:57320", qty: 2 }], isOpen: true, accessorySource: { slug: "frame" } });
+  shopping.setState({ lines: [{ lineId: "spb:57320", qty: 2 }], isOpen: true });
   const saved = JSON.parse(values.get("cart")).state;
   assert.deepEqual(saved.lines, [{ lineId: "spb:57320", qty: 2 }]);
-  for (const key of ["isOpen", "accessorySource", "legacySyncStatus"]) assert.ok(!(key in saved), key);
+  for (const key of ["isOpen", "legacySyncStatus"]) assert.ok(!(key in saved), key);
 
   // Следующая страница: товары на месте, панель закрыта.
   const nextPage = createStore(persist(initial, options));

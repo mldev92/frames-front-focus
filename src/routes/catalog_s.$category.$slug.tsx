@@ -291,7 +291,6 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
       qty: lensQty,
       city,
       ensureInCart: true,
-      recommendAccessories: true,
     });
   };
 

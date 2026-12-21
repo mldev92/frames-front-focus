@@ -1,5 +1,4 @@
 import { mergeLegacy, consumeAttemptOnce } from "@/lib/cart-migration";
-import { suggestionCategory, type SuggestionCategory } from "@/lib/accessory-suggestions";
 import { mergePersistedCart, persistedCartState } from "@/lib/cart-persistence";
 import { mergeRepeatedOrder } from "@/lib/order-repeat";
 import { cartTotals } from "@/lib/cart-totals";
@@ -18,14 +17,6 @@ export interface FrameLensBundle {
   id: string;
   draft: LensSelectionRequestDraft & { frame: NonNullable<LensSelectionRequestDraft["frame"]> };
   lensUnitPrice: number | null;
-}
-
-interface AccessorySource {
-  lineId: string;
-  slug: string;
-  city: CityCode;
-  section: string;
-  category: SuggestionCategory;
 }
 
 export interface LensCartSelection {
@@ -104,8 +95,6 @@ interface CartState {
   frameLensBundles: FrameLensBundle[];
   saveFrameLensBundle: (bundle: FrameLensBundle) => void;
   removeFrameLensBundle: (id: string) => void;
-  accessorySource: AccessorySource | null;
-  dismissAccessories: () => void;
   saved: string[];
   /** Город каталога, в котором товар отложен: у СПб и Новокузнецка разные карточки. */
   savedCities: Record<string, CityCode>;
@@ -125,9 +114,6 @@ interface CartState {
       image?: string;
       offerId?: number;
       ensureInCart?: boolean;
-      recommendAccessories?: boolean;
-      /** Добавление из блока предложений: сам блок остаётся, пока в нём есть что добавить. */
-      keepAccessories?: boolean;
     },
   ) => void;
   addLens: (offer: LensOffer) => void;
@@ -197,19 +183,16 @@ export const useCart = create<CartState>()(
         frameLensBundles: state.frameLensBundles.some((item) => item.id === bundle.id)
           ? state.frameLensBundles.map((item) => item.id === bundle.id ? bundle : item)
           : [...state.frameLensBundles, bundle],
-        accessorySource: null,
         isOpen: true,
       })),
       removeFrameLensBundle: (id) => set((state) => ({
         frameLensBundles: state.frameLensBundles.filter((bundle) => bundle.id !== id),
       })),
-      accessorySource: null,
-      dismissAccessories: () => set({ accessorySource: null }),
       saved: [],
       savedCities: {},
       isOpen: false,
       open: () => set({ isOpen: true }),
-      close: () => set({ isOpen: false, accessorySource: null }),
+      close: () => set({ isOpen: false }),
       add: (product, opts) => {
         if (!hasProductPrice(product.price)) throw new Error("Цена товара пока недоступна");
         if (!Number.isInteger(product.id) || (product.id ?? 0) <= 0) {
@@ -227,12 +210,6 @@ export const useCart = create<CartState>()(
         const qty = opts?.qty ?? 1;
         const openDrawer = opts?.openDrawer ?? true;
         const canonicalPath = productCardHref(product, city);
-        const suggestionKind = suggestionCategory(product.category);
-        const accessorySource = opts?.keepAccessories
-          ? get().accessorySource
-          : openDrawer && opts?.recommendAccessories && suggestionKind
-            ? { lineId, slug: product.slug, city, section: canonicalPath.split("/").filter(Boolean).at(-2) ?? "", category: suggestionKind }
-            : null;
         const existing = get().lines.find((line) => line.lineId === lineId);
         if (existing) {
           set({
@@ -241,7 +218,6 @@ export const useCart = create<CartState>()(
                 price: product.price, authoritativeBasePrice: product.price } : line,
             ),
             isOpen: openDrawer,
-            accessorySource,
           });
           return;
         }
@@ -267,7 +243,6 @@ export const useCart = create<CartState>()(
             },
           ],
           isOpen: openDrawer,
-          accessorySource,
         });
       },
       addLens: (offer) => set((state) => {

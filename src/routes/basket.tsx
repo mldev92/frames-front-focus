@@ -10,6 +10,7 @@ import { LensRequestForm } from "@/components/LensWizard/LensRequestForm";
 import { useState } from "react";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { LensCartLine } from "@/components/LensCartLine";
+import { CartRecommendations } from "@/components/CartRecommendations";
 import { EYEWEAR_PROMO, hasProductPromo } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
 import { useStorefrontContent } from "@/lib/storefront-content";
@@ -158,6 +159,7 @@ function CartPage() {
           )}
         </aside>
       </div>}
+      <CartRecommendations variant="page" />
       {(frameLensBundles.length > 0 || submittedBundleRequest) && (
         <section id="frame-lens-bundles" className="mt-10 scroll-mt-24 border-t border-border pt-8">
           <h2 className="font-serif text-2xl">Комплекты с подобранными линзами</h2>
