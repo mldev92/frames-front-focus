@@ -165,10 +165,11 @@ export const lensLineSource = new Map([
 // Первая публикация новых карточек товаров: страницы рендерятся настоящим загрузчиком
 // /catalog_s/$ или /catalog_n/$ на записанных ответах API. Первая партия — ZEISS MyoCare и
 // MyoCare S (SEO 18.12.2026) поверх 92de297; вторая — оправы обоих городов из проверки
-// объявлений 21.12.2026 поверх 87c4c90, поэтому файл данных может быть и новым, и заменённым.
+// объявлений 21.12.2026 поверх 87c4c90; третья — все остальные оправы без страницы поверх 7e893b3.
+// Поэтому файл данных может быть и новым, и заменённым.
 // Хеши закрепляют просмотренные версии загрузчика и запросов; другая версия или другой
 // опубликованный родитель снова требуют полного снимка (или новой записи и закрепления).
-export const newProductParent = "87c4c9012b337980c8aca5902c03ff27cb1dd530";
+export const newProductParent = "7e893b3d06bc8ea9132ae5ca59bab1c746f35824";
 export const newProductSource = new Map([
   ["scripts/capture-new-product-pages.mjs", "f34acd27de18ab721df2d72b066edeefda47e88d"],
   ["scripts/new-product-published-catalog.mjs", "abf9f7e02f2cbdd76d64aa264831a854aedbfcad"],
