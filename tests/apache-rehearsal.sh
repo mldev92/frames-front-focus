@@ -116,6 +116,9 @@ check 301 '/catalog_s/linzy_dlea%20ochkov?utm_source=rehearsal'
 curl -s -D /tmp/headers -o /dev/null "$O100_SMOKE_ORIGIN/catalog_s/linzy_dlea%20ochkov?utm_source=rehearsal"
 grep -Fq 'Location: https://optika100.com/catalog_s/linzy_dlya_ochkov/?utm_source=rehearsal' /tmp/headers || { cat /tmp/headers; exit 1; }
 check 404 '/catalog_s/linzy_dlea%20ochkov/unrelated/'
+check 301 /catalog_s/linzy_dlya_ochkov/detskie/zeiss_myocares_1_59_dv_kids_uv_ot_10_let/
+curl -s -D /tmp/headers -o /dev/null "$O100_SMOKE_ORIGIN/catalog_s/linzy_dlya_ochkov/detskie/zeiss_myocares_1_59_dv_kids_uv_ot_10_let?utm_source=rehearsal"
+grep -Fq 'Location: https://optika100.com/catalog_s/linzy_dlya_ochkov/detskie/zeiss_myocare_s_1_59_duravision_kids_uv_ot_10_let/?utm_source=rehearsal' /tmp/headers || { cat /tmp/headers; exit 1; }
 check 200 '/catalog_s/linzy_dlya_ochkov/'
 grep -q SPECTACLE-CATALOG /tmp/response
 check 200 '/catalog_s/linzy_dlya_ochkov/?lensQuery=model%3Amyopilux-plus'

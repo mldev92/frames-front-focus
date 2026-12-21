@@ -23,7 +23,7 @@ const parentSha = "a".repeat(40);
 const backendSha = "b".repeat(40);
 const section = "/catalog_s/linzy_dlya_ochkov/detskie/";
 const myocare = section + "zeiss_myocare_1_59_dv_kids_uv_do10let/";
-const myocareS = section + "zeiss_myocares_1_59_dv_kids_uv_ot_10_let/";
+const myocareS = section + "zeiss_myocare_s_1_59_duravision_kids_uv_ot_10_let/";
 const productKey = (path) => productRequests(path).product;
 const relatedKey = "products.php?category=detskie&limit=8&city=spb";
 const related = [

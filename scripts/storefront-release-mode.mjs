@@ -163,16 +163,16 @@ export const lensLineSource = new Map([
 ]);
 
 // Первая публикация новых карточек товаров (ZEISS MyoCare и MyoCare S, SEO 18.12.2026) поверх
-// выпуска 7bcaa04: страницы рендерятся настоящим загрузчиком /catalog_s/$ на записанных ответах API.
+// выпуска 92de297: страницы рендерятся настоящим загрузчиком /catalog_s/$ на записанных ответах API.
 // Хеши закрепляют просмотренные версии загрузчика и запросов; другая версия или другой
 // опубликованный родитель снова требуют полного снимка (или новой записи и закрепления).
-export const newProductParent = "7bcaa04468242b2eccb8b82c79eb2c3be13e9098";
+export const newProductParent = "92de297e27439b1cd3e5845c4fbe15af5ac291e8";
 export const newProductSource = new Map([
   ["scripts/capture-new-product-pages.mjs", "b2aa0741d11eb7c7a4dee9582a1091f59bf783cd"],
   ["scripts/new-product-published-catalog.mjs", "bc607d097a5aa956610c4525d80b4c7d2657ee19"],
   ["src/lib/api/bitrix.ts", "600dddd05f628812e2fb6860cee72885ca0e2278"],
   ["src/lib/catalog-route.ts", "b88311b814cbea0fb12d4a03511bbd70f8fdea37"],
-  ["src/routes/catalog_s.$.tsx", "2df162216238f4109666956b39f6830397c5f3fc"],
+  ["src/routes/catalog_s.$.tsx", "65b392b160ec4a7f1381802bd14e7b2959d45c55"],
 ]);
 
 export function exactReleaseRedirect(line) {

@@ -25,13 +25,18 @@
 
 1. Убедиться, что данные в Bitrix окончательные (цена со скидкой, старая цена, название):
    страница сохранит их до следующего обновления цен.
-2. Узнать опубликованные SHA: `.release-sha` в `o100_frontend_current` и `sha` в
-   `.o100-backend-release.json` (их же печатает «Prepare production candidate»: `PARENT`
-   и `O100_BACKEND_SHA`). Если frontend SHA не равен `newProductParent`, заменить его
-   в `scripts/storefront-release-mode.mjs`.
+2. Узнать SHA: frontend — `.release-sha` в `o100_frontend_current`; backend — ровно то
+   значение `backend_sha`, которое будет передано в «Prepare production candidate»
+   (обычно `backendSha` из `o100_frontend_current/release-manifest.json`; верхнее поле
+   `sha` в `.o100-backend-release.json` бывает устаревшим). Если
+   frontend SHA не равен `newProductParent`, заменить его в
+   `scripts/storefront-release-mode.mjs` и сверить хеши `newProductSource`.
 3. На компьютере, где открывается optika100.com, в ветке выпуска:
    `node scripts/capture-new-product-pages.mjs --parent <frontend SHA> --backend <backend SHA> <адрес> [<адрес>...]`
    Скрипт печатает название, цену и старую цену каждой карточки — сверить с ТЗ.
+   Если товар переименован и у него сменился адрес, писать новый адрес, а со старого
+   добавить точный 301 в `deploy/production.htaccess` (как для MyoCare S 21.12): офлайн-выпуск
+   переносит такие строки на сервер сам.
 4. Закоммитить `deploy/new-product-published-catalog.json` в ту же ветку, влить в
    `release/storefront` и в течение суток запустить «Prepare production candidate».
    В его выводе `storefront-release-mode` должен вернуть `code-only`.
