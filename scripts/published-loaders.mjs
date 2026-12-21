@@ -33,10 +33,15 @@ function page(pathname) {
   return matches;
 }
 
+// Роутер создаётся на каждый запрос, а объекты маршрутов общие на весь процесс: обёртка
+// ставится на исходный загрузчик, а не поверх прежней, иначе слои копятся до переполнения стека.
+const originalLoaders = new WeakMap();
+
 globalThis.o100PublishedLoaders = (router) => {
   for (const route of Object.values(router.looseRoutesById)) {
     if (!route.options.loader) continue;
-    const loader = route.options.loader;
+    if (!originalLoaders.has(route)) originalLoaders.set(route, route.options.loader);
+    const loader = originalLoaders.get(route);
     route.options.loader = (context) => {
       const { location } = context;
       // Новые страницы линеек ещё не опубликованы: их данные — из проверенного файла.

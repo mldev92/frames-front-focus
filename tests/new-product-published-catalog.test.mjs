@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import {
   galleryRequests,
   isNewProductPath,
@@ -141,6 +142,69 @@ test("отрисован маршрут с карточкой этого тов�
   assert.deepEqual(newProductHtmlProblems(html, pages[1]), ["product identity"]);
   assert.deepEqual(newProductHtmlProblems(html.replace(/<h1>.*<\/h1>/, ""), pages[0]), ["h1"]);
   assert.deepEqual(newProductHtmlProblems(html.replace(/<script.*<\/script>/, ""), pages[0]), ["Product/Offer JSON-LD"]);
+});
+
+// Каждый запрос создаёт новый роутер на общих объектах маршрутов. Раньше загрузчик
+// оборачивался заново на каждом, и новая карточка после тысяч страниц переполняла стек.
+test("новая карточка загружается после тысяч других страниц того же процесса", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "o100-loaders-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const html = '<script>$_TSR.router=($R=>$R[0]={matches:[$R[1]={i:"/catalog_s/old",s:"success",l:{id:1}}]})($R["tsr"])</script>';
+  mkdirSync(join(directory, "deploy"));
+  mkdirSync(join(directory, "old"));
+  writeFileSync(join(directory, "old", "index.html"), html);
+  writeFileSync(join(directory, "release-manifest.json"), JSON.stringify({
+    frontendSha: parentSha,
+    files: { "old/index.html": createHash("sha256").update(html).digest("hex") },
+  }));
+  writeFileSync(join(directory, "deploy", "new-product-published-catalog.json"), JSON.stringify(data()));
+  const slug = pages[0].responses[productKey(myocare)].slug;
+  writeFileSync(join(directory, "live-prices.json"), JSON.stringify({
+    version: 1,
+    origin: "https://optika100.com",
+    fetchedAt: new Date().toISOString(),
+    products: [[91001, slug, 8370, 9850, 15]],
+  }));
+  writeFileSync(join(directory, "probe.mjs"), `
+    let calls = 0;
+    const route = { id: "/catalog_s/$", options: { loader: async () => {
+      calls++;
+      return { kind: "product", data: { product: { id: 91001, slug: "${slug}", price: 8400, oldPrice: 9850, category: "linzy-dlya-ochkov" } } };
+    } } };
+    const request = (pathname) => {
+      let matched = 0;
+      globalThis.o100PublishedLoaders({
+        looseRoutesById: { route },
+        matchRoutes: () => (matched++, [{ routeId: route.id, id: "/catalog_s/old" }]),
+      });
+      const result = route.options.loader({ location: { pathname, search: {} } });
+      return { result, matched };
+    };
+    for (let i = 0; i < 20000; i++) {
+      const { result, matched } = request("/old/");
+      // Опубликованная страница разбирается роутером своего запроса.
+      if (result.id !== 1 || matched !== 1) throw Error("Published page changed");
+    }
+    const { data } = await request("${myocare}").result;
+    console.log(JSON.stringify({ price: data.product.price, calls }));
+  `);
+  const result = spawnSync(
+    process.execPath,
+    ["--import", pathToFileURL(resolve("scripts/published-loaders.mjs")).href, "probe.mjs"],
+    {
+      cwd: directory,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        O100_PUBLISHED_DIR: directory,
+        O100_PRICE_FILE: join(directory, "live-prices.json"),
+        O100_BACKEND_SHA: backendSha,
+        O100_NEW_PRODUCT_CATALOG: "1",
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { price: 8370, calls: 1 });
 });
 
 test("закрепление: опубликованный выпуск и просмотренные версии файлов", () => {
