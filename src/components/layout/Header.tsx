@@ -650,6 +650,22 @@ export function Header() {
                 {CITIES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
               </select>
             </label>
+            {/* Верхняя строка на мобильных скрыта: показываем те же акции города списком, без ротации */}
+            {cityPromos.length > 0 && (
+              <ul aria-label="Акции" className="divide-y divide-border">
+                {cityPromos.map(([label, href]) => (
+                  <li key={`${label}|${href}`}>
+                    <a
+                      href={href}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-11 items-center py-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <a
               href={regionalHref("/#promotions")}
               onClick={() => setMobileOpen(false)}

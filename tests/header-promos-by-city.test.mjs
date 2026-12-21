@@ -21,3 +21,11 @@ test("акции в шапке: у каждого города свой спис
   assert.match(header, /const cityPromos = content\[promoBlock\]\.links;/);
   assert.match(header, /siteContentEditor\(promoBlock\)/);
 });
+
+test("мобильное меню показывает акции выбранного города списком", async () => {
+  const header = await read("../src/components/layout/Header.tsx");
+  const menu = header.slice(header.indexOf('id="mobile-storefront-menu"'));
+
+  assert.match(menu, /cityPromos\.length > 0 && \(/);
+  assert.match(menu, /cityPromos\.map\(\(\[label, href\]\)/);
+});
