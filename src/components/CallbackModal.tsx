@@ -114,7 +114,11 @@ export function CallbackModal({ open, onOpenChange, subject, title, subjectLabel
               Жду звонка
             </button>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.
+              Нажимая кнопку, вы соглашаетесь с обработкой персональных данных согласно{" "}
+              <a href="/politika-konfidentsialnosti/" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+                политике конфиденциальности
+              </a>
+              .
             </p>
           </form>
         )}
