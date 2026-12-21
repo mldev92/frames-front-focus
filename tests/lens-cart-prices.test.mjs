@@ -23,7 +23,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 
 const cartPersistence = load('../src/lib/cart-persistence.ts');
 const loadStore = () => load('../src/lib/store/cart.ts', {
-  '@/lib/cart-migration': {}, '@/lib/accessory-suggestions': load('../src/lib/accessory-suggestions.ts'), '@/lib/cart-persistence': cartPersistence, '@/lib/order-repeat': {},
+  '@/lib/cart-migration': {}, '@/lib/cart-persistence': cartPersistence, '@/lib/order-repeat': {},
   '@/lib/cart-totals': {}, '@/lib/cart-prices': load('../src/lib/cart-prices.ts'), '@/lib/product-price': {}, '@/data/categories': {},
   '@/lib/store/city': {},
 });

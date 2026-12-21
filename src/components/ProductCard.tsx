@@ -113,7 +113,6 @@ export function ProductCard({
           city,
           color: detail.colors?.[0]?.name,
           ensureInCart: true,
-          recommendAccessories: true,
         });
         return;
       }
