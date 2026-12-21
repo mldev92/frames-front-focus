@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Записывает deploy/new-product-published-catalog.json: ответы публичного API для новых
-// карточек, ровно те запросы, что делает загрузчик /catalog_s/$. Только анонимные GET.
+// карточек, ровно те запросы, что делает загрузчик /catalog_s/$ или /catalog_n/$. Только анонимные GET.
 // Запуск (с компьютера, откуда открывается optika100.com), не раньше чем за сутки до выпуска:
 //   node scripts/capture-new-product-pages.mjs --parent <frontend SHA> --backend <backend SHA> <адрес> [<адрес>...]
 // SHA — опубликованные сейчас: .release-sha в o100_frontend_current и sha из .o100-backend-release.json
@@ -43,7 +43,7 @@ for (const path of paths) {
   const responses = {};
   responses[requests.product] = await read(requests.product);
   responses[requests.related] = await read(requests.related);
-  for (const key of galleryRequests(responses[requests.related].products ?? [])) responses[key] = await read(key);
+  for (const key of galleryRequests(responses[requests.related].products ?? [], requests.city)) responses[key] = await read(key);
   const keys = expectedResponseKeys(path, responses);
   const product = responses[requests.product];
   pages.push({ path, productId: product?.id, responses: Object.fromEntries(keys.map((key) => [key, responses[key]])) });

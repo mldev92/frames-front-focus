@@ -162,16 +162,19 @@ export const lensLineSource = new Map([
   ["src/routes/catalog_s.linzy_dlya_ochkov.lineyka.$line.tsx", "30a2fec5468bddbd75fcc17785905ca99e12a81e"],
 ]);
 
-// Первая публикация новых карточек товаров (ZEISS MyoCare и MyoCare S, SEO 18.12.2026) поверх
-// выпуска 92de297: страницы рендерятся настоящим загрузчиком /catalog_s/$ на записанных ответах API.
+// Первая публикация новых карточек товаров: страницы рендерятся настоящим загрузчиком
+// /catalog_s/$ или /catalog_n/$ на записанных ответах API. Первая партия — ZEISS MyoCare и
+// MyoCare S (SEO 18.12.2026) поверх 92de297; вторая — оправы обоих городов из проверки
+// объявлений 21.12.2026 поверх 87c4c90, поэтому файл данных может быть и новым, и заменённым.
 // Хеши закрепляют просмотренные версии загрузчика и запросов; другая версия или другой
 // опубликованный родитель снова требуют полного снимка (или новой записи и закрепления).
-export const newProductParent = "92de297e27439b1cd3e5845c4fbe15af5ac291e8";
+export const newProductParent = "87c4c9012b337980c8aca5902c03ff27cb1dd530";
 export const newProductSource = new Map([
-  ["scripts/capture-new-product-pages.mjs", "b2aa0741d11eb7c7a4dee9582a1091f59bf783cd"],
-  ["scripts/new-product-published-catalog.mjs", "bc607d097a5aa956610c4525d80b4c7d2657ee19"],
+  ["scripts/capture-new-product-pages.mjs", "f34acd27de18ab721df2d72b066edeefda47e88d"],
+  ["scripts/new-product-published-catalog.mjs", "abf9f7e02f2cbdd76d64aa264831a854aedbfcad"],
   ["src/lib/api/bitrix.ts", "600dddd05f628812e2fb6860cee72885ca0e2278"],
   ["src/lib/catalog-route.ts", "b88311b814cbea0fb12d4a03511bbd70f8fdea37"],
+  ["src/routes/catalog_n.$.tsx", "dd9182f80ec6d41baf978783367a2c6038363794"],
   ["src/routes/catalog_s.$.tsx", "65b392b160ec4a7f1381802bd14e7b2959d45c55"],
 ]);
 
@@ -478,7 +481,7 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
     && JSON.parse(git("show", target + ":" + lensLineDataFile)).parent === parent;
   const newProductCatalog = parent === newProductParent
     && paths.includes(newProductDataFile)
-    && git("diff", "--name-status", parent, target, "--", newProductDataFile).startsWith("A\t")
+    && /^[AM]\t/.test(git("diff", "--name-status", parent, target, "--", newProductDataFile))
     && [...newProductSource].every(([file, blob]) =>
       git("ls-tree", target, "--", file).trim() === `100644 blob ${blob}\t${file}`)
     && JSON.parse(git("show", target + ":" + newProductDataFile)).parent === parent;

@@ -129,7 +129,7 @@ foreach ($lensLinePaths as $path) {
     $newRoutes[] = $file;
 }
 $additionalCatalogPaths = array_merge($additionalCatalogPaths, $lensLineSitemapPaths);
-// Первая публикация новых карточек товаров: адрес внутри опубликованного раздела /catalog_s/.
+// Первая публикация новых карточек товаров: адрес внутри опубликованного раздела /catalog_s/ или /catalog_n/.
 $newProductPaths = $binding['newProductPaths'] ?? [];
 if (!is_array($newProductPaths) || !array_is_list($newProductPaths)) throw new RuntimeException('Invalid new product page list');
 if ($newProductPaths && !preg_match('~^[a-f0-9]{64}$~D', (string) ($binding['newProductCatalogSha256'] ?? ''))) {
@@ -141,7 +141,7 @@ if (!is_array($newProductSitemapPaths) || !array_is_list($newProductSitemapPaths
     throw new RuntimeException('Invalid new product sitemap list');
 }
 foreach ($newProductPaths as $path) {
-    if (!is_string($path) || !preg_match('~^/catalog_s/(?:[a-z0-9_]+/){2,}$~D', $path) || str_contains($path, '/lineyka/')
+    if (!is_string($path) || !preg_match('~^/catalog_[sn]/(?:[a-z0-9_]+/){2,}$~D', $path) || str_contains($path, '/lineyka/')
         || in_array($path, $parent['retiredPaths'], true) || file_exists($root.'/'.trim($path, '/'))) {
         throw new RuntimeException('Invalid new product page path');
     }

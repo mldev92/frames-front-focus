@@ -9,7 +9,9 @@ import { pathToFileURL } from "node:url";
 import {
   galleryRequests,
   isNewProductPath,
+  isNewProductRoute,
   matchesNewProductRoute,
+  newProductCity,
   newProductHtmlProblems,
   newProductPaths,
   newProductReplay,
@@ -63,6 +65,7 @@ test("запросы карточки совпадают с загрузчико
   assert.deepEqual(productRequests(myocare), {
     slug: "zeiss_myocare_1_59_dv_kids_uv_do10let",
     section: "detskie",
+    city: "spb",
     sectionPath: "linzy_dlya_ochkov/detskie",
     product: "product.php?slug=zeiss_myocare_1_59_dv_kids_uv_do10let&city=spb&section=detskie",
     related: relatedKey,
@@ -70,10 +73,54 @@ test("запросы карточки совпадают с загрузчико
   assert.deepEqual(galleryRequests(related), [galleryKey]);
   assert.deepEqual(galleryRequests(related.slice(0, 1)), []);
   assert.equal(isNewProductPath(myocare), true);
-  assert.equal(isNewProductPath("/catalog_n/linzy_dlya_ochkov/detskie/x/"), false);
+  assert.equal(isNewProductPath("/catalog_n/linzy_dlya_ochkov/detskie/x/"), true);
+  assert.equal(isNewProductPath("/catalog_x/linzy_dlya_ochkov/detskie/x/"), false);
   assert.equal(isNewProductPath("/catalog_s/linzy_dlya_ochkov/"), false);
   assert.equal(isNewProductPath("/catalog_s/linzy_dlya_ochkov/lineyka/orma/"), false);
   assert.equal(isNewProductPath("/catalog_s/linzy_dlya_ochkov/detskie/MyoCare/"), false);
+});
+
+test("карточка Новокузнецка: запросы города nvk и маршрут /catalog_n/$", () => {
+  const frame = "/catalog_n/opravy/zhenskie/oprava_bulget_6432m_t01/";
+  assert.equal(newProductCity(frame), "nvk");
+  assert.equal(newProductCity(myocare), "spb");
+  assert.deepEqual(productRequests(frame), {
+    slug: "oprava_bulget_6432m_t01",
+    section: "zhenskie",
+    city: "nvk",
+    sectionPath: "opravy/zhenskie",
+    product: "product.php?slug=oprava_bulget_6432m_t01&city=nvk&section=zhenskie",
+    related: "products.php?category=zhenskie&limit=8&city=nvk",
+  });
+  assert.deepEqual(galleryRequests(related, "nvk"), ["galleries.php?slugs=one_photo&city=nvk"]);
+  // Загрузчик другого города не подменяется записанными ответами.
+  assert.equal(isNewProductRoute("/catalog_n/$", frame), true);
+  assert.equal(isNewProductRoute("/catalog_s/$", frame), false);
+  assert.equal(isNewProductRoute("/catalog_s/$", myocare), true);
+  assert.equal(isNewProductRoute("/catalog_n/$", myocare), false);
+
+  const item = { id: 64620, slug: "oprava_bulget_6432m_t01", name: "Оправа: BULGET 6432M-T01", brand: "BULGET", price: 6840, canonicalPath: frame, images: ["/upload/f.jpg"] };
+  const nvkPage = {
+    path: frame,
+    productId: 64620,
+    responses: {
+      [productRequests(frame).product]: item,
+      [productRequests(frame).related]: { products: related, total: 2 },
+      "galleries.php?slugs=one_photo&city=nvk": { galleries: { one_photo: ["/upload/c.jpg"] } },
+    },
+  };
+  const catalog = validateNewProductCatalog(data({ pages: [...pages, nvkPage] }), backendSha, parentSha);
+  assert.deepEqual(newProductPaths(catalog), [frame, myocare, myocareS]);
+  // Ответы другого города к странице не подходят.
+  const wrongCity = { ...nvkPage, responses: { ...nvkPage.responses } };
+  wrongCity.responses["galleries.php?slugs=one_photo&city=spb"] = wrongCity.responses["galleries.php?slugs=one_photo&city=nvk"];
+  delete wrongCity.responses["galleries.php?slugs=one_photo&city=nvk"];
+  assert.throws(() => validateNewProductCatalog(data({ pages: [wrongCity] }), backendSha, parentSha), /Invalid reviewed new product data/);
+
+  const leaf = { kind: "product", sectionPath: "opravy/zhenskie", data: { product: item, related: [] } };
+  const matches = (routeId) => [{ id: "__root__/" }, { id: routeId + "/opravy/zhenskie/oprava_bulget_6432m_t01", data: leaf }];
+  assert.equal(matchesNewProductRoute(matches("/catalog_n/$"), frame, nvkPage), true);
+  assert.equal(matchesNewProductRoute(matches("/catalog_s/$"), frame, nvkPage), false);
 });
 
 test("файл карточек принимается только для своего выпуска, свежим и полным", () => {
@@ -214,6 +261,7 @@ test("закрепление: опубликованный выпуск и пр�
     "scripts/capture-new-product-pages.mjs",
     "src/lib/api/bitrix.ts",
     "src/lib/catalog-route.ts",
+    "src/routes/catalog_n.$.tsx",
     "src/routes/catalog_s.$.tsx",
   ]) {
     assert.ok(newProductSource.has(file), file);
@@ -299,7 +347,9 @@ test("проверка PHP принимает ровно новые карточ
   rejected(candidate({ newProductCatalogSha256: undefined }), /lack the reviewed data/);
   rejected(candidate({ newProductSitemapPaths: [myocareS, myocare] }), /Invalid new product sitemap list/);
   rejected(candidate({ newProductSitemapPaths: [myocare, "/unrelated/"] }), /Invalid new product sitemap list/);
-  rejected(candidate({ newProductPaths: [...paths, "/catalog_n/linzy_dlya_ochkov/detskie/x/"] }), /Invalid new product page path/);
+  // Раздел Новокузнецка в этом наборе не опубликован: адрес допустим, но карточку некуда добавить.
+  rejected(candidate({ newProductPaths: [...paths, "/catalog_n/linzy_dlya_ochkov/detskie/x/"] }), /New product section is not published/);
+  rejected(candidate({ newProductPaths: [...paths, "/catalog_x/linzy_dlya_ochkov/detskie/x/"] }), /Invalid new product page path/);
   rejected(candidate({ newProductPaths: [...paths, "/catalog_s/linzy_dlya_ochkov/lineyka/orma/"] }), /Invalid new product page path/);
   rejected(candidate({ newProductPaths: [...paths, "/catalog_s/opravy/detskie/x/"] }), /New product section is not published/);
 

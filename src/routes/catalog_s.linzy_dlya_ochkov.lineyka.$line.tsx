@@ -7,10 +7,9 @@ import { fetchLensLines } from "@/lib/api/lens-recommend";
 import {
   findLensLineBySlug,
   lensLineCanonicalUrl,
-  lensLineMetaDescription,
   lensLineMetaTitle,
-  lensLineSchemaScripts,
 } from "@/lib/lens-line-pages";
+import { lensLineSeoDescription, lensLineSeoScripts } from "@/lib/lens-line-seo";
 import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 
@@ -33,11 +32,11 @@ export const Route = createFileRoute("/catalog_s/linzy_dlya_ochkov/lineyka/$line
     const { line } = loaderData;
     const brand = brandDisplayLabel(line.supplier);
     const title = lensLineMetaTitle(line, brand);
-    const description = lensLineMetaDescription(line, brand);
+    const description = lensLineSeoDescription(line, brand);
     const canonical = lensLineCanonicalUrl(line);
     const image = new URL(lensLineBrandMark(line).src, canonical).href;
     return {
-      scripts: lensLineSchemaScripts(line, brand, { brandImage: image }),
+      scripts: lensLineSeoScripts(line, brand, { brandImage: image }),
       meta: [
         { title },
         { name: "description", content: description },

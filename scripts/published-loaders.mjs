@@ -6,7 +6,7 @@ import { readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { amendStellestMatches, loadStellestCatalog } from "./stellest-published-catalog.mjs";
 import { amendProgressiveMatches, loadProgressiveCatalog } from "./progressive-published-catalog.mjs";
 import { isLensLinePath, lensLineLoaderData, lensLineRouteId, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
-import { loadNewProductCatalog, newProductRouteId } from "./new-product-published-catalog.mjs";
+import { isNewProductRoute, loadNewProductCatalog } from "./new-product-published-catalog.mjs";
 
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(readFileSync(path.join(parent, "release-manifest.json")));
@@ -49,7 +49,7 @@ globalThis.o100PublishedLoaders = (router) => {
         return lensLineLoaderData(location.pathname, lensLines);
       // Новые карточки: настоящий загрузчик на записанных ответах API (их подставляет
       // published-render), цены — как у опубликованных страниц, из файла ночного обновления.
-      if (newProducts && route.id === newProductRouteId && newProducts.has(location.pathname)) {
+      if (newProducts && newProducts.has(location.pathname) && isNewProductRoute(route.id, location.pathname)) {
         return Promise.resolve(loader(context)).then((data) => {
           refreshPrices([{ data }], prices);
           return data;
