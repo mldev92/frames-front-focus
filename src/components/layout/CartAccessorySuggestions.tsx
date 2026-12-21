@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Product } from "@/data/types";
 import { getAssociatedAccessories } from "@/lib/api/bitrix";
+import { accessorySuggestionsTitle } from "@/lib/accessory-suggestions";
 import { canBuySimpleProduct } from "@/lib/catalog-purchase";
 import { formatPrice, useCart } from "@/lib/store/cart";
 
@@ -32,7 +33,7 @@ export function CartAccessorySuggestions() {
   return (
     <section aria-labelledby="cart-accessories-title" className="bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="cart-accessories-title" className="font-serif text-lg">Аксессуары к покупке</h3>
+        <h3 id="cart-accessories-title" className="font-serif text-lg">{accessorySuggestionsTitle(source.category)}</h3>
         <button type="button" onClick={dismissAccessories} className="min-h-11 px-2 text-sm text-brand underline">
           Пропустить
         </button>
@@ -47,7 +48,7 @@ export function CartAccessorySuggestions() {
             <button
               type="button"
               aria-label={`Добавить аксессуар «${product.name}»`}
-              onClick={() => add(product, { city: source.city, color: product.colors?.[0]?.name, ensureInCart: true })}
+              onClick={() => add(product, { city: source.city, color: product.colors?.[0]?.name, ensureInCart: true, keepAccessories: true })}
               className="min-h-11 rounded-full border border-brand px-3 text-sm font-medium text-brand hover:bg-brand hover:text-brand-foreground"
             >
               Добавить

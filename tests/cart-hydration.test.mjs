@@ -23,7 +23,7 @@ test('сохранённая корзина не меняет первый SSR-�
   try {
     const { cartTotals } = load('../src/lib/cart-totals.ts');
     const { useCart } = load('../src/lib/store/cart.ts', {
-      '@/lib/cart-migration': {}, '@/lib/cart-persistence': load('../src/lib/cart-persistence.ts'),
+      '@/lib/cart-migration': {}, '@/lib/accessory-suggestions': load('../src/lib/accessory-suggestions.ts'), '@/lib/cart-persistence': load('../src/lib/cart-persistence.ts'),
       '@/lib/order-repeat': {}, '@/lib/cart-totals': { cartTotals }, '@/lib/cart-prices': {},
       '@/lib/product-price': {}, '@/data/categories': {}, '@/lib/store/city': {},
     });

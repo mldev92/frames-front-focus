@@ -1,4 +1,5 @@
 import { mergeLegacy, consumeAttemptOnce } from "@/lib/cart-migration";
+import { suggestionCategory, type SuggestionCategory } from "@/lib/accessory-suggestions";
 import { mergePersistedCart, persistedCartState } from "@/lib/cart-persistence";
 import { mergeRepeatedOrder } from "@/lib/order-repeat";
 import { cartTotals } from "@/lib/cart-totals";
@@ -24,6 +25,7 @@ interface AccessorySource {
   slug: string;
   city: CityCode;
   section: string;
+  category: SuggestionCategory;
 }
 
 export interface LensCartSelection {
@@ -124,6 +126,8 @@ interface CartState {
       offerId?: number;
       ensureInCart?: boolean;
       recommendAccessories?: boolean;
+      /** Добавление из блока предложений: сам блок остаётся, пока в нём есть что добавить. */
+      keepAccessories?: boolean;
     },
   ) => void;
   addLens: (offer: LensOffer) => void;
@@ -223,10 +227,12 @@ export const useCart = create<CartState>()(
         const qty = opts?.qty ?? 1;
         const openDrawer = opts?.openDrawer ?? true;
         const canonicalPath = productCardHref(product, city);
-        const accessorySource = openDrawer && opts?.recommendAccessories
-          && (product.category === "opravy" || product.category === "solntsezashchitnye")
-          ? { lineId, slug: product.slug, city, section: canonicalPath.split("/").filter(Boolean).at(-2) ?? "" }
-          : null;
+        const suggestionKind = suggestionCategory(product.category);
+        const accessorySource = opts?.keepAccessories
+          ? get().accessorySource
+          : openDrawer && opts?.recommendAccessories && suggestionKind
+            ? { lineId, slug: product.slug, city, section: canonicalPath.split("/").filter(Boolean).at(-2) ?? "", category: suggestionKind }
+            : null;
         const existing = get().lines.find((line) => line.lineId === lineId);
         if (existing) {
           set({
