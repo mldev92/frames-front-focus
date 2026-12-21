@@ -56,11 +56,13 @@ function CartPage() {
     <div className="storefront-container py-10">
       <h1 className="font-serif text-4xl mb-8">Корзина · {count + frameLensBundles.length}</h1>
       {hasEyewear && (
-        <section aria-labelledby="basket-promo-title" className="mb-6 max-w-3xl rounded-xl border border-border bg-cream p-4 text-sm leading-relaxed text-foreground sm:p-5">
-          <h2 id="basket-promo-title" className="font-serif text-xl leading-tight">{offer.title}</h2>
-          <p className="mt-2">{offer.text}</p>
-          <p className="mt-2">{offer.note}</p>
-          <a href={`/#${EYEWEAR_PROMO.id}`} className="mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-brand">
+        <section
+          aria-labelledby="basket-promo-title"
+          className="mb-6 rounded-xl border border-border bg-cream px-4 pt-3 pb-1 text-sm leading-snug text-foreground sm:px-5 lg:grid lg:grid-cols-[auto_1fr] lg:items-center lg:gap-x-10 lg:py-3"
+        >
+          <h2 id="basket-promo-title" className="font-serif text-lg leading-tight">{offer.title}</h2>
+          <p className="mt-1.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">{offer.text} {offer.note}</p>
+          <a href={`/#${EYEWEAR_PROMO.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-brand lg:mt-1 lg:min-h-0">
             Условия скидки на следующий заказ очков
           </a>
         </section>
