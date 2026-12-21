@@ -6,7 +6,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { notFoundPage, publishedMatches } from "./published-page.mjs";
 import { preparePriceRefresh, readDescriptionList, readPriceFile, refreshPrices } from "./price-refresh.mjs";
-import { exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
+import { exactRedirectConflict, exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
 import { appendStandaloneSitemap } from "./standalone-pages.mjs";
 import { redirectPaths } from "./catalog-link-check.mjs";
 import { robotsAllows } from "./seo-inventory.mjs";
@@ -198,15 +198,14 @@ for (const route of newProductPages) {
   }
 }
 for (const line of routingRedirects) {
-  const { source, target, retarget = false } = exactReleaseRedirect(line);
-  const replacesListedSource = decision.seoRouting && source === multifocalSource;
-  if (
-    routes.includes(source) ||
-    redirects.has(source) !== (retarget || replacesListedSource) ||
-    baseline.retiredPaths.includes(source) ||
-    !routes.includes(target)
-  ) {
-    throw Error("Exact redirect conflicts with the published route list: " + source);
+  const redirect = exactReleaseRedirect(line);
+  if (exactRedirectConflict(redirect, {
+    routes,
+    listed: redirects,
+    retired: baseline.retiredPaths,
+    seoRouting: decision.seoRouting,
+  })) {
+    throw Error("Exact redirect conflicts with the published route list: " + redirect.source);
   }
 }
 await mkdir("generated", { recursive: true });

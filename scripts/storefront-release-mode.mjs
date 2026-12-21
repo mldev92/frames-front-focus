@@ -187,6 +187,17 @@ export function exactReleaseRedirect(line) {
   return exactCatalogRedirect(line);
 }
 
+// Точный 301 выпуска допустим, если его источник не опубликован и не выведен из каталога,
+// а цель опубликована. Источник уже есть в списке редиректов только у перенацеливания
+// (прогрессивные линзы) и у замены строки мультифокальных линз в выпуске SEO-маршрутизации.
+export function exactRedirectConflict({ source, target, retarget = false }, { routes, listed, retired, seoRouting = false }) {
+  const replacesListedSource = Boolean(seoRouting) && source === multifocalSource;
+  return routes.includes(source)
+    || listed.has(source) !== (Boolean(retarget) || replacesListedSource)
+    || retired.includes(source)
+    || !routes.includes(target);
+}
+
 function retargetsProgressiveRedirect(parent, target) {
   const before = git("show", parent + ":" + redirectTemplate).split(/\r?\n/);
   const after = git("show", target + ":" + redirectTemplate).split(/\r?\n/);
