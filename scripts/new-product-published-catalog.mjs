@@ -1,40 +1,55 @@
 import { readFileSync } from "node:fs";
 
 // Первая публикация карточек товаров, появившихся в Bitrix после последнего снимка API
-// (ZEISS MyoCare и MyoCare S, ТЗ SEO-специалиста 18.12.2026). Их пока отдаёт
+// (ZEISS MyoCare и MyoCare S, ТЗ SEO-специалиста 18.12.2026; оправы обоих городов из
+// проверки объявлений 21.12.2026). Их пока отдаёт
 // /local/tools/o100-product-fallback.php — оболочка без H1, цены и разметки Product.
 // Снимок для полной сборки не собирается с 18.11, поэтому страница рендерится офлайн
-// настоящим загрузчиком маршрута /catalog_s/$ на проверенных ответах API, записанных
+// настоящим загрузчиком маршрута /catalog_s/$ или /catalog_n/$ на проверенных ответах API, записанных
 // не раньше чем за сутки и привязанных к опубликованным frontend и backend.
 // Последующие выпуски берут данные этих страниц из уже опубликованного HTML.
 export const newProductDataFile = "deploy/new-product-published-catalog.json";
 export const newProductRouteId = "/catalog_s/$";
+/** Маршрут карточки по городу: адрес /catalog_n/… — каталог Новокузнецка. */
+export const newProductRouteIds = { spb: "/catalog_s/$", nvk: "/catalog_n/$" };
 export const apiOrigin = "https://optika100.com";
 const apiPrefix = "/api/store/";
-const pathPattern = /^\/catalog_s\/(?:[a-z0-9_]+\/){2,}$/;
+const pathPattern = /^\/catalog_[sn]\/(?:[a-z0-9_]+\/){2,}$/;
 
 export function isNewProductPath(route) {
   return typeof route === "string" && pathPattern.test(route) && !route.includes("/lineyka/");
 }
 
-/** Те же запросы, что делает загрузчик /catalog_s/$ для карточки (getProduct + getRelated). */
-export function productRequests(route) {
+/** Город каталога по адресу карточки. */
+export function newProductCity(route) {
   if (!isNewProductPath(route)) throw Error("Not a catalog product path: " + route);
+  return route.startsWith("/catalog_n/") ? "nvk" : "spb";
+}
+
+/** Загрузчик этого маршрута рендерит карточку по этому адресу. */
+export function isNewProductRoute(routeId, route) {
+  return isNewProductPath(route) && routeId === newProductRouteIds[newProductCity(route)];
+}
+
+/** Те же запросы, что делает загрузчик /catalog_s/$ или /catalog_n/$ для карточки (getProduct + getRelated). */
+export function productRequests(route) {
+  const city = newProductCity(route);
   const segments = route.split("/").filter(Boolean).slice(1);
   const slug = segments.at(-1);
   const section = segments.at(-2);
   return {
     slug,
     section,
+    city,
     sectionPath: segments.slice(0, -1).join("/"),
-    product: `product.php?slug=${encodeURIComponent(slug)}&city=spb&section=${encodeURIComponent(section)}`,
-    // getRelated(section, slug, 4, "spb") → getProducts(section, { limit: 8, city: "spb" }).
-    related: "products.php?" + new URLSearchParams({ category: section, limit: "8", city: "spb" }),
+    product: `product.php?slug=${encodeURIComponent(slug)}&city=${city}&section=${encodeURIComponent(section)}`,
+    // getRelated(section, slug, 4, city) → getProducts(section, { limit: 8, city }).
+    related: "products.php?" + new URLSearchParams({ category: section, limit: "8", city }),
   };
 }
 
 /** Догрузка галерей похожих товаров с одной фотографией, как в hydrateProductGalleries. */
-export function galleryRequests(products) {
+export function galleryRequests(products, city = "spb") {
   const missing = products.filter((product) => {
     const images = Array.isArray(product?.images)
       ? product.images.filter((image) => typeof image === "string" && image.trim())
@@ -44,16 +59,16 @@ export function galleryRequests(products) {
   const requests = [];
   for (let index = 0; index < missing.length; index += 40) {
     const slugs = missing.slice(index, index + 40).map((product) => product.slug).join(",");
-    requests.push("galleries.php?" + new URLSearchParams({ slugs, city: "spb" }));
+    requests.push("galleries.php?" + new URLSearchParams({ slugs, city }));
   }
   return requests;
 }
 
 /** Ключи ответов, которые должна содержать запись страницы, в порядке запросов. */
 export function expectedResponseKeys(route, responses) {
-  const { product, related } = productRequests(route);
+  const { product, related, city } = productRequests(route);
   const products = responses?.[related]?.products;
-  return [product, related, ...(Array.isArray(products) ? galleryRequests(products) : [])];
+  return [product, related, ...(Array.isArray(products) ? galleryRequests(products, city) : [])];
 }
 
 function validPage(page) {
@@ -114,13 +129,13 @@ export function newProductReplay(page) {
   return { fetch, unexpected };
 }
 
-/** Отрисован маршрут /catalog_s/$ с карточкой именно этого товара. */
+/** Отрисован маршрут каталога своего города с карточкой именно этого товара. */
 export function matchesNewProductRoute(matches, route, page) {
   const leaf = matches.at(-1);
   const product = leaf?.data?.data?.product;
   return matches.length === 2
     && matches[0].id === "__root__/" && matches[0].data === undefined
-    && typeof leaf.id === "string" && leaf.id.startsWith(newProductRouteId + "/")
+    && typeof leaf.id === "string" && leaf.id.startsWith(newProductRouteIds[newProductCity(route)] + "/")
     && leaf.data.kind === "product"
     && leaf.data.sectionPath === productRequests(route).sectionPath
     && product?.id === page.productId && product.canonicalPath === route
