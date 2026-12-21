@@ -1,4 +1,5 @@
 import { ArrowRight, Eye } from "lucide-react";
+import { RoundedSelect } from "@/components/ui/rounded-select";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { useState } from "react";
 import type { Product } from "@/data/types";
@@ -97,17 +98,17 @@ export function PrescriptionInput({
                 </div>
                 {fields.map((field) => (
                   <label key={field} className="border-l border-border p-2">
-                    <select
+                    <RoundedSelect
                       value={value[eye][field] ?? ""}
                       disabled={eye === "left" && sameBoth}
-                      onChange={(event) => updateEye(eye, field, event.target.value)}
-                      className="w-full rounded-lg border border-border bg-card px-2 py-2 text-sm"
-                    >
-                      <option value="">—</option>
-                      {product[field]?.map((option) => (
-                        <option key={option} value={option}>{option}</option>
-                      ))}
-                    </select>
+                      onValueChange={(next) => updateEye(eye, field, next)}
+                      ariaLabel={`${eye === "right" ? "OD" : "OS"} ${field}`}
+                      className="min-h-9 px-2.5"
+                      options={[
+                        { value: "", label: "—" },
+                        ...(product[field] ?? []).map((option) => ({ value: option, label: option })),
+                      ]}
+                    />
                   </label>
                 ))}
               </div>

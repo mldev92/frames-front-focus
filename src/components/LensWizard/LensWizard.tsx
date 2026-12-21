@@ -28,6 +28,7 @@ import type { CityCode } from "@/lib/store/city";
 import { PriceSavings } from "@/components/PriceSavings";
 import { headerBrandLogos } from "@/data/header-brands";
 import { cn } from "@/lib/utils";
+import { RoundedSelect } from "@/components/ui/rounded-select";
 import {
   BRANDS,
   COATING_TIERS,
@@ -967,29 +968,19 @@ function RxSelect({
   const before = zeroIndex >= 0 ? options.slice(0, zeroIndex) : options;
   const after = zeroIndex >= 0 ? options.slice(zeroIndex) : [];
   return (
-    <select
+    <RoundedSelect
       value={value}
       disabled={disabled}
-      aria-label={ariaLabel}
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(
-        "min-h-11 w-full min-w-0 scroll-mb-24 rounded-lg border border-border bg-background px-2.5 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand sm:px-3 sm:text-sm",
-        disabled && "cursor-not-allowed bg-surface text-inactive",
-      )}
-    >
-      {zeroIndex < 0 && <option value="">{placeholder}</option>}
-      {before.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-      {zeroIndex >= 0 && <option value="">{placeholder}</option>}
-      {after.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-    </select>
+      ariaLabel={ariaLabel}
+      onValueChange={onChange}
+      className="min-h-11 scroll-mb-24 px-3"
+      options={[
+        ...(zeroIndex < 0 ? [{ value: "", label: placeholder }] : []),
+        ...before.map((o) => ({ value: o, label: o })),
+        ...(zeroIndex >= 0 ? [{ value: "", label: placeholder }] : []),
+        ...after.map((o) => ({ value: o, label: o })),
+      ]}
+    />
   );
 }
 

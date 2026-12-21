@@ -7,11 +7,20 @@ import { getServicePrice, services, serviceHref } from "@/data/services";
 import type { Service } from "@/data/types";
 import { submitCallback } from "@/lib/api/bitrix";
 import { useCityStore } from "@/lib/store/city";
+import { RoundedSelect } from "@/components/ui/rounded-select";
+
+const SD_TIME_OPTIONS = [
+  { value: "Любое время", label: "Любое время" },
+  { value: "Утро (10–13)", label: "Утро (10–13)" },
+  { value: "День (13–17)", label: "День (13–17)" },
+  { value: "Вечер (17–21)", label: "Вечер (17–21)" },
+];
 
 export function ServiceDetail({ service }: { service: Service }) {
   const others = services.filter((s) => s.slug !== service.slug);
   const [sdName, setSdName] = useState("");
   const [sdPhone, setSdPhone] = useState("");
+  const [sdTime, setSdTime] = useState(SD_TIME_OPTIONS[0].value);
   const city = useCityStore((state) => state.city);
 
   return (
@@ -116,12 +125,12 @@ export function ServiceDetail({ service }: { service: Service }) {
               type="date"
               className="w-full bg-background border border-border rounded-sm px-3 py-2.5"
             />
-            <select className="w-full bg-background border border-border rounded-sm px-3 py-2.5">
-              <option>Любое время</option>
-              <option>Утро (10–13)</option>
-              <option>День (13–17)</option>
-              <option>Вечер (17–21)</option>
-            </select>
+            <RoundedSelect
+              ariaLabel="Время визита"
+              value={sdTime}
+              onValueChange={setSdTime}
+              options={SD_TIME_OPTIONS}
+            />
             <button
               type="submit"
               className="w-full bg-ink text-primary-foreground py-3 rounded-sm hover:opacity-90"

@@ -5,6 +5,7 @@ import { HeaderSearch } from "./HeaderSearch";
 import { useCart } from "@/lib/store/cart";
 import { cartTotals } from "@/lib/cart-totals";
 import { cn } from "@/lib/utils";
+import { RoundedSelect } from "@/components/ui/rounded-select";
 import { NK_SALONS, PRIMARY_SALON } from "@/data/contact";
 import { HEADER_NAV_ITEMS, HeaderMegaPanel, HeaderFrameShapeGroups, isMegaNavItem, type HeaderNavItem } from "./HeaderMegaMenu";
 import { AdminEditAction } from "@/components/AdminEditableArea";
@@ -640,16 +641,17 @@ export function Header() {
           </div>
 
           <div className="mb-4 space-y-3 border-b border-border pb-4">
-            <label className="block text-sm font-semibold">
-              Регион
-              <select
-                value={regionCode}
-                onChange={(event) => selectCity(event.target.value as RegionCode)}
-                className="mt-1 block w-full rounded-lg border border-border bg-background p-2 font-normal"
-              >
-                {CITIES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-              </select>
-            </label>
+            <div className="block text-sm font-semibold">
+              <span>Регион</span>
+              <div className="mt-1 font-normal">
+                <RoundedSelect
+                  ariaLabel="Регион"
+                  value={regionCode}
+                  onValueChange={(next) => selectCity(next as RegionCode)}
+                  options={CITIES.map(({ code, label }) => ({ value: code, label }))}
+                />
+              </div>
+            </div>
             {/* Верхняя строка на мобильных скрыта: показываем те же акции города списком, без ротации */}
             {cityPromos.length > 0 && (
               <ul aria-label="Акции" className="divide-y divide-border">

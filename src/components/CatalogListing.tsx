@@ -19,6 +19,7 @@ import type { Category, Product } from "@/data/types";
 import type { CatalogPage, CatalogQuery, FacetKey as ServerFacetKey } from "@/lib/api/bitrix";
 import type { CityCode } from "@/lib/store/city";
 import { cn } from "@/lib/utils";
+import { RoundedSelect, SORT_OPTIONS } from "@/components/ui/rounded-select";
 import { GenderIcon, genderToIconKind } from "@/components/ui/GenderIcon";
 import { normalizePriceRangeDraft } from "@/lib/catalog-price-range";
 
@@ -1297,20 +1298,12 @@ export function CatalogListing({
   );
 
   const sortControl = (
-    <div className="relative">
-      <select
-        aria-label="Сортировка"
-        value={sort}
-        onChange={(event) => onStateChange({ sort: event.target.value as typeof sort })}
-        className="min-h-10 w-full appearance-none rounded-full border border-border bg-card pl-3 pr-8 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        <option value="default">Популярные</option>
-        <option value="price_asc">Сначала дешёвые</option>
-        <option value="price_desc">Сначала дорогие</option>
-        <option value="name">По названию</option>
-      </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-    </div>
+    <RoundedSelect
+      ariaLabel="Сортировка"
+      value={sort}
+      onValueChange={(next) => onStateChange({ sort: next as typeof sort })}
+      options={SORT_OPTIONS}
+    />
   );
 
   const FilterContent = (
