@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Package, Plus } from "lucide-react";
+import { PromoBadge } from "@/components/PromoBadge";
 import { productCardHref } from "@/data/categories";
 import type { Product } from "@/data/types";
 import { getProducts } from "@/lib/api/bitrix";
@@ -97,6 +98,7 @@ export function CartRecommendations({ variant }: { variant: "drawer" | "page" })
                 <Photo product={product} className="h-16 w-16 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 break-words text-sm leading-5">{product.name}</p>
+                  <PromoBadge product={product} city={city} className="mt-1 block" />
                   <p className="mt-1 text-sm font-semibold">{formatPrice(product.price)}</p>
                 </div>
                 <a

@@ -48,21 +48,41 @@ test("«Акция» badge follows the product everywhere, not the admin promo r
   // запись акции в админке бывает пустой или просроченной: значок от неё не зависит
   assert.doesNotMatch(home, /showPromotion|productPromoHref/);
   assert.doesNotMatch(card, /showPromotion/);
-  assert.match(card, /hasProductPromo\(product, city\) && <PromoBadge \/>/);
-  assert.match(page, /isMisightPromo && <PromoBadge \/>/);
-  for (const source of [basket, drawer]) {
-    assert.match(source, /hasProductPromo\(l, l\.catalogNamespace === "catalog_n" \? "nvk" : "spb"\)/);
-    assert.match(source, /<PromoBadge \/>/);
+  for (const source of [card, page]) {
+    assert.match(source, /<PromoBadge product=\{product\} city=\{city\}/);
   }
-  assert.match(badge, /Акция/);
+  for (const source of [basket, drawer]) {
+    assert.match(source, /<PromoBadge product=\{l\} city=\{l\.catalogNamespace === "catalog_n" \? "nvk" : "spb"\}/);
+  }
+  assert.match(badge, /productOfferLabel\(product, city\)/);
 
-  const { hasProductPromo } = await import("../src/data/promotions.ts").catch(() => ({}));
-  if (!hasProductPromo) return; // node без strip-types — достаточно проверок по тексту
+  const { productOfferLabel } = await import("../src/data/promotions.ts").catch(() => ({}));
+  if (!productOfferLabel) return; // node без strip-types — достаточно проверок по тексту
   const misight = { slug: "misight_1_day_90sht_", name: "MiSight 1 day (90шт.)" };
-  assert.equal(hasProductPromo(misight, "spb"), true);
+  assert.equal(productOfferLabel(misight, "spb"), "Акция");
   // акция только в Санкт-Петербурге
-  assert.equal(hasProductPromo({ ...misight, slug: "misight_1_day_90sht_8359" }, "nvk"), false);
-  assert.equal(hasProductPromo({ slug: "seed_1_day_pure_edof_32sht_1", name: "SEED 1 DAY Pure EDOF (32шт.)" }, "spb"), false);
+  assert.equal(productOfferLabel({ ...misight, slug: "misight_1_day_90sht_8359" }, "nvk"), undefined);
+});
+
+test("SEED 1 DAY Pure EDOF (32шт.) carries «Выгодное предложение» wherever it is shown", async () => {
+  for (const path of [
+    "../src/components/CartRecommendations.tsx",
+    "../src/routes/stellest-katalog-s-linzami.tsx",
+    "../src/components/pages/MyopiaLensPage.tsx",
+  ]) {
+    assert.match(await read(path), /<PromoBadge /, path);
+  }
+
+  const { productOfferLabel } = await import("../src/data/promotions.ts").catch(() => ({}));
+  if (!productOfferLabel) return;
+  const name = "SEED 1 DAY Pure EDOF (32шт.)";
+  assert.equal(productOfferLabel({ slug: "seed_1_day_pure_edof_32sht_1", name }, "spb"), "Выгодное предложение");
+  assert.equal(productOfferLabel({ slug: "seed_1_day_pure_edof_32sht_", name }, "nvk"), "Выгодное предложение");
+  // мультифокальные SEED — другой товар с почти тем же названием
+  for (const [slug, city] of [["seed_1_day_pure_edof_multifocal_32sht_1", "spb"], ["seed_1_day_pure_edof_multifocal_32sht_1413", "nvk"]]) {
+    assert.equal(productOfferLabel({ slug, name: "SEED 1 DAY Pure EDOF Multifocal (32шт.)" }, city), undefined);
+  }
+  assert.equal(productOfferLabel({ slug: "acuvue_oasys_1_day_30sht_", name: "Acuvue Oasys 1-Day (30шт.)" }, "spb"), undefined);
 });
 
 test("checkout sends only an applied promo code and shows the discount", async () => {

@@ -369,8 +369,8 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 {inStock === true ? "В наличии" : inStock === false ? "Нет в наличии" : "Наличие уточняйте"}
               </span>
               {article && <span className="min-w-0 break-words text-muted-foreground">Арт. {article}</span>}
-              {isMisightPromo && <PromoBadge />}
             </div>
+            <PromoBadge product={product} city={city} className="mt-3 text-base" />
 
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-serif text-3xl">{formatProductPrice(price, lensQty)}</span>

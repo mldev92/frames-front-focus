@@ -11,6 +11,7 @@ import { contactMyopiaModels } from "@/lib/myopia-lenses";
 import { fetchLensSearch, type LensRecommendCard } from "@/lib/api/lens-recommend";
 import { formatPrice, useCart } from "@/lib/store/cart";
 import { PriceSavings } from "@/components/PriceSavings";
+import { PromoBadge } from "@/components/PromoBadge";
 import { LensDetailDialog } from "@/components/LensWizard/LensWizard";
 import { CITY_LABELS, DEFAULT_REGION, useCityStore, type CityCode } from "@/lib/store/city";
 import { stellestRockProductPath } from "@/lib/product-seo";
@@ -295,7 +296,7 @@ function StellestCatalogPage() {
         <div className="contents" dangerouslySetInnerHTML={STELLEST_DETAILS_HTML} />
       </div>
       {liveLensTarget && myopiaContactLenses.length > 0 && createPortal(
-        <StellestContactLenses products={myopiaContactLenses} />,
+        <StellestContactLenses products={myopiaContactLenses} city={city} />,
         liveLensTarget,
       )}
       <AppointmentModal open={aptOpen} onOpenChange={setAptOpen} />
@@ -303,7 +304,7 @@ function StellestCatalogPage() {
   );
 }
 
-function StellestContactLenses({ products }: { products: Product[] }) {
+function StellestContactLenses({ products, city }: { products: Product[]; city: CityCode }) {
   return (
     <div className="prod-grid">
       {products.map((product) => {
@@ -316,6 +317,8 @@ function StellestContactLenses({ products }: { products: Product[] }) {
             <div className="prod-info">
               <div className="prod-brand">{product.brand}</div>
               <a className="prod-name" href={href}>{product.name.trim()}</a>
+              {/* «!»: сброс отступов в CSS этой страницы сильнее обычных классов. */}
+              <PromoBadge product={product} city={city} className="my-1.5! px-3! py-1.5!" />
               {product.wearMode && <div className="prod-desc">Замена: {product.wearMode}</div>}
               <div className="prod-foot">
                 <span className="prod-meta">{formatPrice(product.price)} / упак.</span>
