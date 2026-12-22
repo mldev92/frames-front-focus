@@ -1,6 +1,7 @@
 import { useStorefrontContact } from "@/lib/storefront-content";
 import { useState } from "react";
 import type { CatalogPage } from "@/lib/api/bitrix";
+import type { CityCode } from "@/lib/store/city";
 import { PRIMARY_SALON } from "@/data/contact";
 import { FRAME_BRAND_LANDINGS, frameBrandForPath } from "@/data/frame-brand-landings";
 import { frameCategoryForPath } from "@/data/frame-category-landings";
@@ -17,13 +18,14 @@ type Props = {
   path: string;
   kind: NonNullable<ReturnType<typeof frameLanding>>;
   data?: CatalogPage;
+  city?: CityCode;
 };
 const womenHref = `/catalog_s/${WOMENS_FRAMES_PATH}/`;
 const linkClass = "text-brand underline-offset-4 hover:underline";
 
-export function FrameLandingIntro({ path, kind, data }: Props) {
+export function FrameLandingIntro({ path, kind, data, city = "spb" }: Props) {
   const price = data && framePriceRange(data);
-  const brand = frameBrandForPath(path);
+  const brand = frameBrandForPath(path, city);
   const category = frameCategoryForPath(path);
   return (
     <div className="mb-10 max-w-3xl space-y-5">
@@ -37,7 +39,7 @@ export function FrameLandingIntro({ path, kind, data }: Props) {
       <p className="text-base leading-7 text-foreground">
         {kind === "women"
           ? "Сравните формы, материалы и размеры. Примерьте оправу на Кирочной, 17 в Санкт-Петербурге и подберите линзы по рецепту."
-          : (brand?.intro ?? category?.intro)}
+          : ((city === "nvk" ? brand?.nvk?.intro : brand?.intro) ?? category?.intro)}
       </p>
       <div className="flex flex-wrap gap-3">
         <a href="#catalog-products" className="rounded-full bg-ink px-4 py-3 text-sm text-white">
@@ -185,7 +187,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
             {[
               { facet: brand.facet, title: brand.facetTitle },
               { facet: "gender" as const, title: "Для кого выбираете оправу" },
-            ].map(({ facet, title }) => (
+            ].filter(({ facet }, index, all) => all.findIndex((item) => item.facet === facet) === index).map(({ facet, title }) => (
               <div key={facet}>
                 <h3 className="mb-3 text-lg font-semibold">{title}</h3>
                 <ul className="space-y-2">
@@ -288,7 +290,7 @@ export function FrameLandingFooter({ path, kind, data }: Props) {
                 {item.label}
               </a>
             ))}
-          {brand && ["GUESS", "CARRERA"].includes(brand.brand) && (
+          {brand && ["GUESS", "CARRERA", "POLAROID"].includes(brand.brand) && (
             <a
               className={linkClass}
               href={`/catalog_s/solntsezashchitnye_ochki/?brand=${encodeURIComponent(brand.brand)}`}

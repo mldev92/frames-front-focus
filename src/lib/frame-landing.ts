@@ -1,12 +1,14 @@
 import type { CatalogPage, CatalogQuery } from "./api/bitrix";
 import { matchesSearchBrand } from "./search-query.ts";
-import { frameBrandForName, frameBrandForPath } from "../data/frame-brand-landings.ts";
+import { frameBrandForName, frameBrandForPath, frameBrandPath } from "../data/frame-brand-landings.ts";
 import { frameCategoryForPath } from "../data/frame-category-landings.ts";
 
 export const WOMENS_FRAMES_PATH = "opravy/zhenskie";
 
-export function frameLanding(path: string) {
+export function frameLanding(path: string, city: "spb" | "nvk" = "spb") {
   const normalized = path.replace(/^\/+|\/+$/g, "");
+  // В каталоге Новокузнецка посадочные есть только у брендов.
+  if (city === "nvk") return frameBrandForPath(normalized, city) ? "brand" : undefined;
   if (normalized === WOMENS_FRAMES_PATH) return "women";
   if (frameBrandForPath(normalized)) return "brand";
   if (frameCategoryForPath(normalized)) return "category";
@@ -21,14 +23,22 @@ export function frameLandingQuery(path: string, query: CatalogQuery): CatalogQue
 export function frameBrandHref(brand: string, sectionPath = WOMENS_FRAMES_PATH) {
   const landing = frameBrandForName(brand);
   return landing
-    ? `/catalog_s/opravy/${landing.slug}/`
+    ? frameBrandPath(landing.slug)
     : `/catalog_s/${sectionPath}/?brand=${encodeURIComponent(brand)}`;
 }
 
-export function frameLandingTitle(path: string) {
-  const brand = frameBrandForPath(path);
+/** Страница бренда открыта для поиска явно; отборы на ней (?gender=…) — нет. */
+export function frameBrandRobots(path: string, city: "spb" | "nvk", search: object) {
+  if (frameLanding(path, city) !== "brand") return [];
+  // Разобранные параметры содержат все известные отборы; незаданные равны undefined.
+  const filtered = Object.values(search).some((value) => value !== undefined);
+  return [{ name: "robots", content: filtered ? "noindex, follow" : "index, follow" }];
+}
+
+export function frameLandingTitle(path: string, city: "spb" | "nvk" = "spb") {
+  const brand = frameBrandForPath(path, city);
   return brand
-    ? `Оправы ${brand.name} в Санкт-Петербурге`
+    ? `Оправы ${brand.name} в ${city === "nvk" ? "Новокузнецке" : "Санкт-Петербурге"}`
     : (frameCategoryForPath(path)?.title ?? "Женские оправы для очков");
 }
 

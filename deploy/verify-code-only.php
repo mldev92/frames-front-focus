@@ -154,13 +154,30 @@ foreach ($newProductPaths as $path) {
     $newRoutes[] = $file;
 }
 $additionalCatalogPaths = array_merge($additionalCatalogPaths, $newProductSitemapPaths);
+// Первая публикация страниц брендов: только /opravy/<бренд>/ внутри опубликованного каталога города.
+$brandPages = $binding['brandPages'] ?? [];
+if (!is_array($brandPages) || !array_is_list($brandPages)) throw new RuntimeException('Invalid brand page list');
+if ($brandPages && !preg_match('~^[a-f0-9]{64}$~D', (string) ($binding['brandPagesSha256'] ?? ''))) {
+    throw new RuntimeException('Brand pages lack the recorded data');
+}
+foreach ($brandPages as $path) {
+    if (!is_string($path) || !preg_match('~^/(catalog_[sn])/opravy/[a-z0-9]+(?:-[a-z0-9]+)*/$~D', $path, $match)
+        || in_array($path, $parent['retiredPaths'], true) || file_exists($root.'/'.trim($path, '/'))
+        || !in_array($match[1].'/opravy/index.html', $parentRoutes, true)) {
+        throw new RuntimeException('Invalid brand page path');
+    }
+    $file = ltrim($path, '/').'index.html';
+    if (in_array($file, $newRoutes, true)) throw new RuntimeException('Duplicate brand page path');
+    $newRoutes[] = $file;
+}
+$additionalCatalogPaths = array_merge($additionalCatalogPaths, $brandPages);
 sort($newRoutes, SORT_STRING);
 $acceptancePaths = $seoRouting
     ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
     : $parent['acceptancePaths'];
 if ($routes($manifest['files']) !== $newRoutes
-    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) + count($newProductPaths) - (int) $seoRouting
-    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths, $newProductPaths)) {
+    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) + count($newProductPaths) + count($brandPages) - (int) $seoRouting
+    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths, $newProductPaths, $brandPages)) {
     throw new RuntimeException('Changed published routes outside the reviewed update');
 }
 $sitemapHash = $parent['files']['sitemap.xml'];

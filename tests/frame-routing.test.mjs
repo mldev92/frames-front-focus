@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { FRAME_BRAND_LANDINGS } from "../src/data/frame-brand-landings.ts";
+import { frameBrandPaths } from "../src/data/frame-brand-landings.ts";
 import { FRAME_CATEGORY_LANDINGS } from "../src/data/frame-category-landings.ts";
 
 test("full search always resolves to the query-aware shell before a static empty page", async () => {
@@ -37,7 +37,7 @@ test("filtered frame landings use the shell before static HTML resolution", asyn
     return query.test(parsed.search.slice(1)) && path.test(parsed.pathname.slice(1));
   };
   for (const url of [
-    ...FRAME_BRAND_LANDINGS.map(b=>`/catalog_s/opravy/${b.slug}/?page=2`),
+    ...frameBrandPaths().map(({path})=>`${path}?page=2`),
     ...FRAME_CATEGORY_LANDINGS.map(c=>`/catalog_s/${c.path}/?priceMin=4000`),
     "/catalog_s/opravy/zhenskie/?brand=GUESS",
     "/catalog_s/opravy/lions-heart/?page=2",
@@ -50,6 +50,8 @@ test("filtered frame landings use the shell before static HTML resolution", asyn
     "/catalog_s/opravy/lions-heart/product/?page=2",
     "/catalog_n/opravy/zhenskie/?brand=GUESS",
     "/catalog_s/opravy/unknown-brand/?page=2",
+    "/catalog_n/opravy/unknown-brand/?page=2",
+    "/catalog_n/opravy/hugo/?page=2",
     "/api/store/products.php?brand=GUESS",
   ]) assert.ok(!usesShell(url), url);
   const staticPageRule = config.indexOf("RewriteRule ^(.+?)/?$ /o100_frontend_current/$1/index.html [END]");

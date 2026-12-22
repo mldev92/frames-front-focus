@@ -17,9 +17,11 @@ test("reviewed aliases work for complete names, prefixes and model numbers", () 
 test("brand navigation respects category, city, punctuation and the approved landing", () => {
   const brand = { name: "LION`S HEART", category: "opravy" };
   assert.equal(searchBrandHref(brand, "spb"), "/catalog_s/opravy/lions-heart/");
-  const nvk = new URL(searchBrandHref(brand, "nvk"), "https://optika100.com");
+  assert.equal(searchBrandHref(brand, "nvk"), "/catalog_n/opravy/lions-heart/");
+  // У HUGO в Новокузнецке своей страницы нет: остаётся отбор в каталоге.
+  const nvk = new URL(searchBrandHref({ name: "HUGO", category: "opravy" }, "nvk"), "https://optika100.com");
   assert.equal(nvk.pathname, "/catalog_n/opravy/");
-  assert.equal(nvk.searchParams.get("brand"), brand.name);
+  assert.equal(nvk.searchParams.get("brand"), "HUGO");
   const fallback = new URL(searchBrandHref({ name: "GUESS", category: "opravy", searchOnly: true }, "nvk"), "https://optika100.com");
   assert.equal(fallback.pathname, "/search/");
   assert.equal(fallback.searchParams.get("q"), "GUESS");

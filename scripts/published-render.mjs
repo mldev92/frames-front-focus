@@ -16,9 +16,10 @@ import {
   newProductHtmlProblems,
   newProductReplay,
 } from "./new-product-published-catalog.mjs";
+import { brandPageProblems, loadBrandPages } from "./brand-landing-pages.mjs";
 
 const [index, count] = process.argv.slice(2).map(Number);
-const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [] } = JSON.parse(
+const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [], brandPaths = [] } = JSON.parse(
   await readFile("generated/production-routes.json"),
 );
 const standalone = new Set(standalonePaths);
@@ -37,6 +38,9 @@ if (lensLinePages.size && !lensLines) throw Error("Lens line pages require the r
 const newProducts = loadNewProductCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
 if (newProductPages.size && (!newProducts || [...newProductPages].some((route) => !newProducts.has(route))))
   throw Error("New product pages require the reviewed data");
+const brandPages = loadBrandPages(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const newBrandPages = new Set(brandPaths);
+if (brandPaths.some((route) => !brandPages.has(route))) throw Error("Brand pages require recorded data");
 const prices = readPriceFile(process.env.O100_PRICE_FILE);
 const priceChanges = new Map();
 const allowed = new Set([
@@ -75,14 +79,15 @@ for (let i = index; i < routes.length; i += count) {
     file = routeFile(route);
   try {
     let source;
-    if (!standalone.has(route) && !lensLinePages.has(route) && !newProductPages.has(route)) {
+    if (!standalone.has(route) && !lensLinePages.has(route) && !newProductPages.has(route) && !newBrandPages.has(route)) {
       const bytes = await readFile(path.join(parent, file));
       if (createHash("sha256").update(bytes).digest("hex") !== manifest.files[file])
         throw Error("Published checksum mismatch");
       source = bytes.toString("utf8");
     }
     // Новая карточка видит только записанные ответы API своей страницы.
-    const replay = newProductPages.has(route) ? newProductReplay(newProducts.get(route)) : null;
+    const recorded = newProductPages.has(route) ? newProducts.get(route) : brandPages.get(route);
+    const replay = recorded ? newProductReplay(recorded) : null;
     let html;
     try {
       if (replay) globalThis.fetch = replay.fetch;
@@ -94,7 +99,7 @@ for (let i = index; i < routes.length; i += count) {
       globalThis.fetch = offlineFetch;
     }
     if (replay?.unexpected.length)
-      throw Error("New product page requested unrecorded API data: " + replay.unexpected.join(", "));
+      throw Error("Page requested unrecorded API data: " + replay.unexpected.join(", "));
     if (networkRequest) throw Error("Unexpected network dependency");
     const matches = publishedMatches(html);
     if (newProductPages.has(route)) {
@@ -107,6 +112,10 @@ for (let i = index; i < routes.length; i += count) {
       if (!isDeepStrictEqual(canonicals(html), ["https://optika100.com" + route])) {
         throw Error("New product page must have one matching canonical");
       }
+    } else if (brandPages.has(route)) {
+      const problems = brandPageProblems(html, matches, route);
+      if (problems.length) throw Error("Brand page lacks server HTML: " + problems.join(", "));
+      if (!source || !isDeepStrictEqual(publishedMatches(source), matches)) changedRoutes.push(route);
     } else if (lensLinePages.has(route)) {
       if (!matchesLensLineRoute(matches, route, lensLines)) {
         throw Error("Lens line page rendered a different route or data");

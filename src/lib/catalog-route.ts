@@ -234,7 +234,7 @@ export async function loadCatalogPage(
   };
   const strictPrerender = import.meta.env.SSR && import.meta.env.VITE_PRERENDER_BUILD === "true";
   try {
-    const landing = city === "spb" ? frameLanding(section) : undefined;
+    const landing = frameLanding(section, city);
     const apiSection = landing ? frameApiSection(section) : section;
     const appliedQuery = landing ? frameLandingQuery(section, query) : query;
     const data = await getCatalogPage(apiSection, appliedQuery, signal);
@@ -307,7 +307,7 @@ export async function resolveCatalogRoute(
       result,
     };
   }
-  if (city === "spb" && !legacyFilterPath && frameLanding(sectionPath)) {
+  if (!legacyFilterPath && frameLanding(sectionPath, city)) {
     return {
       kind: "catalog",
       sectionPath,

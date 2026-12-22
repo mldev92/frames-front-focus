@@ -1,7 +1,7 @@
 import { productHref, catalogHref } from "../data/categories.ts";
 import type { Product, Category } from "../data/types";
 import type { CityCode } from "./store/city";
-import { frameBrandForName } from "../data/frame-brand-landings.ts";
+import { frameBrandForName, frameBrandPath } from "../data/frame-brand-landings.ts";
 
 export const SEARCH_ALIASES = [
   { name: "GUESS", aliases: ["гесс", "гэс", "гуесс"] },
@@ -63,9 +63,8 @@ export interface SearchBrand {
 
 export function searchBrandHref(brand: SearchBrand, city: CityCode) {
   if (brand.searchOnly) return fullSearchHref(brand.name, city);
-  const landing =
-    city === "spb" && brand.category === "opravy" ? frameBrandForName(brand.name) : undefined;
-  if (landing) return `/catalog_s/opravy/${landing.slug}/`;
+  const landing = brand.category === "opravy" ? frameBrandForName(brand.name, city) : undefined;
+  if (landing) return frameBrandPath(landing.slug, city);
   return `${catalogHref(brand.category, city)}?brand=${encodeURIComponent(brand.name)}`;
 }
 

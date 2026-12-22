@@ -1,6 +1,6 @@
 import { articleHref, articles } from "@/data/articles";
 import { canonicalSearchQuery } from "@/lib/search-query";
-import { FRAME_BRAND_LANDINGS } from "./frame-brand-landings";
+import { FRAME_BRAND_LANDINGS, frameBrandPath, frameBrandsForCity } from "./frame-brand-landings";
 import { FRAME_CATEGORY_LANDINGS } from "./frame-category-landings";
 
 export interface SiteSearchEntry {
@@ -9,7 +9,7 @@ export interface SiteSearchEntry {
   href: string;
   type: "Страница" | "Услуга" | "Категория" | "Статья";
   keywords: string[];
-  region?: "spb";
+  region?: "spb" | "nvk";
 }
 
 const pageEntries: SiteSearchEntry[] = [
@@ -19,6 +19,14 @@ const pageEntries: SiteSearchEntry[] = [
     href: `/catalog_s/opravy/${brand.slug}/`,
     type: "Категория" as const,
     region: "spb" as const,
+    keywords: [...brand.keywords, `оправы ${brand.name}`],
+  })),
+  ...frameBrandsForCity("nvk").map((brand) => ({
+    title: `Оправы ${brand.name}`,
+    description: brand.nvk!.description,
+    href: frameBrandPath(brand.slug, "nvk"),
+    type: "Категория" as const,
+    region: "nvk" as const,
     keywords: [...brand.keywords, `оправы ${brand.name}`],
   })),
   ...FRAME_CATEGORY_LANDINGS.map((category) => ({

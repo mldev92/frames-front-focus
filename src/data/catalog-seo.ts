@@ -36,15 +36,19 @@ const sectionSeo: Record<string, CatalogSeoEntry> = {
   },
 };
 
-export function catalogSeoForSection(sectionPath: string) {
+export function catalogSeoForSection(sectionPath: string, city: CityCode = "spb") {
   const normalized = sectionPath.replace(/^\/+|\/+$/g, "");
-  const brand = frameBrandForPath(normalized);
+  const brand = frameBrandForPath(normalized, city);
   if (brand)
     return {
-      metaTitle: `Оправы ${brand.name} в Санкт-Петербурге — Оптика 100%`,
-      metaDescription: brand.description,
+      metaTitle:
+        city === "nvk"
+          ? `Оправы ${brand.name} в Новокузнецке — купить в салонах ОПТИКА 100%`
+          : `Оправы ${brand.name} в Санкт-Петербурге — купить в салоне ОПТИКА 100%`,
+      metaDescription: city === "nvk" ? brand.nvk!.description : brand.description,
       content: "brand-frames" as const,
     };
+  if (city === "nvk") return undefined;
   const category = frameCategoryForPath(normalized);
   if (category)
     return {
@@ -62,7 +66,7 @@ export function catalogSectionMetadata(
   city: CityCode = "spb",
 ) {
   const normalized = sectionPath.replace(/^\/+|\/+$/g, "");
-  const editorial = city === "spb" ? catalogSeoForSection(normalized) : undefined;
+  const editorial = catalogSeoForSection(normalized, city);
   if (editorial)
     return { metaTitle: editorial.metaTitle, metaDescription: editorial.metaDescription };
   const title = catalogSectionTitle(normalized, fallback.title);

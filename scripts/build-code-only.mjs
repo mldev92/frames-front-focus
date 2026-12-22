@@ -16,6 +16,7 @@ import { loadProgressiveCatalog, progressiveDataFile, progressivePage } from "./
 import { isLensLinePath, lensLineDataFile, lensLineListing, lensLinePaths, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
 import { isNewProductPath, loadNewProductCatalog, newProductDataFile, newProductPaths } from "./new-product-published-catalog.mjs";
 import { captureLivePages, linkClosure, missingProducts, NEW_PAGE_LIMIT, readLiveCatalog } from "./live-catalog-pages.mjs";
+import { captureBrandPages } from "./brand-landing-pages.mjs";
 import { applySitemapUpdate, planSitemapUpdate, sitemapPaths } from "./release-sitemap.mjs";
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -265,6 +266,22 @@ if (newProductPages.length) {
     pages: [...(reviewed?.pages ?? []), ...(livePages?.pages ?? [])],
   }));
 }
+const brandData = await captureBrandPages({
+  parent: baseline.frontendSha,
+  backend: backendSha,
+  published: new Set(routes),
+  routes,
+  report,
+});
+const brandPages = brandData.pages.map(({ path: route }) => route).filter((route) => !routes.includes(route)).sort();
+for (const route of brandPages) {
+  if (redirects.has(route) || baseline.retiredPaths.includes(route) || !robotsAllows(robots, route)
+    || !routes.includes(route.slice(0, route.lastIndexOf("/", route.length - 2) + 1)))
+    throw Error("Brand page conflicts with published routing: " + route);
+  routes.push(route);
+}
+const brandFile = path.resolve("generated/brand-pages.json");
+await writeFile(brandFile, JSON.stringify(brandData));
 await writeFile(
   "generated/production-routes.json",
   JSON.stringify({
@@ -275,6 +292,7 @@ await writeFile(
     lensLinePaths: lensLinePages,
     newProductPaths: newProductPages,
     automaticPaths: [...automaticPages],
+    brandPaths: brandPages,
   }),
 );
 const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"), {
@@ -287,6 +305,7 @@ const env = {
   O100_LENS_LINE_CATALOG: decision.lensLineCatalog ? "1" : "",
   O100_NEW_PRODUCT_CATALOG: newProductPages.length ? "1" : "",
   O100_NEW_PRODUCT_FILE: newProductPages.length ? newProductFile : "",
+  O100_BRAND_PAGES_FILE: brandFile,
   O100_PUBLISHED_DIR: parent,
   O100_PRICE_FILE: priceRefresh?.file ?? "",
   VITE_RELEASE_SHA: sha,
@@ -397,7 +416,7 @@ if (automaticPages.size) {
   routes.splice(0, routes.length, ...final);
   report(`Новых карточек в продаже без страницы: ${missingCount}, добавлено: ${kept.size}.`);
 }
-additionalCatalogPaths.push(...newProductSitemapPaths);
+additionalCatalogPaths.push(...newProductSitemapPaths, ...brandPages);
 const assembledSitemap = appendStandaloneSitemap(sitemap, standalonePaths, additionalCatalogPaths);
 const sitemapUpdate = liveCatalog && planSitemapUpdate({
   paths: sitemapPaths(assembledSitemap),
@@ -436,6 +455,7 @@ const expectedPages = new Set([
   ...standalonePaths.map((route) => route.slice(1) + "index.html"),
   ...lensLinePages.map((route) => route.slice(1) + "index.html"),
   ...newProductPages.map((route) => route.slice(1) + "index.html"),
+  ...brandPages.map((route) => route.slice(1) + "index.html"),
 ]);
 if (outputPages.length !== expectedPages.size || outputPages.some((f) => !expectedPages.has(f)))
   throw Error("Code-only release changed routes");
@@ -467,6 +487,7 @@ const manifest = {
     ...standalonePaths,
     ...lensLinePages,
     ...newProductPages,
+    ...brandPages,
   ],
   files,
   templateFiles,
@@ -511,6 +532,8 @@ const manifest = {
     ...(routingRedirects.length ? { routingRedirects } : {}),
     ...(decision.seoRouting ? { seoRouting: true } : {}),
     ...(decision.uxRouting ? { uxRouting: true } : {}),
+    ...(decision.brandRouting ? { brandRouting: true } : {}),
+    ...(brandPages.length ? { brandPages, brandPagesSha256: digest(await readFile(brandFile)) } : {}),
   },
 };
 // Панель из React-компонента теперь входит в обычный бандл.
