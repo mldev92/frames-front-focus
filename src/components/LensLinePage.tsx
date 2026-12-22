@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { CatalogBreadcrumbs } from "@/components/CatalogNavigation";
+import { LensLineConditions, LensLineDetails } from "@/components/LensLineInfo";
 import { LensAvailabilityBadge, LensLineBrandMark, LensLinePrice } from "@/components/LensLineParts";
 import { LensSearchRow } from "@/components/LensSearch";
 import { brandDisplayLabel, LensDetailDialog } from "@/components/LensWizard/LensWizard";
@@ -14,6 +15,7 @@ import {
   type LensLineCard,
   type LensRecommendCard,
 } from "@/lib/api/lens-recommend";
+import { lensLineDescription } from "@/lib/lens-line-description";
 import { cheapestLensOffer, lensDesignLine, lensIndexLabel, visibleLensLineOffers } from "@/lib/lens-line-pages";
 import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
 import { useCart } from "@/lib/store/cart";
@@ -25,7 +27,7 @@ const actionClass =
 
 /**
  * Страница линейки очковых линз (дизайнер 16.12.2026): всё, что раньше было
- * на карточке каталога, — варианты, звонок, консультация, запись к врачу.
+ * на карточке каталога, — варианты, звонок, заказ звонка, запись к врачу; описание и условия — выше кнопок.
  * Сервер и сборка рисуют данные Санкт-Петербурга; после гидратации цены
  * и варианты берутся для города посетителя.
  */
@@ -80,6 +82,8 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
   }, [cityHydrated, city, line.id, reload]);
 
   const visible = offers ? visibleLensLineOffers(line, offers) : null;
+  // До загрузки вариантов (и в опубликованном HTML) — сведения из базы, затем текст владельца.
+  const description = lensLineDescription(line, visible);
 
   const addCheapest = async () => {
     setAdding(true);
@@ -106,7 +110,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
       />
 
       <section className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
-        <div className="flex min-h-36 items-center justify-center rounded-2xl border border-border bg-white p-6 lg:min-h-96 lg:p-10">
+        <div className="flex min-h-36 items-center justify-center rounded-2xl border border-border bg-white p-6 lg:sticky lg:top-24 lg:min-h-96 lg:self-start lg:p-10">
           <LensLineBrandMark card={line} loading="eager" className="max-h-20 w-auto max-w-[60%] object-center lg:max-h-40 lg:max-w-[70%]" />
         </div>
 
@@ -119,6 +123,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
           {designLine && (
             <div className="mt-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">{designLine}</div>
           )}
+          <p className="mt-4 min-h-[3lh] text-base leading-relaxed">{description.lead}</p>
 
           <div className="mt-5 flex items-baseline gap-2.5">
             <span className="font-serif text-5xl leading-none">{lensIndexLabel(line.indexes)}</span>
@@ -148,6 +153,8 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
             <LensLinePrice card={line} size="page" />
           </div>
 
+          <LensLineConditions availability={line.availability} city={city} />
+
           <div className="mt-6 grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -176,7 +183,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
               }
               className={actionClass}
             >
-              Консультация по телефону
+              Заказать звонок
             </button>
             <button type="button" onClick={() => setAppointmentOpen(true)} className={actionClass}>
               Записаться к врачу
@@ -184,6 +191,8 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
           </div>
         </div>
       </section>
+
+      <LensLineDetails description={description} />
 
       <section ref={variantsRef} id="varianty" className="mt-14 scroll-mt-24" aria-labelledby="lens-line-variants">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">

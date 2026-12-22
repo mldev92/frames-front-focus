@@ -108,7 +108,7 @@ test("карточка каталога: вся — ссылка, кнопки �
   assert.match(card, />\s*Подробнее\s*</);
   assert.match(card, /"В корзину"/);
   // Подписи кнопок, переехавших на страницу линейки, в разметке карточки не встречаются.
-  for (const moved of ["Варианты", "Позвонить", "Консультация по телефону", "Записаться к врачу"]) {
+  for (const moved of ["Варианты", "Позвонить", "Консультация по телефону", "Заказать звонок", "Записаться к врачу"]) {
     assert.doesNotMatch(card, new RegExp(`>\\s*${moved}\\s*<`), moved);
   }
   assert.doesNotMatch(card, /LensSearchRow|open-callback|AppointmentModal|tel:|phoneHref/);
@@ -116,7 +116,7 @@ test("карточка каталога: вся — ссылка, кнопки �
 
 test("страница линейки: варианты и четыре кнопки, цены по городу посетителя", async () => {
   const page = await readFile(new URL("../../src/components/LensLinePage.tsx", import.meta.url), "utf8");
-  for (const label of ["Варианты", "Позвонить", "Консультация по телефону", "Записаться к врачу", "В корзину"]) {
+  for (const label of ["Варианты", "Позвонить", "Заказать звонок", "Записаться к врачу", "В корзину"]) {
     assert.match(page, new RegExp(label), label);
   }
   assert.match(page, /<LensSearchRow/);
