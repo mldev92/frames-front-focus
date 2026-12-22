@@ -47,7 +47,7 @@ function AboutPage() {
         {[
           ["20+", "лет опыта"],
           ["90 000+", "довольных клиентов"],
-          ["5 салонов", "1 в СПБ и 4 в Новокузнецке"],
+          ["4 салона", "1 в СПБ и 3 в Новокузнецке"],
         ].map(([n, l]) => (
           <div key={l} className="bg-surface p-8 rounded-sm">
             <div className="font-serif text-5xl text-brand">{n}</div>

@@ -298,8 +298,9 @@ export function SalonsSection() {
         .salon-city-panel {
           animation: salonFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
+        .salons-grid-2col > .salon-card-hover:last-child:nth-child(odd) { grid-column: 1 / -1; }
         @media (max-width: 860px) {
-          .salons-grid-2col { grid-template-columns: 1fr !important; }
+          .salons-grid-2col, .salons-grid-2col > .salon-card-hover { grid-template-columns: 1fr !important; }
           .salon-card-wide { grid-template-columns: 1fr !important; }
         }
         @media (max-width: 640px) {
@@ -448,6 +449,8 @@ export function SalonsSection() {
                   phoneHref={contact.phone.href}
                   phoneLabel={contact.phone.label}
                   twogisHalf={index !== 1}
+                  // Последняя карточка без пары занимает весь ряд.
+                  wide={index === NK_SALONS.length - 1 && index % 2 === 0}
                 />
               ))}
             </div>
@@ -466,7 +469,7 @@ export function SalonsSection() {
           }}
         >
           <p style={{ fontSize: 15, color: "var(--muted-foreground)", lineHeight: 1.6 }}>
-            <strong style={{ color: "var(--foreground)", fontWeight: 600 }}>5 салонов</strong> в 2 городах
+            <strong style={{ color: "var(--foreground)", fontWeight: 600 }}>4 салона</strong> в 2 городах
             {" · "}Диагностика зрения бесплатно при заказе очков
           </p>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
