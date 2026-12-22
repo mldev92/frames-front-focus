@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MyopiaLensDetail } from "@/components/pages/MyopiaLensPage";
+import { MyopiaLensDetail } from "@/components/pages/MyopiaBrandPage";
 import { getMyopiaDetailModel, myopiaDetailHead } from "@/lib/myopia-lenses";
 
 const model = getMyopiaDetailModel("myopilux-plus");
