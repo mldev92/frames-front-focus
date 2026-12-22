@@ -102,6 +102,42 @@ function reviewedUxRouting(parent, target) {
   return applyUxRouting(lf(parent)) === lf(target);
 }
 
+// Отборы на страницах брендов обоих городов открывают оболочку, как в самом каталоге: иначе
+// сервер отдавал бы снимок страницы без отбора. Ту же строку заменяет deploy/merge-routing.php.
+export const brandRoutingEdit = {
+  before: String.raw`RewriteRule ^(?:catalog_[sn]/(?:opravy|solntsezashchitnye_ochki|soputstvuyushchie_tovary)|catalog_s/opravy/(?:zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo)|(?:catalog_s/kontaktnye_linzy_|catalog_n/kontaktnye_linzy)(?:/(?:prozrachnye|toricheskie|tsvetnye|multifokalnye|dlya_kontrolya_miopii))?)/?$ /o100_frontend_current/_shell.html [END]`,
+  after: String.raw`RewriteRule ^(?:catalog_[sn]/(?:opravy|solntsezashchitnye_ochki|soputstvuyushchie_tovary)|catalog_s/opravy/(?:zhenskie|muzhskie|detskie_1|hugo)|catalog_[sn]/opravy/(?:lions-heart|guess|stepper|silhouette|carrera|vogue|polaroid|safilo-seventh-street)|(?:catalog_s/kontaktnye_linzy_|catalog_n/kontaktnye_linzy)(?:/(?:prozrachnye|toricheskie|tsvetnye|multifokalnye|dlya_kontrolya_miopii))?)/?$ /o100_frontend_current/_shell.html [END]`,
+};
+
+function reviewedBrandRouting(parent, target) {
+  const lf = (ref) => git("show", ref + ":" + apacheTemplate).replaceAll("\r\n", "\n").split("\n");
+  const before = lf(parent);
+  if (before.filter((line) => line === brandRoutingEdit.before).length !== 1) return false;
+  return isDeepStrictEqual(before.map((line) => (line === brandRoutingEdit.before ? brandRoutingEdit.after : line)), lf(target));
+}
+
+// Страницы брендов в обоих каталогах (SEO 22.12.2026). Загрузчики получили только новые адреса
+// брендов: для остальных страниц ответы и ключи прежние. Каждый файл закреплён парой «было — стало»,
+// поэтому посторонние выпуски между подготовкой и публикацией не мешают, а любая другая правка
+// этих файлов снова требует полного снимка.
+export const brandPageReview = new Map([
+  ["src/data/frame-brand-landings.ts", ["b38dc7da2efe49d702fda55b9ea253e29646d3ff", "05e5f182754d25861f3f4f25c77b463a780c2a4c"]],
+  ["src/lib/catalog-route.ts", ["b88311b814cbea0fb12d4a03511bbd70f8fdea37", "60bb8d4d20a4cea5b290b3692e44ce10201f1499"]],
+  ["src/lib/frame-landing.ts", ["335f4a6dbd27d19a78a416ce5b2ab59d790c55d4", "a7103876da0e52f679be93e66f81261f921156da"]],
+  // Поиск по сайту: страницы брендов Новокузнецка. Данных готовых страниц справочник не меняет.
+  ["src/data/site-search.ts", ["9132367c4f7c2733d2ed0be0efdd61533a07c28c", "515c4e913c98329c965979a2332f106b0b778c32"]],
+  ["src/lib/search-query.ts", ["f58f0839234f9de1ddf23332df96a479872f2463", "f440e2448016d9dd8ef47b9df32f698a540dc22b"]],
+]);
+
+function reviewedTransitions(parent, target) {
+  const blob = (ref, file) => git("ls-tree", ref, "--", file).match(/^100644 blob ([a-f0-9]{40})\t/)?.[1];
+  return new Set(
+    [...brandPageReview]
+      .filter(([file, [before, after]]) => blob(parent, file) === before && blob(target, file) === after)
+      .map(([file]) => file),
+  );
+}
+
 // Просмотренные изменения файлов загрузчиков для выпуска поверх одного родителя. Офлайн-сборка
 // не выполняет загрузчики: каждая страница собирается из опубликованных данных и сверяется с
 // ними вместе с идентификаторами страниц. Любая другая версия такого файла или другой родитель
@@ -172,9 +208,9 @@ export const lensLineSource = new Map([
 export const newProductParent = "7e893b3d06bc8ea9132ae5ca59bab1c746f35824";
 export const newProductSource = new Map([
   ["scripts/capture-new-product-pages.mjs", "f34acd27de18ab721df2d72b066edeefda47e88d"],
-  ["scripts/new-product-published-catalog.mjs", "abf9f7e02f2cbdd76d64aa264831a854aedbfcad"],
+  ["scripts/new-product-published-catalog.mjs", "0d2718ab742015dcc1f7c2f3e9609ef1ddaf96c4"],
   ["src/lib/api/bitrix.ts", "600dddd05f628812e2fb6860cee72885ca0e2278"],
-  ["src/lib/catalog-route.ts", "b88311b814cbea0fb12d4a03511bbd70f8fdea37"],
+  ["src/lib/catalog-route.ts", "60bb8d4d20a4cea5b290b3692e44ce10201f1499"],
   ["src/routes/catalog_n.$.tsx", "dd9182f80ec6d41baf978783367a2c6038363794"],
   ["src/routes/catalog_s.$.tsx", "65b392b160ec4a7f1381802bd14e7b2959d45c55"],
 ]);
@@ -262,6 +298,9 @@ const buildTools = new Set([
     "progressive-published-catalog",
     "new-product-published-catalog",
     "capture-new-product-pages",
+    "live-catalog-pages",
+    "brand-landing-pages",
+    "release-sitemap",
     "storefront-release-mode",
     "build-code-only",
     "code-only-workflow",
@@ -489,7 +528,8 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
   const seoRouting = paths.includes(apacheTemplate) && paths.includes(redirectTemplate)
     && reviewedSeoRouting(parent, target);
   const uxRouting = !seoRouting && paths.includes(apacheTemplate) && reviewedUxRouting(parent, target);
-  const reviewed = reviewedFiles(review, parent, target);
+  const brandRouting = !seoRouting && !uxRouting && paths.includes(apacheTemplate) && reviewedBrandRouting(parent, target);
+  const reviewed = new Set([...reviewedFiles(review, parent, target), ...reviewedTransitions(parent, target)]);
   let before, after, routingRedirects = seoRouting ? [multifocalRedirect] : undefined;
   const additions = new Map();
   if (paths.includes(registry)) {
@@ -515,7 +555,7 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
   }
   for (const file of paths) {
     if (seoRouting && (file === apacheTemplate || file === redirectTemplate)) continue;
-    if (uxRouting && file === apacheTemplate) continue;
+    if ((uxRouting || brandRouting) && file === apacheTemplate) continue;
     if (reviewed.has(file)) continue;
     // Стили страниц и скрипт beta-сборки не участвуют в данных и составе маршрутов.
     if (/^src\/content\/[^/]+\.css$/.test(file) || file === "scripts/generate-beta-index.mjs") continue;
@@ -607,6 +647,7 @@ export function releaseMode(parent, target = "HEAD", review = uxAuditReview) {
     ...(routingRedirects ? { routingRedirects } : {}),
     ...(seoRouting ? { seoRouting: true } : {}),
     ...(uxRouting ? { uxRouting: true } : {}),
+    ...(brandRouting ? { brandRouting: true } : {}),
     ...(stellestCatalog ? { stellestCatalog: true } : {}),
     ...(stellestRockIndexing ? { stellestRockIndexing: true } : {}),
     ...(progressiveCatalog ? { progressiveCatalog: true } : {}),

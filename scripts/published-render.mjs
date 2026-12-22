@@ -16,14 +16,19 @@ import {
   newProductHtmlProblems,
   newProductReplay,
 } from "./new-product-published-catalog.mjs";
+import { brandPageProblems, loadBrandPages } from "./brand-landing-pages.mjs";
 
 const [index, count] = process.argv.slice(2).map(Number);
-const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [] } = JSON.parse(
+const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [], brandPaths = [] } = JSON.parse(
   await readFile("generated/production-routes.json"),
 );
 const standalone = new Set(standalonePaths);
 const lensLinePages = new Set(lensLinePaths);
 const newProductPages = new Set(newProductPaths);
+const automaticPages = new Set(automaticPaths);
+const changedRoutes = [];
+const automaticLinks = [];
+const skippedPages = [];
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(await readFile(path.join(parent, "release-manifest.json")));
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
@@ -33,6 +38,9 @@ if (lensLinePages.size && !lensLines) throw Error("Lens line pages require the r
 const newProducts = loadNewProductCatalog(process.env.O100_BACKEND_SHA, manifest.frontendSha);
 if (newProductPages.size && (!newProducts || [...newProductPages].some((route) => !newProducts.has(route))))
   throw Error("New product pages require the reviewed data");
+const brandPages = loadBrandPages(process.env.O100_BACKEND_SHA, manifest.frontendSha);
+const newBrandPages = new Set(brandPaths);
+if (brandPaths.some((route) => !brandPages.has(route))) throw Error("Brand pages require recorded data");
 const prices = readPriceFile(process.env.O100_PRICE_FILE);
 const priceChanges = new Map();
 const allowed = new Set([
@@ -71,14 +79,15 @@ for (let i = index; i < routes.length; i += count) {
     file = routeFile(route);
   try {
     let source;
-    if (!standalone.has(route) && !lensLinePages.has(route) && !newProductPages.has(route)) {
+    if (!standalone.has(route) && !lensLinePages.has(route) && !newProductPages.has(route) && !newBrandPages.has(route)) {
       const bytes = await readFile(path.join(parent, file));
       if (createHash("sha256").update(bytes).digest("hex") !== manifest.files[file])
         throw Error("Published checksum mismatch");
       source = bytes.toString("utf8");
     }
     // Новая карточка видит только записанные ответы API своей страницы.
-    const replay = newProductPages.has(route) ? newProductReplay(newProducts.get(route)) : null;
+    const recorded = newProductPages.has(route) ? newProducts.get(route) : brandPages.get(route);
+    const replay = recorded ? newProductReplay(recorded) : null;
     let html;
     try {
       if (replay) globalThis.fetch = replay.fetch;
@@ -90,7 +99,7 @@ for (let i = index; i < routes.length; i += count) {
       globalThis.fetch = offlineFetch;
     }
     if (replay?.unexpected.length)
-      throw Error("New product page requested unrecorded API data: " + replay.unexpected.join(", "));
+      throw Error("Page requested unrecorded API data: " + replay.unexpected.join(", "));
     if (networkRequest) throw Error("Unexpected network dependency");
     const matches = publishedMatches(html);
     if (newProductPages.has(route)) {
@@ -103,6 +112,10 @@ for (let i = index; i < routes.length; i += count) {
       if (!isDeepStrictEqual(canonicals(html), ["https://optika100.com" + route])) {
         throw Error("New product page must have one matching canonical");
       }
+    } else if (brandPages.has(route)) {
+      const problems = brandPageProblems(html, matches, route);
+      if (problems.length) throw Error("Brand page lacks server HTML: " + problems.join(", "));
+      if (!source || !isDeepStrictEqual(publishedMatches(source), matches)) changedRoutes.push(route);
     } else if (lensLinePages.has(route)) {
       if (!matchesLensLineRoute(matches, route, lensLines)) {
         throw Error("Lens line page rendered a different route or data");
@@ -126,8 +139,11 @@ for (let i = index; i < routes.length; i += count) {
         route,
         progressive,
       );
-      for (const change of refreshPrices(expected, prices))
-        priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
+      const changes = refreshPrices(expected, prices);
+      for (const change of changes) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
+      // Дата в карте сайта: у карточки — изменения её товара, у списка — любого из показанных.
+      const own = Number(source.match(identity)?.[1]);
+      if (own ? changes.some(({ id }) => id === own) : changes.length) changedRoutes.push(route);
       if (!isDeepStrictEqual(expected, matches))
         throw Error("Route or catalog data changed");
       if (source.match(identity)?.[1] !== html.match(identity)?.[1])
@@ -143,15 +159,23 @@ for (let i = index; i < routes.length; i += count) {
     }
     if (!html.includes('type="module"') || !html.includes('id="$tsr-stream-barrier"'))
       throw Error("Missing hydration assets");
-    for (const link of catalogLinks(html))
+    const links = catalogLinks(html);
+    for (const link of links)
       if (!allowed.has(link)) throw Error("Unknown catalog link: " + link);
+    if (automaticPages.has(route)) automaticLinks.push([route, links]);
     const output = path.join("dist/client", file);
     await mkdir(path.dirname(output), { recursive: true });
     await writeFile(output, html);
     if (i % (count * 500) === 0)
       console.log("Rendering published routes:", i + 1, "/", routes.length);
   } catch (error) {
-    throw Error("Offline render failed at " + route, { cause: error });
+    if (!automaticPages.has(route)) throw Error("Offline render failed at " + route, { cause: error });
+    skippedPages.push({ route, message: error.message });
+    networkRequest = false;
   }
 }
+await writeFile(
+  `generated/route-changes-${index}.json`,
+  JSON.stringify({ changed: changedRoutes, links: automaticLinks, skipped: skippedPages }),
+);
 await writeFile(`generated/price-changes-${index}.json`, JSON.stringify([...priceChanges.values()]));

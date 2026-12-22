@@ -4,14 +4,16 @@ import { breadcrumbSchema } from "@/lib/seo-schema";
 import { productCardHref } from "@/data/categories";
 import { frameBrandForPath } from "./frame-brand-landings";
 import { frameLandingTitle } from "@/lib/frame-landing";
+import type { CityCode } from "@/lib/store/city";
 
-export function frameBreadcrumbs(path: string) {
-  const kind = frameLanding(path);
-  const brand = frameBrandForPath(path);
+export function frameBreadcrumbs(path: string, city: CityCode = "spb") {
+  const kind = frameLanding(path, city);
+  const brand = frameBrandForPath(path, city);
+  const root = city === "nvk" ? "/catalog_n/" : "/catalog_s/";
   const normalized = path.replace(/^\/+|\/+$/g, "");
   const parents = [
     { label: "Главная", href: "/" },
-    { label: "Оправы", href: "/catalog_s/opravy/" },
+    { label: "Оправы", href: `${root}opravy/` },
   ];
   return normalized === "opravy"
     ? parents
@@ -19,17 +21,17 @@ export function frameBreadcrumbs(path: string) {
         ...parents,
         {
           label: brand?.name ?? (kind === "women" ? "Женские оправы" : frameLandingTitle(path)),
-          href: `/catalog_s/${normalized}/`,
+          href: `${root}${normalized}/`,
         },
       ];
 }
 
-export function frameCatalogSchemas(path: string, data: CatalogPage) {
-  const kind = frameLanding(path);
+export function frameCatalogSchemas(path: string, data: CatalogPage, city: CityCode = "spb") {
+  const kind = frameLanding(path, city);
   if (!kind) return [];
   const productPath = kind === "brand" ? "opravy" : path.replace(/^\/+|\/+$/g, "");
   return [
-    breadcrumbSchema(frameBreadcrumbs(path)),
+    breadcrumbSchema(frameBreadcrumbs(path, city)),
     {
       type: "application/ld+json",
       children: JSON.stringify({
@@ -39,7 +41,7 @@ export function frameCatalogSchemas(path: string, data: CatalogPage) {
           "@type": "ListItem",
           position: (data.page - 1) * data.pageSize + index + 1,
           name: `${product.brand} ${product.name}`.trim(),
-          url: `https://optika100.com${productCardHref(product, "spb", `/catalog_s/${productPath}`)}`,
+          url: `https://optika100.com${productCardHref(product, city, `/${city === "nvk" ? "catalog_n" : "catalog_s"}/${productPath}`)}`,
         })),
       }).replace(/</g, "\\u003c"),
     },

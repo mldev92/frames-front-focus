@@ -20,6 +20,7 @@ import {
 import { LensLinesCatalog } from "@/components/LensLinesCatalog";
 import { LensSearch } from "@/components/LensSearch";
 import { FrameLandingIntro, FrameLandingFooter } from "@/components/FrameCatalogLanding";
+import { FrameBrandFooterNvk, NovokuznetskFrameBrands } from "@/components/FrameBrandNovokuznetsk";
 import { frameLanding, frameLandingTitle } from "@/lib/frame-landing";
 import { catalogHref, categoryForCatalogPath, catalogSectionTitle } from "@/data/categories";
 import { frameBreadcrumbs } from "@/data/frame-catalog-seo";
@@ -98,7 +99,7 @@ export function CatalogRouteView({
   const pending = useRouterState({ select: (state) => state.status === "pending" });
   const [mounted, setMounted] = useState(false);
   const normalizedSectionPath = sectionPath.replace(/^\/+|\/+$/g, "");
-  const landing = city === "spb" ? frameLanding(normalizedSectionPath) : undefined;
+  const landing = frameLanding(normalizedSectionPath, city);
   const listingFilters = useMemo(() => {
     const filters = searchToFilters(search);
     if (landing === "brand") delete filters.brand;
@@ -120,7 +121,7 @@ export function CatalogRouteView({
   const sectionTitle = catalogSectionTitle(sectionPath, config.title);
   const categoryHref = catalogHref(category, city);
   const crumbs = landing
-    ? frameBreadcrumbs(sectionPath).slice(1)
+    ? frameBreadcrumbs(sectionPath, city).slice(1)
     : normalizedSectionPath.includes("/")
       ? [{ label: config.title, href: categoryHref }, { label: sectionTitle }]
       : [{ label: sectionTitle }];
@@ -226,7 +227,7 @@ export function CatalogRouteView({
       <CatalogListing
         title={
           landing
-            ? frameLandingTitle(normalizedSectionPath)
+            ? frameLandingTitle(normalizedSectionPath, city)
             : isContactLensRoot
               ? "Контактные линзы в Санкт-Петербурге"
               : sectionTitle
@@ -241,7 +242,7 @@ export function CatalogRouteView({
         }
         headerAfterTitle={
           landing ? (
-            <FrameLandingIntro path={normalizedSectionPath} kind={landing} data={landingData} />
+            <FrameLandingIntro path={normalizedSectionPath} kind={landing} data={landingData} city={city} />
           ) : isContactLensRoot || isColoredContactLens ? (
             <ContactLensCatalogIntro
               data={result.data}
@@ -269,15 +270,17 @@ export function CatalogRouteView({
         appliedPriceMax={search.priceMax}
         page={search.page ?? 1}
         loading={mounted && pending}
-        productBasePath={landing === "brand" ? "/catalog_s/opravy" : catalogPath}
+        productBasePath={landing === "brand" ? catalogHref("opravy", city).replace(/\/$/, "") : catalogPath}
         city={city}
         onStateChange={onStateChange}
       />
       {isContactLensRoot && <ContactLensCatalogGuide total={result.data.total} />}
       {isContactLensRoot && <ContactLensCatalogFooter />}
-      {landing && (
+      {landing && city === "spb" && (
         <FrameLandingFooter path={normalizedSectionPath} kind={landing} data={landingData} />
       )}
+      {landing && city === "nvk" && <FrameBrandFooterNvk path={normalizedSectionPath} data={landingData} />}
+      {city === "nvk" && normalizedSectionPath === "opravy" && <NovokuznetskFrameBrands />}
       {city === "spb" && <CatalogSeoContent sectionPath={sectionPath} />}
     </>
   );

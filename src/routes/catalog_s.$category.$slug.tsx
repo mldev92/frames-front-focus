@@ -49,6 +49,7 @@ import { catalogConfig } from "@/routes/catalog_s.$category";
 import { stellestCardHeading } from "@/lib/stellest-cards";
 import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, productOgTitle, productPageTitle, productSchemaScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
+import { frameBrandRobots } from "@/lib/frame-landing";
 import { progressiveSchemas } from "@/lib/progressive-lenses";
 import {
   catalogLoaderDeps,
@@ -72,7 +73,7 @@ export const Route = createFileRoute("/catalog_s/$category/$slug")({
     if (!resolved) throw notFound();
     return resolved;
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, match }) => {
     if (!loaderData) return { meta: [{ title: "Товар · ОПТИКА 100%" }] };
     if (loaderData.kind === "catalog") {
       if (isMissingCatalogPage(loaderData.result)) return { meta: [{ title: NOT_FOUND_TITLE }] };
@@ -90,6 +91,7 @@ export const Route = createFileRoute("/catalog_s/$category/$slug")({
           { name: "description", content: sectionSeo.metaDescription },
           { property: "og:title", content: sectionSeo.metaTitle },
           { property: "og:description", content: sectionSeo.metaDescription },
+          ...frameBrandRobots(loaderData.sectionPath, "spb", match.search),
         ],
         links: [{
           rel: "canonical",

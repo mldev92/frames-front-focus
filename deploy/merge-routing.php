@@ -52,6 +52,26 @@ if ($argc === 6) {
         if (file_put_contents($output, implode($eol, $lines)) === false) throw new RuntimeException('Cannot write UX routing');
         exit;
     }
+    if (($manifest['codeOnly']['brandRouting'] ?? false) === true) {
+        // Отборы на страницах брендов: замена одной строки, как в scripts/storefront-release-mode.mjs (brandRoutingEdit).
+        if ($rules !== [] || ($manifest['codeOnly']['seoRouting'] ?? false) === true) {
+            throw new RuntimeException('Brand routing cannot be combined with other routing updates');
+        }
+        $rule = static fn(string $frames) => 'RewriteRule ^(?:catalog_[sn]/(?:opravy|solntsezashchitnye_ochki|soputstvuyushchie_tovary)|'.$frames
+            .'|(?:catalog_s/kontaktnye_linzy_|catalog_n/kontaktnye_linzy)(?:/(?:prozrachnye|toricheskie|tsvetnye|multifokalnye|dlya_kontrolya_miopii))?)/?$ /o100_frontend_current/_shell.html [END]';
+        $before = $rule('catalog_s/opravy/(?:zhenskie|muzhskie|detskie_1|lions-heart|guess|stepper|silhouette|carrera|hugo)');
+        $after = $rule('catalog_s/opravy/(?:zhenskie|muzhskie|detskie_1|hugo)|catalog_[sn]/opravy/(?:lions-heart|guess|stepper|silhouette|carrera|vogue|polaroid|safilo-seventh-street)');
+        $eol = str_contains($text, "\r\n") ? "\r\n" : "\n";
+        $lines = explode($eol, $text);
+        $template = explode("\n", str_replace("\r\n", "\n", file_get_contents($templateDir.'/production.htaccess')));
+        $found = array_keys($lines, $before, true);
+        if (count($found) !== 1 || in_array($after, $lines, true) || count(array_keys($template, $after, true)) !== 1) {
+            throw new RuntimeException('Brand routing baseline changed');
+        }
+        $lines[$found[0]] = $after;
+        if (file_put_contents($output, implode($eol, $lines)) === false) throw new RuntimeException('Cannot write brand routing');
+        exit;
+    }
     if (!is_array($rules) || !array_is_list($rules) || !$rules) throw new RuntimeException('Exact redirect list required');
     $multifocal = 'RedirectMatch 301 ^/catalog_n/multifokalnye/?$ https://optika100.com/catalog_n/kontaktnye_linzy/multifokalnye/';
     if (($manifest['codeOnly']['seoRouting'] ?? false) === true) {

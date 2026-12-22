@@ -88,7 +88,7 @@ export function useSearchAutocomplete(query: string, city: CityCode) {
     : [];
   const pages = enabled
     ? searchSiteContent(query, 30)
-        .filter((page) => city === "spb" || page.region !== "spb")
+        .filter((page) => !page.region || page.region === city)
         .slice(0, 4)
     : [];
   return {

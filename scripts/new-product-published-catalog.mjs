@@ -26,9 +26,15 @@ export function newProductCity(route) {
   return route.startsWith("/catalog_n/") ? "nvk" : "spb";
 }
 
+// Товар прямо в категории (/catalog_s/futlyary/<код>/) открывает маршрут $category/$slug внутри
+// макета $category; товар в подразделе — общий маршрут $.
+const isShortPath = (route) => route.split("/").filter(Boolean).length === 3;
+
 /** Загрузчик этого маршрута рендерит карточку по этому адресу. */
 export function isNewProductRoute(routeId, route) {
-  return isNewProductPath(route) && routeId === newProductRouteIds[newProductCity(route)];
+  if (!isNewProductPath(route)) return false;
+  const splat = newProductRouteIds[newProductCity(route)];
+  return isShortPath(route) ? [splat + "category", splat + "category/$slug"].includes(routeId) : routeId === splat;
 }
 
 /** Те же запросы, что делает загрузчик /catalog_s/$ или /catalog_n/$ для карточки (getProduct + getRelated). */
@@ -102,7 +108,9 @@ export function validateNewProductCatalog(data, backendSha, parentSha, now = Dat
 
 export function loadNewProductCatalog(backendSha, parentSha, enabled = process.env.O100_NEW_PRODUCT_CATALOG === "1") {
   if (!enabled) return null;
-  return validateNewProductCatalog(JSON.parse(readFileSync(newProductDataFile, "utf8")), backendSha, parentSha);
+  // Сборка кладёт в отдельный файл записанные вручную и найденные автоматически карточки.
+  const file = process.env.O100_NEW_PRODUCT_FILE || newProductDataFile;
+  return validateNewProductCatalog(JSON.parse(readFileSync(file, "utf8")), backendSha, parentSha);
 }
 
 export function newProductPaths(pages) {
@@ -133,9 +141,12 @@ export function newProductReplay(page) {
 export function matchesNewProductRoute(matches, route, page) {
   const leaf = matches.at(-1);
   const product = leaf?.data?.data?.product;
-  return matches.length === 2
+  const splat = newProductRouteIds[newProductCity(route)];
+  const nested = isShortPath(route);
+  return matches.length === (nested ? 3 : 2)
     && matches[0].id === "__root__/" && matches[0].data === undefined
-    && typeof leaf.id === "string" && leaf.id.startsWith(newProductRouteIds[newProductCity(route)] + "/")
+    && (!nested || matches[1].id.startsWith(splat + "category/"))
+    && typeof leaf.id === "string" && leaf.id.startsWith(splat + (nested ? "category/$slug/" : "/"))
     && leaf.data.kind === "product"
     && leaf.data.sectionPath === productRequests(route).sectionPath
     && product?.id === page.productId && product.canonicalPath === route

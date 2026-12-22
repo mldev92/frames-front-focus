@@ -6,6 +6,8 @@ import { ProductPage } from "./catalog_s.$category.$slug";
 import { categoryForCatalogPath } from "@/data/categories";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
+import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
+import { frameBrandRobots } from "@/lib/frame-landing";
 import { productMetaDescription, productCanonicalUrl, productSchemaScripts } from "@/lib/product-seo";
 import {
   catalogLoaderDeps,
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/catalog_n/$category/$slug")({
     if (!resolved) throw notFound();
     return resolved;
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, match }) => {
     if (!loaderData) return { meta: [{ title: "Товар · ОПТИКА 100%" }] };
     if (loaderData.kind === "catalog") {
       if (isMissingCatalogPage(loaderData.result)) return { meta: [{ title: NOT_FOUND_TITLE }] };
@@ -38,11 +40,13 @@ export const Route = createFileRoute("/catalog_n/$category/$slug")({
         title: "Каталог", metaTitle: "Каталог · ОПТИКА 100%", metaDescription: "Каталог ОПТИКА 100%.",
       }, "nvk");
       return {
+        scripts: loaderData.result.state === "ok" ? frameCatalogSchemas(loaderData.sectionPath, loaderData.result.data, "nvk") : [],
         meta: [
           { title: sectionSeo.metaTitle },
           { name: "description", content: sectionSeo.metaDescription },
           { property: "og:title", content: sectionSeo.metaTitle },
           { property: "og:description", content: sectionSeo.metaDescription },
+          ...frameBrandRobots(loaderData.sectionPath, "nvk", match.search),
         ],
         links: [
           {

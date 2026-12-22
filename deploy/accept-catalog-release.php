@@ -60,6 +60,14 @@ try {
             }
         }
     }
+    if (($manifest['codeOnly']['brandRouting'] ?? false) === true) {
+        foreach (['/catalog_n/opravy/guess/?gender=probe', '/catalog_s/opravy/vogue/?page=2'] as $path) {
+            [$status, $body] = $request($path);
+            if ($status !== 200 || hash('sha256', $body) !== ($manifest['files']['_shell.html'] ?? '')) {
+                throw new RuntimeException('Brand routing shell mismatch: '.$path);
+            }
+        }
+    }
     if (($manifest['codeOnly']['uxRouting'] ?? false) === true) {
         // Ссылки с городом и фильтрами открывают оболочку, служебный адрес 404 не отдаёт страницу.
         foreach (['/katalog/?city=nvk', '/catalog_s/kontaktnye_linzy_/?design=probe',
