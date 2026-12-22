@@ -158,6 +158,6 @@ test("MiSight: шаги получения QR и кнопки мессендже
     .map((part) => block.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
   // текст крупнее и чёрный (не text-sm / text-foreground)
-  assert.match(block, /text-base[^"]*text-black/);
+  assert.match(block, /text-lg[^"]*text-black/);
   assert.doesNotMatch(block, /text-sm leading-snug text-foreground/);
 });
