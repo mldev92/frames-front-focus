@@ -181,7 +181,7 @@ function HomePage() {
               <span>оправ от 120 брендов</span>
             </div>
             <div>
-              <strong>{city === "nvk" ? "4 салона" : "Салон в центре"}</strong>
+              <strong>{city === "nvk" ? "3 салона" : "Салон в центре"}</strong>
               <span>{city === "nvk" ? "Новокузнецк" : "Санкт-Петербург"}</span>
             </div>
             <div>

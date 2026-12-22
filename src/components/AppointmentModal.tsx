@@ -52,11 +52,6 @@ const SERVICES: { id: ServiceType; label: string }[] = [
 
 const APPOINTMENT_CLINICS = [
   {
-    id: "bardina",
-    clinicUid: "04915758-e503-11ef-ba4a-a8a1599d2915",
-    label: "Новокузнецк, пр-кт. Бардина, 42 (Дом Быта)",
-  },
-  {
     id: "zapsibovtsev",
     clinicUid: "4947eacd-e521-11ef-ba4a-a8a1599d2915",
     label: "Новокузнецк, пр-кт. Запсибовцев, 37 (ост. Роддом)",

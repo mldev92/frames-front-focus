@@ -222,8 +222,8 @@ test("about page uses current company figures and footer exposes one about link"
   assert.doesNotMatch(about, /2005|50 000\+/);
   assert.match(about, /с 2006 года/);
   assert.match(about, /90 000\+/);
-  assert.match(about, /5 салонов/);
-  assert.match(about, /1 в СПБ и 4 в Новокузнецке/);
+  assert.match(about, /4 салона/);
+  assert.match(about, /1 в СПБ и 3 в Новокузнецке/);
   assert.doesNotMatch(footer, /Почему мы\?|\/o-nas\/#pochemu-my/);
 });
 

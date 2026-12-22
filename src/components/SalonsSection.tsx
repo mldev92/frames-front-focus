@@ -466,7 +466,7 @@ export function SalonsSection() {
           }}
         >
           <p style={{ fontSize: 15, color: "var(--muted-foreground)", lineHeight: 1.6 }}>
-            <strong style={{ color: "var(--foreground)", fontWeight: 600 }}>5 салонов</strong> в 2 городах
+            <strong style={{ color: "var(--foreground)", fontWeight: 600 }}>4 салона</strong> в 2 городах
             {" · "}Диагностика зрения бесплатно при заказе очков
           </p>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
