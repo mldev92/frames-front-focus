@@ -769,7 +769,7 @@ function LensPurchaseOptions({
                     src={option.image}
                     alt=""
                     referrerPolicy="no-referrer"
-                    className="h-full w-full rounded-md object-cover"
+                    className="h-full w-full rounded-md object-contain"
                   />
                 ) : (
                   <span className="text-[10px] font-medium">{option.label.slice(0, 2)}</span>

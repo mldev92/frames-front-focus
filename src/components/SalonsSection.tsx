@@ -190,7 +190,7 @@ const SalonCard = ({
   wide,
 }: SalonCardProps) => (
   <div
-    className="salon-card-hover"
+    className={wide ? "salon-card-hover salon-card-wide" : "salon-card-hover"}
     style={{
       background: "var(--card)",
       border: "1px solid var(--border)",
@@ -202,6 +202,7 @@ const SalonCard = ({
     }}
   >
     <div
+      className="salon-photo"
       style={{
         aspectRatio: wide ? "auto" : "16/9",
         minHeight: wide ? 280 : undefined,
@@ -302,6 +303,7 @@ export function SalonsSection() {
         @media (max-width: 860px) {
           .salons-grid-2col, .salons-grid-2col > .salon-card-hover { grid-template-columns: 1fr !important; }
           .salon-card-wide { grid-template-columns: 1fr !important; }
+          .salon-card-wide > .salon-photo { aspect-ratio: 16/9 !important; min-height: 0 !important; }
         }
         @media (max-width: 640px) {
           .salons-header-wrap { flex-direction: column !important; align-items: flex-start !important; }

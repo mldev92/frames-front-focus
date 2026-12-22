@@ -280,7 +280,7 @@ export function ProgressiveCatalogGuide() {
             <GuidePhoto
               name="who"
               alt="Пожилая женщина в очках читает с планшета в саду"
-              className="absolute inset-0 object-[62%_50%]"
+              className="absolute inset-0 object-[62%_20%]"
             />
           </div>
           <div className="space-y-8">

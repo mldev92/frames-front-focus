@@ -273,9 +273,9 @@ function OrderCard({
             <ul className="flex flex-col gap-3">
               {order.items.map((item, i) => (
                 <li key={`${item.slug ?? item.name}-${i}`} className="flex items-center gap-4">
-                  <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-surface">
+                  <span className="grid h-14 w-14 shrink-0 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-xl border border-border bg-surface">
                     {item.img ? (
-                      <img src={item.img} alt="" className="h-full w-full object-cover" />
+                      <img src={item.img} alt="" className="h-full w-full bg-white object-contain" />
                     ) : (
                       <Eye className="h-5 w-5 text-muted-foreground" strokeWidth={1.6} />
                     )}

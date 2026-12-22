@@ -47,7 +47,7 @@ export function CartDrawer() {
                     src={l.image}
                     alt={l.name}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-20 object-cover rounded-sm bg-surface"
+                    className="w-20 h-20 object-contain rounded-sm bg-white"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs text-muted-foreground">{l.brand}</div>
