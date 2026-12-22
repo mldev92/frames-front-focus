@@ -954,7 +954,8 @@ function Checkout() {
                         style={{
                           width: "56px",
                           height: "56px",
-                          objectFit: "cover",
+                          objectFit: "contain",
+                          backgroundColor: "#fff",
                           borderRadius: "6px",
                           flexShrink: 0,
                         }}
@@ -1099,7 +1100,8 @@ function Checkout() {
                         style={{
                           width: "48px",
                           height: "48px",
-                          objectFit: "cover",
+                          objectFit: "contain",
+                          backgroundColor: "#fff",
                           borderRadius: "6px",
                           flexShrink: 0,
                         }}

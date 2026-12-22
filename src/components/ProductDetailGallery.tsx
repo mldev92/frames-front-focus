@@ -127,7 +127,7 @@ export function ProductDetailGallery({
               aria-pressed={image === currentImage}
               onClick={() => onSelect(image)}
               className={cn(
-                "grid size-12 place-items-center overflow-hidden rounded-md border-2 bg-surface sm:size-16",
+                "grid size-12 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-md border-2 bg-surface sm:size-16",
                 image === currentImage ? "border-brand" : "border-border hover:border-brand",
                 !hasMultiplePhotos && "hidden",
               )}
