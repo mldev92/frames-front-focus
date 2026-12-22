@@ -98,11 +98,23 @@ export function isMisightOffer(title: string, href: string): boolean {
   return /mi[\s-]*sight/i.test(`${title} ${href}`);
 }
 
+/** SEED 1 DAY Pure EDOF (32 шт.) в обоих городах; SEED … EDOF Multifocal — другой товар. */
+function isSeedEdofOfferProduct(product: { slug: string; name: string }): boolean {
+  const text = `${product.slug} ${product.name}`;
+  return /seed[\s_-]*1[\s_-]*day[\s_-]*pure[\s_-]*edof/i.test(text)
+    && /(^|[^0-9])32\s*(шт|sht)/i.test(text)
+    && !/multifocal/i.test(text);
+}
+
 /**
- * Товар участвует в акции: значок «Акция» ставится везде, где товар показан (аудит № 56).
- * Правило то же, что у блока акции в карточке товара, и не зависит от записи в админке:
- * карточки «Специальных предложений» редактируются отдельно и на значок не влияют.
+ * Плашка товара ставится везде, где товар показан (аудит № 56).
+ * «Акция» — правило то же, что у блока акции в карточке товара, и не зависит от записи в админке:
+ * карточки «Специальных предложений» редактируются отдельно и на плашку не влияют.
  */
-export function hasProductPromo(product: { slug: string; name: string }, city: CityCode): boolean {
-  return city === "spb" && isMisightPromoProduct(product);
+export function productOfferLabel(
+  product: { slug: string; name: string },
+  city: CityCode,
+): "Акция" | "Выгодное предложение" | undefined {
+  if (city === "spb" && isMisightPromoProduct(product)) return "Акция";
+  return isSeedEdofOfferProduct(product) ? "Выгодное предложение" : undefined;
 }

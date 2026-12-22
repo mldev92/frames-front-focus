@@ -19,7 +19,6 @@ import { myopiaBrandContent } from "@/components/pages/myopia-brand-content";
 import { Button } from "@/components/ui/button";
 import { productCardHref } from "@/data/categories";
 import { PRIMARY_SALON } from "@/data/contact";
-import { hasProductPromo } from "@/data/promotions";
 import type { Product } from "@/data/types";
 import { getCatalogPage } from "@/lib/api/bitrix";
 import { fetchLensSearch, type LensRecommendCard } from "@/lib/api/lens-recommend";
@@ -368,10 +367,8 @@ function ContactCard({
           wide && "md:justify-center md:border-l md:border-t-0 md:p-10",
         )}
       >
-        <p className="flex flex-wrap items-center gap-2 font-mono text-xs tracking-wide text-brand">
-          {model.brand}
-          {hasProductPromo(product, city) && <PromoBadge />}
-        </p>
+        <p className="font-mono text-xs tracking-wide text-brand">{model.brand}</p>
+        <PromoBadge product={product} city={city} />
         <h3 className="font-serif text-[1.375rem] font-medium leading-snug">
           <a href={href} className="hover:text-brand">
             {product.name.trim()}

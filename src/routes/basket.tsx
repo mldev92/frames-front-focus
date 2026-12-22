@@ -11,7 +11,7 @@ import { useState } from "react";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { LensCartLine } from "@/components/LensCartLine";
 import { CartRecommendations } from "@/components/CartRecommendations";
-import { EYEWEAR_PROMO, hasProductPromo } from "@/data/promotions";
+import { EYEWEAR_PROMO } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
 import { useStorefrontContent } from "@/lib/storefront-content";
 
@@ -82,9 +82,7 @@ function CartPage() {
                 <a href={l.canonicalPath} className="font-medium hover:text-brand">
                   {l.name}
                 </a>
-                {hasProductPromo(l, l.catalogNamespace === "catalog_n" ? "nvk" : "spb") && (
-                  <div className="mt-1"><PromoBadge /></div>
-                )}
+                <PromoBadge product={l} city={l.catalogNamespace === "catalog_n" ? "nvk" : "spb"} className="mt-1 block" />
                 {l.parameters.color && (
                   <div className="text-xs text-muted-foreground mt-1">
                     Цвет: {l.parameters.color}

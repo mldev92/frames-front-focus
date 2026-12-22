@@ -15,6 +15,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { AppointmentModal } from "@/components/AppointmentModal";
+import { PromoBadge } from "@/components/PromoBadge";
 import { Button } from "@/components/ui/button";
 import { PRIMARY_SALON } from "@/data/contact";
 import { doctorServicePrice, spbBiometryPrice } from "@/data/doctor-prices";
@@ -141,6 +142,12 @@ function ModelDesign({ model }: { model: MyopiaModel }) {
   return <p className="text-sm font-semibold text-brand">Оптический дизайн — {model.design}</p>;
 }
 
+/** Цены и ссылки страницы ведут в каталог СПб, поэтому и плашка — по правилам СПб. */
+function ModelOffer({ model }: { model: MyopiaModel }) {
+  if (model.kind !== "contact") return null;
+  return <PromoBadge product={{ slug: model.catalogSlug, name: model.name }} city="spb" />;
+}
+
 function ModelPrice({ model, price }: { model: MyopiaModel; price?: number }) {
   const packSize = model.kind === "contact" ? `${model.packSize} шт.` : undefined;
   if (price === undefined) {
@@ -191,6 +198,7 @@ function ModelCard({ model, price }: { model: MyopiaModel; price?: number }) {
         <p>{model.description}</p>
         {model.kind === "contact" && <p>{model.note}</p>}
       </div>
+      <ModelOffer model={model} />
       <ModelPrice model={model} price={price} />
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline" className="min-h-11">
