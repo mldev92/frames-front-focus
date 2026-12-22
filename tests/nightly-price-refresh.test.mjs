@@ -42,9 +42,12 @@ function night(overrides = {}) {
   return { io, calls, names: () => calls.map((c) => c[0]) };
 }
 
-test("изменение цены замечается, новые и исчезнувшие товары не считаются", () => {
+test("изменение цены и новый товар замечаются отдельно, исчезнувшие не считаются", () => {
   const previous = { 1: [100, null], 2: [500, null] };
-  assert.equal(priceState(previous, [row(1, 100), row(3, 9)]).changed, false);
+  assert.equal(priceState(previous, [row(1, 100)]).changed, false);
+  const fresh = priceState(previous, [row(1, 100), row(3, 9)]);
+  assert.deepEqual([fresh.changed, fresh.count, fresh.added], [true, 0, [3]]);
+  assert.deepEqual(priceState(null, [row(1, 90)]).added, []);
   assert.equal(priceState(previous, [row(1, 90, 100)]).changed, true);
   assert.equal(priceState(previous, [row(1, 90), row(2, 400)]).count, 2);
   assert.equal(priceState(null, [row(1, 90)]).count, null);
@@ -67,6 +70,25 @@ test("изменившиеся цены публикуются, старые в�
   ]);
   assert.deepEqual(calls[1][1], { storefront_ref: marker });
   assert.deepEqual(calls[2][1], { candidate_run_id: "77", expected_sha: marker });
+});
+
+test("новый товар без изменения цен публикуется, если сборка добавила страницу", async () => {
+  const changes = { readState: () => ({ 1: [100, null] }), fetchPrices: async () => [row(1, 100), row(3, 9)] };
+  const pages = (codeOnly) => async () => {
+    const value = manifest(0);
+    return { ...value, codeOnly: { ...value.codeOnly, ...codeOnly } };
+  };
+  const added = night({ ...changes, candidateManifest: pages({ automaticPages: 1 }) });
+  assert.equal(await nightlyRefresh(added.io), "published");
+  assert.deepEqual(added.calls.find(([name]) => name === "state")[1], { 1: [100, null], 3: [9, null] });
+  // Страница уже была или карточка пропущена: публиковать нечего, товар запоминается.
+  const nothing = night({ ...changes, candidateManifest: pages({}) });
+  assert.equal(await nightlyRefresh(nothing.io), "nothing-to-publish");
+  assert.equal(nothing.names().includes("deploy-production.yml"), false);
+  // Часть отложена лимитом: следующая ночь снова увидит новые товары.
+  const partial = night({ ...changes, candidateManifest: pages({ automaticPages: 150, automaticPagesLeft: 5 }) });
+  assert.equal(await nightlyRefresh(partial.io), "published");
+  assert.deepEqual(partial.calls.find(([name]) => name === "state")[1], { 1: [100, null] });
 });
 
 test("без изменения цен ничего не запускается", async () => {
