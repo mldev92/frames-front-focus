@@ -119,3 +119,15 @@ export const myopiaBrandContent: Readonly<Record<string, BrandContent>> = {
     legend: [clearCentre, "Оптика вокруг центра — контроль миопии"],
   },
 };
+
+/** Фото карточек на общей странице. Девочка из парка уже стоит в её шапке, поэтому у MyoCare другое фото. */
+export const myopiaLandingPhotos: Readonly<Record<string, { src: string; position?: string }>> = {
+  ...Object.fromEntries(
+    Object.entries(myopiaBrandContent).map(([slug, { hero }]) => [
+      slug,
+      { src: hero.src, position: hero.position },
+    ]),
+  ),
+  stellest: { src: photo.desk },
+  myocare: { src: photo.blackboard },
+};
