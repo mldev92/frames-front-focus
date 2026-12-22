@@ -9,11 +9,13 @@ import { PromoBadge } from "@/components/PromoBadge";
 import {
   biometryPath,
   Breadcrumbs,
+  cardClass,
   childExamPath,
   ClinicContact,
   contentWidth,
-  fittingSteps,
+  FittingSteps,
   PediatricBooking,
+  titleClass,
 } from "@/components/pages/MyopiaLensPage";
 import { myopiaBrandContent } from "@/components/pages/myopia-brand-content";
 import { Button } from "@/components/ui/button";
@@ -51,9 +53,6 @@ import { CITY_LABELS, useCityStore, type CityCode } from "@/lib/store/city";
 import { useStorefrontContact } from "@/lib/storefront-content";
 import { cn } from "@/lib/utils";
 
-const cardClass =
-  "flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-sm transition-shadow duration-300 hover:shadow-lg";
-const titleClass = "font-serif text-[clamp(1.75rem,3.6vw,2.75rem)] font-semibold leading-[1.1]";
 const cardButton = "min-h-11 rounded-full px-5";
 const textButton =
   "inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:text-brand hover:underline";
@@ -535,17 +534,7 @@ function BrandFitting() {
       <h2 id="myopia-steps" className={titleClass}>
         Как проходит подбор
       </h2>
-      <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {fittingSteps.map(([title, description], index) => (
-          <li key={title} className="rounded-[20px] border border-border bg-card p-5 sm:p-6">
-            <span className="grid size-10 place-items-center rounded-full bg-brand font-semibold text-brand-foreground">
-              {index + 1}
-            </span>
-            <h3 className="mt-4 font-serif text-xl">{title}</h3>
-            <p className="mt-2 text-sm leading-relaxed">{description}</p>
-          </li>
-        ))}
-      </ol>
+      <FittingSteps />
       <div className="mt-5 grid gap-6 rounded-[20px] border border-border bg-cream p-6 md:grid-cols-[1.5fr_1fr] md:p-10">
         <div>
           <h3 className="font-serif text-2xl">Подбор и наблюдение на Кирочной</h3>
