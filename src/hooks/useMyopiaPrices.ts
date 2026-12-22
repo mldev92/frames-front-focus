@@ -11,7 +11,7 @@ import { contactPackPrice, spectaclePairPrice } from "@/lib/myopia-prices";
 
 type Prices = Partial<Record<string, number>>;
 
-export function useMyopiaPrices(kind?: "spectacle" | "contact") {
+export function useMyopiaPrices() {
   const [prices, setPrices] = useState<Prices>({});
 
   useEffect(() => {
@@ -22,37 +22,33 @@ export function useMyopiaPrices(kind?: "spectacle" | "contact") {
       if (!signal.aborted) setPrices((previous) => ({ ...previous, ...next }));
     }
 
-    if (kind !== "contact") {
-      void apiFetch(getStoreApiUrl("lens_lines.php?city=spb"), { signal })
-        .then((response) => {
-          if (!response.ok) throw new Error(`Каталог очковых линз: ${response.status}`);
-          return response.json() as Promise<{ cards: LensLineCard[] }>;
-        })
-        .then(({ cards }) => cards)
-        .then((lines) =>
-          update(
-            Object.fromEntries(
-              spectacleMyopiaModels.map((model) => [model.slug, spectaclePairPrice(model, lines)]),
-            ),
+    void apiFetch(getStoreApiUrl("lens_lines.php?city=spb"), { signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Каталог очковых линз: ${response.status}`);
+        return response.json() as Promise<{ cards: LensLineCard[] }>;
+      })
+      .then(({ cards }) => cards)
+      .then((lines) =>
+        update(
+          Object.fromEntries(
+            spectacleMyopiaModels.map((model) => [model.slug, spectaclePairPrice(model, lines)]),
           ),
-        )
-        .catch(() => undefined);
-    }
+        ),
+      )
+      .catch(() => undefined);
 
-    if (kind !== "spectacle") {
-      void getCatalogPage(MYOPIA_CONTACT_SECTION, { city: "spb", limit: 24 }, signal)
-        .then(({ products }) =>
-          update(
-            Object.fromEntries(
-              contactMyopiaModels.map((model) => [model.slug, contactPackPrice(model, products)]),
-            ),
+    void getCatalogPage(MYOPIA_CONTACT_SECTION, { city: "spb", limit: 24 }, signal)
+      .then(({ products }) =>
+        update(
+          Object.fromEntries(
+            contactMyopiaModels.map((model) => [model.slug, contactPackPrice(model, products)]),
           ),
-        )
-        .catch(() => undefined);
-    }
+        ),
+      )
+      .catch(() => undefined);
 
     return () => controller.abort();
-  }, [kind]);
+  }, []);
 
   return prices;
 }

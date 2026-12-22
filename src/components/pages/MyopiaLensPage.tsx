@@ -35,9 +35,9 @@ import {
 } from "@/lib/myopia-lenses";
 import { formatPrice } from "@/lib/store/cart";
 
-const childExamPath = "/detskaya-diagnostika-spb/";
-const biometryPath = "/biometriya-glaza/";
-const contentWidth = "storefront-container";
+export const childExamPath = "/detskaya-diagnostika-spb/";
+export const biometryPath = "/biometriya-glaza/";
+export const contentWidth = "storefront-container";
 const sections = [
   ["Линзы для очков", "myopia-spectacles"],
   ["Контактные линзы", "myopia-contacts"],
@@ -46,7 +46,7 @@ const sections = [
   ["Вопросы родителей", "myopia-faq"],
 ] as const;
 
-const fittingSteps = [
+export const fittingSteps = [
   ["Обследование", "Врач проверяет зрение ребёнка и знакомится с его предыдущими рецептами."],
   [
     "Оценка динамики",
@@ -99,7 +99,7 @@ const parentQuestions = [
   ],
 ] as const;
 
-function Breadcrumbs({ model }: { model?: MyopiaModel }) {
+export function Breadcrumbs({ model }: { model?: MyopiaModel }) {
   return (
     <nav aria-label="Хлебные крошки" className="border-b border-border">
       <ol
@@ -207,7 +207,7 @@ function ModelCard({ model, price }: { model: MyopiaModel; price?: number }) {
   );
 }
 
-function PediatricBooking({ service = "glasses" }: { service?: "glasses" | "contacts" }) {
+export function PediatricBooking({ service = "glasses" }: { service?: "glasses" | "contacts" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -227,7 +227,7 @@ function PediatricBooking({ service = "glasses" }: { service?: "glasses" | "cont
   );
 }
 
-function ClinicContact() {
+export function ClinicContact() {
   const contact = useStorefrontContact("spb");
   return (
     <address className="space-y-2 text-sm not-italic leading-relaxed">
@@ -539,105 +539,5 @@ export function MyopiaLensLanding() {
         </div>
       </section>
     </div>
-  );
-}
-
-export function MyopiaLensDetail({ model }: { model: MyopiaModel }) {
-  const price = useMyopiaPrices(model.kind)[model.slug];
-  const contact = model.kind === "contact";
-  const alternatives = [...spectacleMyopiaModels, ...contactMyopiaModels].filter(
-    (other) => other.slug !== model.slug,
-  );
-
-  return (
-    <article>
-      <Breadcrumbs model={model} />
-      <header className={`${contentWidth} space-y-4 py-9 md:py-14`}>
-        <p className="text-sm font-semibold text-muted-foreground">
-          {contact ? "Контактные линзы" : "Линзы для очков"}
-        </p>
-        <h1 className="font-serif text-4xl leading-tight sm:text-5xl">
-          {model.brand} {model.name}
-        </h1>
-        <ModelDesign model={model} />
-        <p className="max-w-2xl leading-relaxed text-muted-foreground">{model.description}</p>
-        {contact && (
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{model.note}</p>
-        )}
-        <div className="space-y-3 pt-2">
-          <ModelPrice model={model} price={price} />
-          <div className="flex flex-wrap gap-3">
-            <CatalogButton model={model} variant="outline" />
-            <PediatricBooking service={contact ? "contacts" : "glasses"} />
-          </div>
-        </div>
-      </header>
-      <section aria-labelledby="myopia-model-fitting" className="border-y border-border bg-cream">
-        <div className={`${contentWidth} grid gap-8 py-8 md:grid-cols-[1.4fr_1fr] md:py-12`}>
-          <div className="space-y-3">
-            <h2 id="myopia-model-fitting" className="font-serif text-2xl">
-              {model.fitting.heading}
-            </h2>
-            <p className="leading-relaxed">{model.fitting.text}</p>
-            {model.fitting.source && (
-              <a
-                className="block text-sm text-brand underline underline-offset-4"
-                href={model.fitting.source.href}
-              >
-                {model.fitting.source.label}
-              </a>
-            )}
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {contact ? contactNotice : spectacleNotice}
-            </p>
-          </div>
-          <div className="space-y-3 border-l-2 border-brand pl-5">
-            <h3 className="font-serif text-xl">Подбор и наблюдение на Кирочной</h3>
-            <p className="text-sm leading-relaxed">
-              Начните с{" "}
-              <a
-                href={childExamPath}
-                className="font-semibold underline underline-offset-4 hover:text-brand"
-              >
-                приёма детского врача
-              </a>
-              . При необходимости врач назначит{" "}
-              <a
-                href={biometryPath}
-                className="font-semibold underline underline-offset-4 hover:text-brand"
-              >
-                биометрию Lenstar LS 900
-              </a>{" "}
-              и подскажет, когда прийти на повторный осмотр.
-            </p>
-            <ClinicContact />
-          </div>
-        </div>
-      </section>
-      <section
-        aria-labelledby="myopia-related"
-        className={`${contentWidth} space-y-4 py-8 md:py-12`}
-      >
-        <h2 id="myopia-related" className="font-serif text-2xl">
-          Другие линзы для контроля миопии
-        </h2>
-        <ul className="flex flex-wrap gap-2">
-          {alternatives.map((other) => (
-            <li key={other.slug}>
-              <Button asChild variant="outline" className="min-h-11 whitespace-normal">
-                <a href={myopiaDetailsPath(other)}>{other.name}</a>
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <a
-          href={MYOPIA_PATH}
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand underline-offset-4 hover:underline"
-        >
-          К сравнению очковых и контактных линз{" "}
-          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-        </a>
-      </section>
-    </article>
   );
 }
