@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isCrawler, needsVisitorRegion, visitorRegionAction } from "../../src/lib/visitor-region.ts";
+import { isCrawler, needsVisitorRegion, visitorChoseRegion, visitorRegionAction } from "../../src/lib/visitor-region.ts";
 
 const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 const nvkFrame = "/catalog_n/muzhskie/oprava_john_lennon_jls_wheels_matt_gun/";
@@ -41,4 +41,14 @@ test("other pages only get their region; the link never leaves the site", () => 
   assert.deepEqual(visitorRegionAction("/", { region: "nvk", href: null }), { region: "nvk", leaveNvkCatalog: false, href: null });
   assert.deepEqual(visitorRegionAction("/contacts/", { region: "all", href: null }), { region: "all", leaveNvkCatalog: false, href: null });
   assert.equal(visitorRegionAction(nvkFrame, { region: "all", href: "https://evil.test/" }).href, null);
+});
+
+test("город, который записала сама страница Новокузнецка, не считается выбором посетителя", () => {
+  const nvkPage = "/catalog_n/opravy/muzhskie/oprava/";
+  assert.equal(visitorChoseRegion(nvkPage, "all", "nvk"), false);
+  assert.equal(visitorChoseRegion(nvkPage, "nvk", "nvk"), false);
+  assert.equal(visitorChoseRegion(nvkPage, "all", "all"), false);
+  assert.equal(visitorChoseRegion(nvkPage, "all", "spb"), true);
+  assert.equal(visitorChoseRegion("/", "all", "nvk"), true);
+  assert.equal(visitorChoseRegion("/", "all", "all"), false);
 });
