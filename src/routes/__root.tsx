@@ -1,6 +1,7 @@
 import { CartMigration } from "@/components/CartMigration";
 import { LensPriceRefresh } from "@/components/LensPriceRefresh";
 import { StorefrontFreshness } from "@/components/StorefrontFreshness";
+import { VisitorRegion } from "@/components/VisitorRegion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -166,6 +167,7 @@ function RootComponent() {
           <Header />
           <CartMigration />
           <StorefrontFreshness />
+          <VisitorRegion />
           <LensPriceRefresh />
           <main className="min-w-0 flex-1 overflow-x-clip">
             <Outlet />
