@@ -20,6 +20,7 @@ import {
   validateNewProductCatalog,
 } from "../scripts/new-product-published-catalog.mjs";
 import { appendStandaloneSitemap } from "../scripts/standalone-pages.mjs";
+import { applySitemapUpdate } from "../scripts/release-sitemap.mjs";
 import { newProductParent, newProductSource } from "../scripts/storefront-release-mode.mjs";
 
 const parentSha = "a".repeat(40);
@@ -121,6 +122,21 @@ test("карточка Новокузнецка: запросы города nvk
   const matches = (routeId) => [{ id: "__root__/" }, { id: routeId + "/opravy/zhenskie/oprava_bulget_6432m_t01", data: leaf }];
   assert.equal(matchesNewProductRoute(matches("/catalog_n/$"), frame, nvkPage), true);
   assert.equal(matchesNewProductRoute(matches("/catalog_s/$"), frame, nvkPage), false);
+});
+
+test("товар прямо в категории открывает маршрут $category/$slug", () => {
+  const route = "/catalog_s/futlyary/ei_264_siniy/";
+  assert.equal(isNewProductRoute("/catalog_s/$category", route), true);
+  assert.equal(isNewProductRoute("/catalog_s/$category/$slug", route), true);
+  assert.equal(isNewProductRoute("/catalog_s/$", route), false);
+  assert.equal(isNewProductRoute("/catalog_n/$category/$slug", route), false);
+  assert.equal(isNewProductRoute("/catalog_s/$category/$slug", myocare), false);
+  const page = { path: route, productId: 7 };
+  const leaf = { kind: "product", sectionPath: "futlyary", data: { product: { id: 7, canonicalPath: route }, related: [] } };
+  const matches = [{ id: "__root__/" }, { id: "/catalog_s/$category/catalog_s/futlyary", data: { category: "futlyary" } }, { id: "/catalog_s/$category/$slug/catalog_s/futlyary/ei_264_siniy", data: leaf }];
+  assert.equal(matchesNewProductRoute(matches, route, page), true);
+  assert.equal(matchesNewProductRoute([matches[0], matches[2]], route, page), false);
+  assert.equal(matchesNewProductRoute([matches[0], { id: "/catalog_n/$category/x" }, matches[2]], route, page), false);
 });
 
 test("файл карточек принимается только для своего выпуска, свежим и полным", () => {
@@ -359,4 +375,23 @@ test("проверка PHP принимает ровно новые карточ
   const extraSitemap = candidate();
   extraSitemap.files["sitemap.xml"] = digest(appendStandaloneSitemap(sitemap, [], [...paths, "/unrelated/"]));
   rejected(extraSitemap, /Unexpected published sitemap change/);
+
+  // Даты и состав карты сайта: PHP получает из опубликованной карты ровно те же байты, что сборка.
+  const updated = (sitemapUpdate, bytes = applySitemapUpdate(appendStandaloneSitemap(sitemap, [], paths), sitemapUpdate)) => {
+    const value = candidate({ sitemapUpdate });
+    value.files["sitemap.xml"] = digest(bytes);
+    return value;
+  };
+  const update = { date: "2026-12-23", updated: [myocare, section], removed: [], added: [] };
+  const dated = verify(updated(update));
+  assert.equal(dated.status, 0, dated.stderr);
+  const removal = verify(updated({ ...update, updated: [myocare], removed: [section] }));
+  assert.equal(removal.status, 0, removal.stderr);
+  const plain = appendStandaloneSitemap(sitemap, [], paths);
+  rejected(updated(update, plain), /Unexpected published sitemap change/);
+  rejected(updated({ ...update, updated: ["/net/"] }, plain), /names an unknown page/);
+  rejected(updated({ ...update, removed: ["/uslugi/"] }, plain), /Only catalog pages may leave/);
+  rejected(updated({ ...update, added: ["/catalog_s/a/b/"] }, plain), /Added sitemap page is not published/);
+  rejected(updated({ ...update, date: "сегодня" }, plain), /Invalid sitemap update/);
+  rejected(updated({ ...update, removed: Array.from({ length: 501 }, (_, i) => `/catalog_s/a/${i}/`) }, plain), /Too many removed/);
 });

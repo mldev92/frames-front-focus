@@ -189,4 +189,56 @@ if ($sitemapPaths || $seoRouting) {
     }
     $sitemapHash = hash('sha256', substr_replace($sitemap, $entries, $end, 0));
 }
+// Даты изменённых страниц, переехавшие и новые карточки: то же преобразование, что в scripts/release-sitemap.mjs.
+$update = $binding['sitemapUpdate'] ?? null;
+if ($update !== null) {
+    $assembled = isset($entries) ? substr_replace($sitemap, $entries, $end, 0) : file_get_contents($current.'/sitemap.xml');
+    if (hash('sha256', $assembled) !== $sitemapHash) throw new RuntimeException('Invalid published sitemap');
+    if (!is_array($update) || !preg_match('~^\d{4}-\d{2}-\d{2}$~D', (string) ($update['date'] ?? ''))) {
+        throw new RuntimeException('Invalid sitemap update');
+    }
+    foreach (['updated', 'removed', 'added'] as $list) {
+        if (!is_array($update[$list] ?? null) || !array_is_list($update[$list])) throw new RuntimeException('Invalid sitemap update');
+        foreach ($update[$list] as $path) {
+            if (!is_string($path) || !preg_match('~^/(?:[^/<>"\r\n]+/)*$~D', $path)) throw new RuntimeException('Invalid sitemap path');
+        }
+    }
+    // Карту сайта не должен опустошить сбой выгрузки каталога.
+    if (count($update['removed']) > 500) throw new RuntimeException('Too many removed sitemap pages');
+    $files = $manifest['files'];
+    foreach ($update['removed'] as $path) {
+        if (!preg_match('~^/catalog_[sn]/~', $path)) throw new RuntimeException('Only catalog pages may leave the sitemap');
+    }
+    foreach ($update['added'] as $path) {
+        if (!preg_match('~^/catalog_[sn]/~', $path) || !isset($files[ltrim($path, '/').'index.html'])) {
+            throw new RuntimeException('Added sitemap page is not published');
+        }
+    }
+    $fresh = array_fill_keys($update['updated'], true);
+    $gone = array_fill_keys($update['removed'], true);
+    $left = $fresh + $gone;
+    $present = 0;
+    $tag = '<(?:changefreq|priority)>[^<]*</(?:changefreq|priority)>';
+    $assembled = preg_replace_callback(
+        '~  <url><loc>https://optika100\.com([^<]*)</loc>(?:<lastmod>[^<]*</lastmod>)?((?:'.$tag.')*)</url>\n~',
+        static function (array $match) use ($fresh, $gone, &$left, &$present, $update): string {
+            $present++;
+            $path = rawurldecode(str_replace(['&amp;', '&apos;'], ['&', "'"], $match[1]));
+            unset($left[$path]);
+            if (isset($gone[$path])) return '';
+            if (!isset($fresh[$path])) return $match[0];
+            return '  <url><loc>https://optika100.com'.$match[1].'</loc><lastmod>'.$update['date'].'</lastmod>'.$match[2]."</url>\n";
+        },
+        $assembled, -1
+    );
+    if ($assembled === null || $left) throw new RuntimeException('Sitemap update names an unknown page');
+    $lines = '';
+    foreach ($update['added'] as $path) {
+        $url = str_replace(['%2F', '&', "'"], ['/', '&amp;', '&apos;'], implode('/', array_map('rawurlencode', explode('/', $path))));
+        if (str_contains($assembled, '<loc>https://optika100.com'.$url.'</loc>')) throw new RuntimeException('Page already in published sitemap');
+        $lines .= '  <url><loc>https://optika100.com'.$url.'</loc><lastmod>'.$update['date']."</lastmod></url>\n";
+    }
+    $assembled = substr_replace($assembled, $lines, strrpos($assembled, '</urlset>'), 0);
+    $sitemapHash = hash('sha256', $assembled);
+}
 if ($manifest['files']['sitemap.xml'] !== $sitemapHash) throw new RuntimeException('Unexpected published sitemap change');

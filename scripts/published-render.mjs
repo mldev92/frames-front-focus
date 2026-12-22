@@ -18,12 +18,16 @@ import {
 } from "./new-product-published-catalog.mjs";
 
 const [index, count] = process.argv.slice(2).map(Number);
-const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [] } = JSON.parse(
+const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [] } = JSON.parse(
   await readFile("generated/production-routes.json"),
 );
 const standalone = new Set(standalonePaths);
 const lensLinePages = new Set(lensLinePaths);
 const newProductPages = new Set(newProductPaths);
+const automaticPages = new Set(automaticPaths);
+const changedRoutes = [];
+const automaticLinks = [];
+const skippedPages = [];
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(await readFile(path.join(parent, "release-manifest.json")));
 const stellest = loadStellestCatalog(process.env.O100_BACKEND_SHA);
@@ -126,8 +130,11 @@ for (let i = index; i < routes.length; i += count) {
         route,
         progressive,
       );
-      for (const change of refreshPrices(expected, prices))
-        priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
+      const changes = refreshPrices(expected, prices);
+      for (const change of changes) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
+      // Дата в карте сайта: у карточки — изменения её товара, у списка — любого из показанных.
+      const own = Number(source.match(identity)?.[1]);
+      if (own ? changes.some(({ id }) => id === own) : changes.length) changedRoutes.push(route);
       if (!isDeepStrictEqual(expected, matches))
         throw Error("Route or catalog data changed");
       if (source.match(identity)?.[1] !== html.match(identity)?.[1])
@@ -143,15 +150,23 @@ for (let i = index; i < routes.length; i += count) {
     }
     if (!html.includes('type="module"') || !html.includes('id="$tsr-stream-barrier"'))
       throw Error("Missing hydration assets");
-    for (const link of catalogLinks(html))
+    const links = catalogLinks(html);
+    for (const link of links)
       if (!allowed.has(link)) throw Error("Unknown catalog link: " + link);
+    if (automaticPages.has(route)) automaticLinks.push([route, links]);
     const output = path.join("dist/client", file);
     await mkdir(path.dirname(output), { recursive: true });
     await writeFile(output, html);
     if (i % (count * 500) === 0)
       console.log("Rendering published routes:", i + 1, "/", routes.length);
   } catch (error) {
-    throw Error("Offline render failed at " + route, { cause: error });
+    if (!automaticPages.has(route)) throw Error("Offline render failed at " + route, { cause: error });
+    skippedPages.push({ route, message: error.message });
+    networkRequest = false;
   }
 }
+await writeFile(
+  `generated/route-changes-${index}.json`,
+  JSON.stringify({ changed: changedRoutes, links: automaticLinks, skipped: skippedPages }),
+);
 await writeFile(`generated/price-changes-${index}.json`, JSON.stringify([...priceChanges.values()]));

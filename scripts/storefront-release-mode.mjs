@@ -172,7 +172,7 @@ export const lensLineSource = new Map([
 export const newProductParent = "7e893b3d06bc8ea9132ae5ca59bab1c746f35824";
 export const newProductSource = new Map([
   ["scripts/capture-new-product-pages.mjs", "f34acd27de18ab721df2d72b066edeefda47e88d"],
-  ["scripts/new-product-published-catalog.mjs", "abf9f7e02f2cbdd76d64aa264831a854aedbfcad"],
+  ["scripts/new-product-published-catalog.mjs", "0d2718ab742015dcc1f7c2f3e9609ef1ddaf96c4"],
   ["src/lib/api/bitrix.ts", "600dddd05f628812e2fb6860cee72885ca0e2278"],
   ["src/lib/catalog-route.ts", "b88311b814cbea0fb12d4a03511bbd70f8fdea37"],
   ["src/routes/catalog_n.$.tsx", "dd9182f80ec6d41baf978783367a2c6038363794"],
@@ -262,6 +262,8 @@ const buildTools = new Set([
     "progressive-published-catalog",
     "new-product-published-catalog",
     "capture-new-product-pages",
+    "live-catalog-pages",
+    "release-sitemap",
     "storefront-release-mode",
     "build-code-only",
     "code-only-workflow",

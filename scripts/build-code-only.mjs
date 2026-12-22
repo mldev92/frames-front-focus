@@ -1,10 +1,11 @@
 import { execFileSync, spawn } from "node:child_process";
 import { availableParallelism } from "node:os";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { notFoundPage, publishedMatches } from "./published-page.mjs";
+import { neutralShell, notFoundPage, publishedMatches } from "./published-page.mjs";
 import { preparePriceRefresh, readDescriptionList, readPriceFile, refreshPrices } from "./price-refresh.mjs";
 import { exactRedirectConflict, exactReleaseRedirect, multifocalSource, multifocalTarget, releaseMode } from "./storefront-release-mode.mjs";
 import { appendStandaloneSitemap } from "./standalone-pages.mjs";
@@ -14,6 +15,8 @@ import { allowStellestCanonical, loadStellestCatalog, stellestCanonical, stelles
 import { loadProgressiveCatalog, progressiveDataFile, progressivePage } from "./progressive-published-catalog.mjs";
 import { isLensLinePath, lensLineDataFile, lensLineListing, lensLinePaths, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
 import { isNewProductPath, loadNewProductCatalog, newProductDataFile, newProductPaths } from "./new-product-published-catalog.mjs";
+import { captureLivePages, linkClosure, missingProducts, NEW_PAGE_LIMIT, readLiveCatalog } from "./live-catalog-pages.mjs";
+import { applySitemapUpdate, planSitemapUpdate, sitemapPaths } from "./release-sitemap.mjs";
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const parent = path.resolve(process.env.O100_PUBLISHED_DIR || process.argv[2] || "");
@@ -175,10 +178,11 @@ for (const route of lensLinePages) {
   }
 }
 // Новые карточки товаров: адрес внутри опубликованного раздела, ещё не опубликован и не перенаправлен.
-const newProductPages = decision.newProductCatalog
-  ? newProductPaths(loadNewProductCatalog(backendSha, baseline.frontendSha, true))
-  : [];
-const newProductSitemapPaths = [];
+const reviewedProducts = decision.newProductCatalog
+  ? loadNewProductCatalog(backendSha, baseline.frontendSha, true)
+  : null;
+let newProductPages = newProductPaths(reviewedProducts);
+let newProductSitemapPaths = [];
 for (const route of newProductPages) {
   const section = route.slice(0, route.lastIndexOf("/", route.length - 2) + 1);
   if (
@@ -192,10 +196,7 @@ for (const route of newProductPages) {
     throw Error("New product page conflicts with published routing: " + route);
   }
   routes.push(route);
-  if (robotsAllows(robots, route)) {
-    additionalCatalogPaths.push(route);
-    newProductSitemapPaths.push(route);
-  }
+  if (robotsAllows(robots, route)) newProductSitemapPaths.push(route);
 }
 for (const line of routingRedirects) {
   const redirect = exactReleaseRedirect(line);
@@ -209,6 +210,61 @@ for (const line of routingRedirects) {
   }
 }
 await mkdir("generated", { recursive: true });
+const report = (message) => {
+  console.warn(message);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + "\n");
+};
+// Опубликованные карточки: адрес → id товара из HTML. По ним видно, у каких товаров нет
+// страницы и какие карточки переехали или удалены.
+const productPages = new Map();
+const productFiles = pageFiles.filter((file) => /^catalog_[sn]\/(?:[^/]+\/){2,}index\.html$/.test(file));
+for (let index = 0; index < productFiles.length; index += 32) {
+  await Promise.all(productFiles.slice(index, index + 32).map(async (file) => {
+    const id = (await readPublished(file)).toString().match(/data-catalog-product-id=["'](\d+)["']/)?.[1];
+    if (id) productPages.set("/" + file.slice(0, -"index.html".length), Number(id));
+  }));
+}
+// Новые товары публикуются с любым выпуском. Если магазин не отвечает, выходит только код,
+// а карта сайта сохраняет прежний состав.
+let liveCatalog = null;
+let livePages = null;
+let missingCount = 0;
+const automaticPages = new Set();
+if (process.env.O100_NEW_PAGES !== "off") {
+  try {
+    liveCatalog = await readLiveCatalog();
+    const missing = missingProducts(liveCatalog, { pages: productPages, routes });
+    missingCount = missing.length;
+    livePages = await captureLivePages(missing, {
+      parent: baseline.frontendSha,
+      backend: backendSha,
+      site: { routes, retired: baseline.retiredPaths, redirects },
+      report,
+    });
+  } catch (error) {
+    report("Новые карточки не добавлены, карта сайта не обновлена. " + error.message);
+    liveCatalog = null;
+    livePages = null;
+  }
+}
+for (const { path: route } of livePages?.pages ?? []) {
+  automaticPages.add(route);
+  routes.push(route);
+  newProductPages.push(route);
+  if (robotsAllows(robots, route)) newProductSitemapPaths.push(route);
+}
+newProductPages.sort();
+newProductSitemapPaths.sort();
+const newProductFile = path.resolve("generated/new-products.json");
+if (newProductPages.length) {
+  const reviewed = reviewedProducts ? JSON.parse(await readFile(newProductDataFile, "utf8")) : null;
+  await writeFile(newProductFile, JSON.stringify({
+    parent: baseline.frontendSha,
+    backend: backendSha,
+    capturedAt: reviewed?.capturedAt ?? livePages.capturedAt,
+    pages: [...(reviewed?.pages ?? []), ...(livePages?.pages ?? [])],
+  }));
+}
 await writeFile(
   "generated/production-routes.json",
   JSON.stringify({
@@ -218,6 +274,7 @@ await writeFile(
     standalonePaths,
     lensLinePaths: lensLinePages,
     newProductPaths: newProductPages,
+    automaticPaths: [...automaticPages],
   }),
 );
 const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"), {
@@ -228,7 +285,8 @@ const env = {
   ...process.env,
   O100_PROGRESSIVE_CATALOG: decision.progressiveCatalog ? "1" : "",
   O100_LENS_LINE_CATALOG: decision.lensLineCatalog ? "1" : "",
-  O100_NEW_PRODUCT_CATALOG: decision.newProductCatalog ? "1" : "",
+  O100_NEW_PRODUCT_CATALOG: newProductPages.length ? "1" : "",
+  O100_NEW_PRODUCT_FILE: newProductPages.length ? newProductFile : "",
   O100_PUBLISHED_DIR: parent,
   O100_PRICE_FILE: priceRefresh?.file ?? "",
   VITE_RELEASE_SHA: sha,
@@ -253,10 +311,6 @@ await writeFile(path.join(client, "robots.txt"), robots);
 // и noindex. Это оболочка приложения, как у карточек из запасного обработчика: браузер
 // рисует оформленную страницу «Страница не найдена» с шапкой и подвалом.
 await writeFile(path.join(client, "404.html"), notFoundPage(await readFile(path.join(client, "_shell.html"), "utf8")));
-await writeFile(
-  path.join(client, "sitemap.xml"),
-  appendStandaloneSitemap(sitemap, standalonePaths, additionalCatalogPaths),
-);
 
 const files = {};
 async function walk(dir) {
@@ -268,6 +322,9 @@ async function walk(dir) {
     else throw Error("Unexpected build output: " + full);
   }
 }
+// Оболочка снята со страницы корзины, а открывает и отборы каталога (?brand=…): заголовок
+// «Корзина» и canonical на /basket/ к ним не относятся. Свои ставит страница в браузере.
+await writeFile(path.join(client, "_shell.html"), neutralShell(await readFile(path.join(client, "_shell.html"), "utf8")));
 const shell = await readFile(path.join(client, "_shell.html"), "utf8");
 const publishedShell = publishedMatches((await readPublished("_shell.html")).toString());
 refreshPrices(publishedShell, readPriceFile(env.O100_PRICE_FILE));
@@ -314,6 +371,51 @@ for (let index = 0; index < count; index++) {
   }
 }
 await writeFile("generated/price-changes.json", JSON.stringify([...priceChanges.values()]));
+// Карточка, которая не собралась или ссылается на такую, не останавливает выпуск: она выйдет
+// со следующим. Записанные вручную карточки проверяются строго, как раньше.
+const changedRoutes = [];
+const automaticLinks = [];
+for (let index = 0; index < count; index++) {
+  const { changed, links, skipped } = JSON.parse(await readFile(`generated/route-changes-${index}.json`));
+  changedRoutes.push(...changed);
+  automaticLinks.push(...links);
+  for (const { route, message } of skipped) report(`Новая карточка пропущена: ${route}: ${message}`);
+}
+if (automaticPages.size) {
+  const kept = new Set(
+    linkClosure(automaticLinks, new Set([...routes.filter((route) => !automaticPages.has(route)), ...redirects])),
+  );
+  for (const [route] of automaticLinks) {
+    if (kept.has(route)) continue;
+    report(`Новая карточка пропущена: ${route}: ссылается на карточку без страницы`);
+    await rm(path.join(client, route), { recursive: true });
+  }
+  const published = (route) => !automaticPages.has(route) || kept.has(route);
+  newProductPages = newProductPages.filter(published);
+  newProductSitemapPaths = newProductSitemapPaths.filter(published);
+  const final = routes.filter(published);
+  routes.splice(0, routes.length, ...final);
+  report(`Новых карточек в продаже без страницы: ${missingCount}, добавлено: ${kept.size}.`);
+}
+additionalCatalogPaths.push(...newProductSitemapPaths);
+const assembledSitemap = appendStandaloneSitemap(sitemap, standalonePaths, additionalCatalogPaths);
+const sitemapUpdate = liveCatalog && planSitemapUpdate({
+  paths: sitemapPaths(assembledSitemap),
+  date: new Date().toISOString().slice(0, 10),
+  changed: [...changedRoutes, ...standalonePaths, ...additionalCatalogPaths],
+  pages: productPages,
+  products: liveCatalog.products,
+  known: liveCatalog.state,
+  routes,
+  allows: (route) => robotsAllows(robots, route),
+  report,
+});
+await writeFile(
+  path.join(client, "sitemap.xml"),
+  sitemapUpdate ? applySitemapUpdate(assembledSitemap, sitemapUpdate) : assembledSitemap,
+);
+if (sitemapUpdate)
+  report(`Карта сайта: изменено ${sitemapUpdate.updated.length}, добавлено из фидов ${sitemapUpdate.added.length}, убрано ${sitemapUpdate.removed.length}.`);
 if (priceRefresh) {
   console.log("Prices refreshed in published pages:", priceChanges.size, "products");
   console.log("Stock refreshed in published pages:", stockChanges.size, "products");
@@ -399,9 +501,13 @@ const manifest = {
       ? {
           newProductPaths: newProductPages,
           newProductSitemapPaths,
-          newProductCatalogSha256: digest(await readFile(newProductDataFile)),
+          newProductCatalogSha256: digest(await readFile(newProductFile)),
         }
       : {}),
+    // По этому числу ночная задача решает, публиковать ли выпуск без изменения цен.
+    ...(automaticPages.size ? { automaticPages: newProductPages.filter((route) => automaticPages.has(route)).length } : {}),
+    ...(missingCount > NEW_PAGE_LIMIT ? { automaticPagesLeft: missingCount - NEW_PAGE_LIMIT } : {}),
+    ...(sitemapUpdate ? { sitemapUpdate } : {}),
     ...(routingRedirects.length ? { routingRedirects } : {}),
     ...(decision.seoRouting ? { seoRouting: true } : {}),
     ...(decision.uxRouting ? { uxRouting: true } : {}),

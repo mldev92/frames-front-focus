@@ -105,6 +105,16 @@ export function routeFile(pathname) {
 }
 
 // Страница 404 рабочего сайта из оболочки приложения: без canonical и описания главной, с noindex.
+/** Оболочка для адресов без готовой страницы: без чужих заголовка, canonical и описания; noindex остаётся. */
+export function neutralShell(shell) {
+  const title = /<title\b[^>]*>[^<]*<\/title>/i;
+  if (!title.test(shell) || !/<meta\b[^>]*name="robots"[^>]*content="noindex/i.test(shell)) throw Error("Unexpected application shell");
+  return shell
+    .replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/gi, "")
+    .replace(/<meta\b[^>]*(?:name=["']description["']|property=["']og:[^"']+["'])[^>]*>/gi, "")
+    .replace(title, "<title>ОПТИКА 100%</title>");
+}
+
 export function notFoundPage(shell) {
   const title = /<title\b[^>]*>[^<]*<\/title>/i;
   if (!title.test(shell) || !shell.includes('id="$tsr-stream-barrier"')) throw Error("Unexpected shell for the 404 page");
