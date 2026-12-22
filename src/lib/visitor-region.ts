@@ -38,3 +38,10 @@ export function visitorRegionAction(
   if (region === "nvk") return null;
   return { region, leaveNvkCatalog: true, href: href?.startsWith("/catalog_s/") ? href : null };
 }
+
+/**
+ * Выбрал ли посетитель регион сам, пока ждали ответа. Страница каталога Новокузнецка
+ * записывает город «nvk» при открытии — это не выбор посетителя.
+ */
+export const visitorChoseRegion = (pathname: string, before: RegionCode, now: RegionCode) =>
+  now !== before && !(now === "nvk" && pathname.startsWith("/catalog_n/"));

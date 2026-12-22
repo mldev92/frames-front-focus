@@ -3,7 +3,12 @@ import { X } from "lucide-react";
 import { apiFetch } from "@/lib/api/security";
 import { regionalLocationHref } from "@/lib/city-routing";
 import { useCityStore, type RegionCode } from "@/lib/store/city";
-import { needsVisitorRegion, visitorRegionAction, type VisitorRegion as Detected } from "@/lib/visitor-region";
+import {
+  needsVisitorRegion,
+  visitorChoseRegion,
+  visitorRegionAction,
+  type VisitorRegion as Detected,
+} from "@/lib/visitor-region";
 
 const BASE = (import.meta.env.VITE_BITRIX_API as string | undefined)?.replace(/\/$/, "") ?? "";
 const RETURN_KEY = "o100-nvk-return";
@@ -42,7 +47,8 @@ async function applyVisitorRegion() {
   if (!response.ok) return;
   const action = visitorRegionAction(pathname, (await response.json()) as Detected);
   // Посетитель успел уйти со страницы или выбрать регион сам — его выбор главнее.
-  if (!action || window.location.pathname !== pathname || useCityStore.getState().region !== before) return;
+  if (!action || window.location.pathname !== pathname) return;
+  if (visitorChoseRegion(pathname, before, useCityStore.getState().region)) return;
   const { search, hash } = window.location;
   useCityStore.getState().setRegion(action.region);
   if (!action.leaveNvkCatalog) return;
