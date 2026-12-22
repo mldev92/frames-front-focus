@@ -75,7 +75,7 @@ function CartPage() {
                 src={l.image}
                 alt={l.name}
                 referrerPolicy="no-referrer"
-                className="h-20 w-20 shrink-0 object-cover bg-surface rounded-sm sm:h-28 sm:w-28"
+                className="h-20 w-20 shrink-0 object-contain bg-white rounded-sm sm:h-28 sm:w-28"
               />
               <div className="min-w-0 flex-1">
                 <div className="text-xs text-muted-foreground">{l.brand}</div>
