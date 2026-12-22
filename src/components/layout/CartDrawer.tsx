@@ -6,7 +6,6 @@ import { LensCartLine } from "@/components/LensCartLine";
 import { CartPrescription } from "@/components/CartPrescription";
 import { FrameLensBundleSummary } from "@/components/FrameLensBundleSummary";
 import { CartRecommendations } from "@/components/CartRecommendations";
-import { hasProductPromo } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
 
 export function CartDrawer() {
@@ -53,9 +52,7 @@ export function CartDrawer() {
                   <div className="flex-1 min-w-0">
                     <div className="text-xs text-muted-foreground">{l.brand}</div>
                     <div className="font-medium break-words">{l.name}</div>
-                    {hasProductPromo(l, l.catalogNamespace === "catalog_n" ? "nvk" : "spb") && (
-                      <div className="mt-1"><PromoBadge /></div>
-                    )}
+                    <PromoBadge product={l} city={l.catalogNamespace === "catalog_n" ? "nvk" : "spb"} className="mt-1 block" />
                     {l.parameters.color && (
                       <div className="text-xs text-muted-foreground mt-0.5">
                         Цвет: {l.parameters.color}

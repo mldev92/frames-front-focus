@@ -19,7 +19,6 @@ import {
   productColorLabel,
 } from "@/lib/product-card";
 import { canBuySimpleProduct, isDirectPurchaseCandidate } from "@/lib/catalog-purchase";
-import { hasProductPromo } from "@/data/promotions";
 import { PromoBadge } from "@/components/PromoBadge";
 import { CONSULTATION_LABEL, isReserveOnlyProduct } from "@/lib/reserve-only";
 
@@ -160,7 +159,7 @@ export function ProductCard({
       <a
         href={href}
         data-product-id={product.id}
-        className="relative block aspect-square overflow-hidden rounded-t-md bg-surface transition-colors group-hover/card:bg-cream/60"
+        className="@container relative block aspect-square overflow-hidden rounded-t-md bg-surface transition-colors group-hover/card:bg-cream/60"
         onMouseEnter={photos.hover ? undefined : loadGallery}
         onFocus={photos.hover ? undefined : loadGallery}
       >
@@ -188,6 +187,8 @@ export function ProductCard({
             onError={() => hideFailedImage(hoverImage)}
           />
         )}
+        {/* В узкой карточке (две в ряд на телефоне) плашка в две строки по ширине слова. */}
+        <PromoBadge product={product} city={city} className="absolute left-1.5 top-1.5 w-min px-2 py-1 @[14rem]:left-2.5 @[14rem]:top-2.5 @[14rem]:w-fit @[14rem]:px-3 @[14rem]:py-1.5 sm:@[14rem]:text-base" />
       </a>
       <div className="flex flex-1 flex-col gap-2 px-2.5 pb-3 sm:px-4 sm:pb-4">
         <div className="flex min-h-11 items-center justify-between gap-1">
@@ -195,7 +196,6 @@ export function ProductCard({
             {badges?.map((badge) => (
               <span key={badge}>{badge}</span>
             ))}
-            {hasProductPromo(product, city) && <PromoBadge />}
             {product.inStock === true && <span>В наличии</span>}
             {product.inStock === false && <span>Нет в наличии</span>}
           </div>
