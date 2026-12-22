@@ -1,6 +1,6 @@
 import { Close, Content } from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { TryOnBadge, TryOnIcon } from "@/components/TryOnIcon";
 import {
   Dialog,
@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { galleryThumbnail } from "@/lib/characteristics";
 import { cn } from "@/lib/utils";
 
 export const missingProductPhoto = "/no-product-image.svg";
@@ -33,6 +34,18 @@ export function ProductDetailGallery({
   const hasRail = hasMultiplePhotos || Boolean(onTryOn);
   const photoCount = hasPhoto ? `Фото ${currentIndex + 1} из ${images.length}` : "Фото недоступно";
   const move = (step: number) => onSelect(images[(currentIndex + step + images.length) % images.length]);
+
+  // Прокручиваем только ленту миниатюр, не страницу.
+  const railRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const rail = railRef.current;
+    const active = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!rail || !active) return;
+    rail.scrollTo({
+      left: active.offsetLeft - (rail.clientWidth - active.offsetWidth) / 2,
+      top: active.offsetTop - (rail.clientHeight - active.offsetHeight) / 2,
+    });
+  }, [currentIndex]);
 
   function handleArrows(event: KeyboardEvent) {
     if (!hasMultiplePhotos || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
@@ -62,7 +75,7 @@ export function ProductDetailGallery({
       <Dialog>
         <div className={cn("min-w-0", hasRail && "sm:col-start-2 sm:row-start-1")}>
           <div className={cn(
-            "group relative flex items-center justify-center overflow-hidden rounded-xl bg-surface sm:min-h-[420px] lg:min-h-[560px]",
+            "group relative flex items-center justify-center overflow-hidden rounded-xl bg-surface sm:min-h-[420px] sm:py-6 lg:min-h-[560px]",
             compact ? "h-56 sm:h-auto" : "min-h-[270px]",
           )}>
             <img
@@ -71,7 +84,11 @@ export function ProductDetailGallery({
               alt={hasPhoto ? name : "Фото товара недоступно"}
               referrerPolicy="no-referrer"
               onError={hasPhoto ? () => onImageError(currentImage) : undefined}
-              className="product-gallery-image max-h-[80%] max-w-[80%] object-contain mix-blend-multiply"
+              className={cn(
+                "product-gallery-image max-h-[80%] max-w-[80%] object-contain mix-blend-multiply",
+                // Высота блока не меняется при листании: фото вместе с отступами помещается в min-h.
+                hasMultiplePhotos && "sm:max-h-[23rem] lg:max-h-[32rem]",
+              )}
             />
             {onTryOn && (
               <TryOnBadge variant="pill" label="Примерить" className="absolute top-4 right-4" onClick={onTryOn} />
@@ -118,7 +135,10 @@ export function ProductDetailGallery({
       </Dialog>
 
       {hasRail && (
-        <div className="flex flex-wrap gap-2 sm:col-start-1 sm:row-start-1 sm:flex-col">
+        <div
+          ref={railRef}
+          className="relative flex gap-2 overflow-x-auto [scrollbar-width:thin] sm:col-start-1 sm:row-start-1 sm:max-h-[35rem] sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto"
+        >
           {images.map((image, index) => (
             <button
               key={image}
@@ -127,14 +147,15 @@ export function ProductDetailGallery({
               aria-pressed={image === currentImage}
               onClick={() => onSelect(image)}
               className={cn(
-                "grid size-12 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-md border-2 bg-surface sm:size-16",
+                "grid size-12 shrink-0 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-md border-2 bg-surface sm:size-16",
                 image === currentImage ? "border-brand" : "border-border hover:border-brand",
                 !hasMultiplePhotos && "hidden",
               )}
             >
               <img
-                src={image}
+                src={galleryThumbnail(image)}
                 alt=""
+                loading="lazy"
                 referrerPolicy="no-referrer"
                 onError={() => onImageError(image)}
                 className="size-full object-contain mix-blend-multiply"
@@ -146,7 +167,7 @@ export function ProductDetailGallery({
               type="button"
               onClick={onTryOn}
               aria-label="Примерить онлайн"
-              className="hidden size-16 place-items-center rounded-md border-2 border-border bg-surface hover:border-brand sm:grid"
+              className="hidden size-16 shrink-0 place-items-center rounded-md border-2 border-border bg-surface hover:border-brand sm:grid"
             >
               <TryOnIcon className="size-6" />
             </button>

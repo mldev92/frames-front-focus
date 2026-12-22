@@ -23,6 +23,7 @@ import { PromoBadge } from "@/components/PromoBadge";
 import { AdminProductAction } from "@/components/AdminProductAction";
 import { missingProductPhoto, ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductInfoSections } from "@/components/ProductInfoSections";
+import { extraGalleryPhotos } from "@/lib/characteristics";
 import { getOfferStock, getProductArticle, getProductDisplayBrand } from "@/lib/product";
 import { productColorChoices, productColorHex, productColorLabel, requestedProductColor } from "@/lib/product-card";
 import { LensWizard } from "@/components/LensWizard/LensWizard";
@@ -218,7 +219,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const selectedColor = colorChoices.find((item) =>
     hasOffers ? offerId !== undefined && item.offerId === offerId : item.name === color,
   );
-  const galleryImages = [...new Set([selectedColor?.image, ...product.images])].filter(
+  const galleryImages = [...new Set([selectedColor?.image, ...product.images, ...extraGalleryPhotos(product.characteristics)])].filter(
     (image): image is string => !!image?.trim() && image !== missingProductPhoto && !failedImages.has(image),
   );
   const currentImage =
