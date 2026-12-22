@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/accordion";
 import { serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
+import { isReserveOnlyProduct } from "@/lib/reserve-only";
+import { cn } from "@/lib/utils";
 import { hidesStellestSpec, stellestCardIntro, stellestCardLinks } from "@/lib/stellest-cards";
 
 const MEASUREMENTS = [
@@ -81,6 +83,10 @@ export function ProductInfoSections({
   const descriptionHtml = product.descriptionHtml?.trim() ?? "";
   const descriptionText = product.description.trim();
   const showDescription = usesDetailedContent && (descriptionHtml !== "" || descriptionText !== "");
+  // MiSight: описание и условия акции — крупнее и чёрным, тем же размером, что блок акции у кнопки.
+  const descriptionTextClass = isReserveOnlyProduct(product)
+    ? "text-lg leading-8 text-black"
+    : "text-sm leading-7 text-muted-foreground";
   const stellestIntro = stellestCardIntro(product);
   const stellestLinks = stellestCardLinks(product);
   const showCharacteristics = measurements.length > 0 || detailSpecs.length > 0;
@@ -174,11 +180,11 @@ export function ProductInfoSections({
             <SectionHeading title="Описание" />
             {descriptionHtml !== "" ? (
               <div
-                className="max-w-3xl text-sm leading-7 text-muted-foreground [&_a]:text-brand [&_a]:underline [&_br]:block [&_br]:content-[''] [&_h2]:mb-3 [&_h2]:mt-7 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:font-serif [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:max-w-full [&_iframe]:w-full [&_li]:mb-1.5 [&_p]:mb-4 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5"
+                className={cn(descriptionTextClass, "max-w-3xl [&_a]:text-brand [&_a]:underline [&_br]:block [&_br]:content-[''] [&_h2]:mb-3 [&_h2]:mt-7 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:font-serif [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-foreground [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:max-w-full [&_iframe]:w-full [&_li]:mb-1.5 [&_p]:mb-4 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5")}
                 dangerouslySetInnerHTML={{ __html: descriptionHtml }}
               />
             ) : (
-              <p className="max-w-3xl text-sm leading-7 text-muted-foreground">{descriptionText}</p>
+              <p className={cn(descriptionTextClass, "max-w-3xl")}>{descriptionText}</p>
             )}
           </section>
         </Reveal>

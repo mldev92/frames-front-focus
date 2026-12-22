@@ -11,13 +11,9 @@ interface CallbackModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   subject?: string;
-  /** Заголовок окна; по умолчанию — «Заказать обратный звонок». */
-  title?: string;
-  /** Подпись под заголовком вместо служебной строки заявки. */
-  subjectLabel?: string;
 }
 
-export function CallbackModal({ open, onOpenChange, subject, title, subjectLabel }: CallbackModalProps) {
+export function CallbackModal({ open, onOpenChange, subject }: CallbackModalProps) {
   const city = useCityStore((state) => state.city);
   const [sending, setSending] = useState(false);
   const [name, setName] = useState("");
@@ -55,9 +51,9 @@ export function CallbackModal({ open, onOpenChange, subject, title, subjectLabel
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[440px] p-7 rounded-2xl">
         <DialogTitle className="font-serif text-[22px] font-medium leading-tight mb-1">
-          {title ?? "Заказать обратный звонок"}
+          Заказать обратный звонок
         </DialogTitle>
-        {(subjectLabel ?? subject) && <p className="text-sm font-medium text-foreground">{subjectLabel ?? subject}</p>}
+        {subject && <p className="text-sm font-medium text-foreground">{subject}</p>}
         <p className="text-[13px] text-muted-foreground mb-4">
           {schedule === "now" ? "Перезвоним в течение 5 минут в рабочее время." : "Перезвоним в выбранные дату и время."}
         </p>

@@ -30,8 +30,7 @@ import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { useStorefrontContact } from "@/lib/storefront-content";
 import { TBankWidget } from "@/components/TBankWidget";
-import { CallbackModal } from "@/components/CallbackModal";
-import { isReserveOnlyProduct, RESERVE_LABEL, reservePrescriptionText } from "@/lib/reserve-only";
+import { CONSULTATION_LABEL, isReserveOnlyProduct } from "@/lib/reserve-only";
 import { cn } from "@/lib/utils";
 import { RoundedSelect } from "@/components/ui/rounded-select";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
@@ -199,7 +198,6 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [lensModal, setLensModal] = useState(false);
   const [vtoOpen, setVtoOpen] = useState(false);
-  const [reserveOpen, setReserveOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
   const [sameEyePackQty, setSameEyePackQty] = useState(1);
@@ -239,7 +237,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   // Ссылка CooperVision — с идентификатором салона СПб, поэтому кнопка только в каталоге СПб
   // (его же видит регион «Вся Россия»).
   const isMisightPromo = isLens && city === "spb" && isMisightPromoProduct(product);
-  // MiSight по договору с производителем не продаётся через интернет: вместо корзины — бронь.
+  // MiSight по договору с производителем не продаётся через интернет: вместо корзины — запись на консультацию по телефону.
   const reserveOnly = isReserveOnlyProduct(product);
   const showInstallment =
     city === "spb" &&
@@ -313,7 +311,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
 
       {(hasPrice || availableOffer) && (
         <a href="#product-purchase" className="mb-4 inline-flex min-h-11 items-center rounded-full border border-brand px-4 text-sm font-medium text-brand lg:hidden">
-          {reserveOnly ? "К бронированию" : isLens && product.lensOptions ? "К параметрам и покупке" : "К покупке"}
+          {reserveOnly ? "К записи на консультацию" : isLens && product.lensOptions ? "К параметрам и покупке" : "К покупке"}
           <ChevronRight aria-hidden="true" className="ml-1 h-4 w-4" />
         </a>
       )}
@@ -494,27 +492,21 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             <div className="mt-6 space-y-2.5">
               {reserveOnly ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => setReserveOpen(true)}
-                    className="w-full rounded-full border border-brand bg-brand px-4 py-3.5 font-medium text-brand-foreground hover:opacity-90"
+                  <a
+                    href={contact.phone.href}
+                    className="block w-full rounded-full border border-brand bg-brand px-4 py-3.5 text-center font-medium text-brand-foreground hover:opacity-90"
                   >
-                    {RESERVE_LABEL}
-                  </button>
-                  <p className="text-sm text-muted-foreground">
-                    Оставьте имя и телефон — салон {city === "nvk" ? "в Новокузнецке" : "в Санкт-Петербурге"} перезвонит,
-                    подтвердит наличие и отложит линзы. Покупка и примерка — в салоне.
+                    {CONSULTATION_LABEL}
+                  </a>
+                  {/* Номер текстом: на компьютере кнопка-звонок может ничего не открыть */}
+                  <p className="text-base leading-snug text-black">
+                    Позвоните нам:{" "}
+                    <a href={contact.phone.href} className="whitespace-nowrap font-medium underline underline-offset-4">
+                      {contact.phone.label}
+                    </a>
+                    . Запишем на консультацию в салон {city === "nvk" ? "в Новокузнецке" : "в Санкт-Петербурге"} и
+                    подтвердим наличие линз. Покупка и примерка — в салоне.
                   </p>
-                  <CallbackModal
-                    open={reserveOpen}
-                    onOpenChange={setReserveOpen}
-                    title={RESERVE_LABEL}
-                    subjectLabel={product.name}
-                    subject={[
-                      `Бронирование линз: ${product.name}`,
-                      isLens ? reservePrescriptionText(product, prescription, lensEyeMode) : "",
-                    ].filter(Boolean).join(". ")}
-                  />
                 </>
               ) : canBuy || (usesOffers && availableOffer) ? (
                 <>
@@ -550,8 +542,9 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
             </div>
 
             {isMisightPromo && (
-              <div className="mt-3 text-black">
-                <p className="mb-3 text-base font-medium leading-snug text-black">{MISIGHT_PROMO.terms}</p>
+              <div className="mt-5 text-lg leading-snug text-black">
+                {/* Условия и шаги — одним шрифтом, размером и цветом, как и описание товара */}
+                <p className="mb-3">{MISIGHT_PROMO.terms}</p>
                 <a
                   href={MISIGHT_PROMO.ctaHref}
                   target="_blank"
@@ -560,7 +553,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                 >
                   {MISIGHT_PROMO.ctaLabel}
                 </a>
-                <ol className="mt-4 space-y-3 text-base leading-snug text-black">
+                <ol className="mt-4 space-y-3">
                   {MISIGHT_PROMO.steps.map((step, index) => (
                     <li key={step} className="flex gap-3">
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-black text-sm font-medium">
@@ -570,7 +563,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                     </li>
                   ))}
                 </ol>
-                <p className="mb-2 mt-4 text-base font-medium text-black">{MISIGHT_PROMO.sendLabel}</p>
+                <p className="mb-2 mt-4">{MISIGHT_PROMO.sendLabel}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { name: "Telegram", href: contact.telegram.href },
