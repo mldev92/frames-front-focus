@@ -1,4 +1,5 @@
-// Ночное обновление цен: если цены в магазине изменились, выпускаем ту же витрину ещё раз.
+// Ночное обновление: если в магазине изменились цены или появились новые товары, выпускаем ту же
+// витрину ещё раз. Страницы новых товаров добавляет сборка (scripts/live-catalog-pages.mjs витрины).
 // Скрипты выпуска не меняются: пустой коммит-метка даёт новый SHA, дальше штатные workflow.
 // Метка проходит через pull request: прямые коммиты в release/storefront запрещены. Открывает и
 // сливает его токен человека (PR_TOKEN): с токеном Actions обязательные проверки не засчитываются.
@@ -22,16 +23,19 @@ const ORIGIN = "https://optika100.com";
 // Столько изменившихся карточек за ночь больше похоже на ошибку выгрузки, чем на переоценку.
 export const LIMIT = 200;
 
-// Сравниваем только товары, цену которых уже видели: страниц новых товаров в выпуске нет.
+// Изменением цены считается только цена товара, который уже видели. Невиданные товары — added:
+// у них, скорее всего, ещё нет страницы.
 export function priceState(previous, products) {
   const state = { ...previous };
   let count = previous === null ? null : 0;
+  const added = [];
   for (const [id, , price, oldPrice] of products) {
     const before = previous?.[id];
     if (before && (before[0] !== price || before[1] !== oldPrice)) count++;
+    if (previous !== null && !before) added.push(id);
     state[id] = [price, oldPrice];
   }
-  return { state, changed: count !== 0, count };
+  return { state, changed: count !== 0 || added.length > 0, count, added };
 }
 
 // Невыпущенный код (в том числе после отката) ночью выходить не должен.
@@ -118,10 +122,10 @@ export async function nightlyRefresh(io) {
     throw Error(
       "В release/storefront есть код, который не опубликован на сайте: цены не обновляются, пока его не выпустят.",
     );
-  const { state, changed, count: differing } = priceState(io.readState(), await io.fetchPrices());
+  const { state, changed, count: differing, added } = priceState(io.readState(), await io.fetchPrices());
   if (!changed) {
     io.writeState(state);
-    io.log("Цены не изменились.");
+    io.log("Цены не изменились, новых товаров нет.");
     return "unchanged";
   }
   // Всё, кроме явно названных режимов, ничего не меняет.
@@ -129,7 +133,7 @@ export async function nightlyRefresh(io) {
     io.log(
       differing === null
         ? "Сохранённых цен ещё нет, сравнить не с чем. В этом режиме ничего не меняется."
-        : `Цены изменились у ${differing} товаров. В этом режиме ничего не меняется.`,
+        : `Цены изменились у ${differing} товаров, новых товаров: ${added.length}. В этом режиме ничего не меняется.`,
     );
     return "report";
   }
@@ -145,7 +149,12 @@ export async function nightlyRefresh(io) {
   const count = manifest.codeOnly.priceRefresh?.changed;
   if (!Number.isInteger(count))
     throw Error(`Цены не прочитались при подготовке кандидата ${candidate}.`);
-  if (count === 0) {
+  // Сколько страниц новых товаров добавила сборка и сколько отложила из-за своего лимита.
+  const pages = manifest.codeOnly.automaticPages ?? 0;
+  const left = manifest.codeOnly.automaticPagesLeft ?? 0;
+  // Отложенные товары остаются «невиданными», чтобы следующая ночь выпустила остальные.
+  if (left > 0) for (const id of added) delete state[id];
+  if (count === 0 && pages === 0) {
     io.writeState(state);
     io.log("На страницах сайта менять нечего.");
     return "nothing-to-publish";
@@ -155,7 +164,7 @@ export async function nightlyRefresh(io) {
       `Изменилось карточек: ${count}, это больше ${LIMIT}. Проверьте выгрузку; кандидат ${candidate} можно опубликовать вручную.`,
     );
   if (io.mode !== "publish") {
-    io.log(`Кандидат ${candidate} готов, изменившихся карточек ${count}. Не опубликован.`);
+    io.log(`Кандидат ${candidate} готов, изменившихся карточек ${count}, новых ${pages}. Не опубликован.`);
     return "prepared";
   }
   await io.runWorkflow("deploy-production.yml", {
@@ -167,7 +176,7 @@ export async function nightlyRefresh(io) {
   io.writeState(state);
   // Запуск от токена Actions может не вызвать уборку сам, а без неё кончится место на хостинге.
   io.startWorkflow("retain-production.yml");
-  io.log(`Опубликовано, изменившихся карточек: ${count}.`);
+  io.log(`Опубликовано, изменившихся карточек: ${count}, новых: ${pages}.`);
   return "published";
 }
 
