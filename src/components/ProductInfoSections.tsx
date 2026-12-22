@@ -13,6 +13,7 @@ import {
 import { serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
 import { isReserveOnlyProduct } from "@/lib/reserve-only";
+import { isImageLinksOnly } from "@/lib/characteristics";
 import { cn } from "@/lib/utils";
 import { hidesStellestSpec, stellestCardIntro, stellestCardLinks } from "@/lib/stellest-cards";
 
@@ -76,6 +77,7 @@ export function ProductInfoSections({
   const detailSpecs = sourceSpecs.filter(
     (spec) =>
       String(spec.value ?? "").trim() !== "" &&
+      !isImageLinksOnly(spec.value) &&
       !measurementLabels.has(spec.label) &&
       !HIDDEN_CHARACTERISTIC_LABELS.has(spec.label) &&
       !hidesStellestSpec(product, spec.label),
