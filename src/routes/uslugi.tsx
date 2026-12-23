@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useChildMatches } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { getServicePrice, services, serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
@@ -19,8 +19,14 @@ export const Route = createFileRoute("/uslugi")({
       },
     ],
   }),
-  component: ServicesHub,
+  component: ServicesRoute,
 });
+
+// Маршрут — родитель для /uslugi/<услуга>/: на адресе услуги выводится она, а не список.
+function ServicesRoute() {
+  const serviceOpen = useChildMatches({ select: (matches) => matches.length > 0 });
+  return serviceOpen ? <Outlet /> : <ServicesHub />;
+}
 
 function ServicesHub() {
   const city = useCityStore((state) => state.city);

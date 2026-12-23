@@ -20,6 +20,7 @@ export function ServiceDetail({ service }: { service: Service }) {
   const others = services.filter((s) => s.slug !== service.slug);
   const [sdName, setSdName] = useState("");
   const [sdPhone, setSdPhone] = useState("");
+  const [sdDate, setSdDate] = useState("");
   const [sdTime, setSdTime] = useState(SD_TIME_OPTIONS[0].value);
   const city = useCityStore((state) => state.city);
 
@@ -97,10 +98,13 @@ export function ServiceDetail({ service }: { service: Service }) {
                   phone: sdPhone,
                   comment: `Услуга: ${service.title}`,
                   city: city === "nvk" ? "Новокузнецк" : "Санкт-Петербург",
+                  requestedTime: [sdDate, sdTime].filter(Boolean).join(" "),
                 });
                 toast.success("Спасибо! Мы перезвоним для подтверждения.");
                 setSdName("");
                 setSdPhone("");
+                setSdDate("");
+                setSdTime(SD_TIME_OPTIONS[0].value);
               } catch {
                 toast.error("Не удалось отправить заявку. Позвоните нам напрямую.");
               }
@@ -123,6 +127,9 @@ export function ServiceDetail({ service }: { service: Service }) {
             />
             <input
               type="date"
+              aria-label="Дата визита"
+              value={sdDate}
+              onChange={(e) => setSdDate(e.target.value)}
               className="w-full bg-background border border-border rounded-sm px-3 py-2.5"
             />
             <RoundedSelect
