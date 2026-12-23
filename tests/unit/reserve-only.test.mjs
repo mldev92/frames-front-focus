@@ -32,5 +32,5 @@ test("MiSight: акция и описание — одним размером, �
   const info = await read("src/components/ProductInfoSections.tsx");
   const promo = page.slice(page.indexOf("{isMisightPromo && ("), page.indexOf("Получение и обслуживание"));
   assert.match(promo, /text-lg[^"]*text-black/);
-  assert.match(info, /isReserveOnlyProduct\(product\)\s*\? "text-lg leading-8 text-black"/);
+  assert.match(info, /isReserveOnlyProduct\(product\) \|\| isSeedEdofProduct\(product\)\s*\? "text-lg leading-8 text-black"/);
 });

@@ -13,6 +13,7 @@ import {
 import { serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
 import { isReserveOnlyProduct } from "@/lib/reserve-only";
+import { isSeedEdofProduct } from "@/data/promotions";
 import { isImageLinksOnly } from "@/lib/characteristics";
 import { cn } from "@/lib/utils";
 import { hidesStellestSpec, stellestCardIntro, stellestCardLinks } from "@/lib/stellest-cards";
@@ -85,8 +86,8 @@ export function ProductInfoSections({
   const descriptionHtml = product.descriptionHtml?.trim() ?? "";
   const descriptionText = product.description.trim();
   const showDescription = usesDetailedContent && (descriptionHtml !== "" || descriptionText !== "");
-  // MiSight: описание и условия акции — крупнее и чёрным, тем же размером, что блок акции у кнопки.
-  const descriptionTextClass = isReserveOnlyProduct(product)
+  // MiSight и SEED 1 DAY Pure EDOF: описание крупнее и чёрным.
+  const descriptionTextClass = isReserveOnlyProduct(product) || isSeedEdofProduct(product)
     ? "text-lg leading-8 text-black"
     : "text-sm leading-7 text-muted-foreground";
   const stellestIntro = stellestCardIntro(product);

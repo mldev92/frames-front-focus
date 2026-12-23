@@ -35,3 +35,15 @@ test("«Специальные предложения»: карточки бер
   assert.match(homepage, /siteContentEditor\("specials_main"\)/);
   assert.match(basket, /useStorefrontContent\(\)\.specials_main/);
 });
+
+test("акция с наушниками видна только в регионе «Санкт-Петербург», «−20%» остаётся в списке", async () => {
+  const homepage = await read("../src/routes/index.tsx");
+  const { HEADPHONES_PROMO } = await import("../src/data/promotions.ts");
+  const block = homepage.slice(homepage.indexOf("function MainV2PromoBlock"));
+
+  assert.match(block, /const showHeadphones = useCityStore\(\(state\) => state\.region\) === "spb";/);
+  assert.match(block, /showHeadphones \? <HeadphonesPromoCard/);
+  // Ссылка из корзины «Условия скидки» ведёт на карточку «−20%» и во время акции.
+  assert.match(block, /\{showHeadphones && \(\s*<a id=\{EYEWEAR_PROMO\.id\}[\s\S]*?main\.discount[\s\S]*?main\.text[\s\S]*?main\.extra/);
+  await readFile(new URL(`../public${HEADPHONES_PROMO.image}`, import.meta.url));
+});

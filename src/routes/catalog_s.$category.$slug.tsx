@@ -39,9 +39,9 @@ import {
   defaultLensEye,
   defaultLensPrescription,
   eyesEqual,
+  lensOptionChoices,
   lensPurchaseComplete,
   lensPurchaseFields,
-  orderedLensOptions,
 } from "@/lib/contact-lens-purchase";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import { CatalogRouteView } from "@/components/CatalogRouteView";
@@ -739,7 +739,7 @@ function LensPurchaseOptions({
                       value={prescription[eye][prescriptionKey] ?? ""}
                       onValueChange={(next) => updateEye(eye, prescriptionKey, next)}
                       className="min-h-10"
-                      options={orderedLensOptions(key, field.options).map((option) => ({ value: option.label, label: option.label }))}
+                      options={lensOptionChoices(product, key)}
                     />
                   </label>
                 );

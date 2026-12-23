@@ -23,7 +23,7 @@ import { catalogHomeHref, catalogHref, regionalCatalogHref } from "@/data/catego
 import { articles } from "@/data/articles";
 import { serviceHref } from "@/data/services";
 import { Users, Award } from "lucide-react";
-import { EYEWEAR_PROMO, isLegacyEyewearOffer, isMisightOffer } from "@/data/promotions";
+import { EYEWEAR_PROMO, HEADPHONES_PROMO, isLegacyEyewearOffer, isMisightOffer } from "@/data/promotions";
 import { TBankWidget } from "@/components/TBankWidget";
 import type { Product } from "@/data/types";
 import { PROGRESSIVE_CATALOG } from "@/lib/progressive-lenses";
@@ -986,8 +986,44 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
   );
 }
 
+function HeadphonesPromoCard({ button, link }: { button: string; link: string }) {
+  return (
+    <article className="overflow-hidden rounded-[20px] border border-border bg-cream">
+      {/* Картинку не обрезаем: в углу логотип Essilor. */}
+      <img
+        src={HEADPHONES_PROMO.image}
+        alt="Девочка в очках и наушниках с кошачьими ушками, логотип Essilor"
+        loading="lazy"
+        width={1254}
+        height={712}
+        className="h-auto w-full"
+      />
+      <div className="p-6 sm:p-8 xl:p-12">
+        <h3 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-tight text-brand">
+          {HEADPHONES_PROMO.title}
+        </h3>
+        <p className="mt-3 font-serif text-[clamp(1.25rem,2vw,1.6rem)] leading-tight">{HEADPHONES_PROMO.condition}</p>
+        <div className="mt-4 space-y-3 text-sm leading-relaxed text-foreground sm:max-lg:text-base xl:text-base">
+          {HEADPHONES_PROMO.paragraphs.map((text) => <p key={text}>{text}</p>)}
+        </div>
+        <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
+          {HEADPHONES_PROMO.note}
+        </p>
+        <a
+          href={link}
+          className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand px-5 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none sm:w-fit sm:px-6"
+        >
+          {button} <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+        </a>
+      </div>
+    </article>
+  );
+}
+
 function MainV2PromoBlock() {
   const city = useCityStore((state) => state.city);
+  // Временная акция — только для выбранного Санкт-Петербурга, не для «Всей России».
+  const showHeadphones = useCityStore((state) => state.region) === "spb";
   const content = useStorefrontContent();
   // Карточки редактируются в админке: у Новокузнецка свой список.
   const specialsBlock = city === "nvk" ? "specials_nvk" : "specials";
@@ -1004,10 +1040,11 @@ function MainV2PromoBlock() {
         <AdminEditAction href={siteContentEditor(specialsBlock)}
           label="Редактировать карточки специальных предложений" action="Редактировать карточки" />
         <AdminEditAction href={siteContentEditor("specials_main")}
-          label="Редактировать крупную карточку специальных предложений" action="Редактировать крупную карточку" />
+          label={showHeadphones ? "Редактировать карточку «−20%»" : "Редактировать крупную карточку специальных предложений"}
+          action={showHeadphones ? "Редактировать карточку «−20%»" : "Редактировать крупную карточку"} />
       </div>
       <div className={`grid gap-4 lg:gap-5 ${hasRegionalPromotions ? "lg:grid-cols-2" : ""}`}>
-        <article
+        {showHeadphones ? <HeadphonesPromoCard button={main.button} link={main.link} /> : <article
           id={EYEWEAR_PROMO.id}
           className={`grid scroll-mt-24 overflow-hidden rounded-[20px] border border-border bg-cream ${hasRegionalPromotions ? "lg:grid-rows-[1fr_auto]" : "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"}`}
         >
@@ -1045,9 +1082,21 @@ function MainV2PromoBlock() {
               {main.button} <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
             </a>
           </div>
-        </article>
+        </article>}
         {/* Одну-две карточки не растягиваем на всю высоту крупной. */}
-        {hasRegionalPromotions && <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-1 ${cards.length < 3 ? "content-start" : ""}`}>
+        {hasRegionalPromotions && <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-1 ${showHeadphones ? "xl:grid-cols-2" : ""} ${cards.length < 3 ? "content-start" : ""}`}>
+          {showHeadphones && (
+            <a id={EYEWEAR_PROMO.id} href={main.link} className="flex scroll-mt-24 flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
+              <h3 className="font-serif text-base font-medium leading-tight lg:text-lg">
+                <span className="text-brand">{main.discount}</span> {main.title}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground lg:text-sm">{main.text} {main.note}</p>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground lg:text-sm">{main.extra}</p>
+              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand">
+                {main.button} <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+              </span>
+            </a>
+          )}
           {cards.map((card, index) => (
             <a key={`${index}-${card.href}`} href={card.href} className="flex flex-col rounded-xl border border-border bg-cream p-3 transition-colors hover:border-brand lg:p-5">
               {card.badge && <span className="mb-1 text-xs font-medium text-muted-foreground">{card.badge}</span>}

@@ -1,5 +1,6 @@
-import type { Product } from "@/data/types";
+import type { LensOptions, Product } from "@/data/types";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
+import { isSeedEdofProduct } from "../data/promotions.ts";
 
 export const LENS_OPTION_FIELDS: Array<{
   key: Exclude<keyof NonNullable<Product["lensOptions"]>, "eyeModes" | "colors">;
@@ -45,6 +46,30 @@ export function defaultLensOption<T extends { label: string }>(key: string, opti
   return ordered[best >= 0 ? best : 0];
 }
 
+/** SEED 1 DAY Pure EDOF: порядок и подписи аддидации; в Битриксе и заказе значения lo / med / hi. */
+const SEED_ADDITION: Array<[value: string, label: string]> = [
+  ["lo", "Low"],
+  ["med", "Med (для контроля миопии)"],
+  ["hi", "High"],
+];
+
+const asksForAddition = (product: Product, key: string) => key === "addition" && isSeedEdofProduct(product);
+
+/** Пункты списка на карточке: value уходит в заказ, label видит покупатель. */
+export function lensOptionChoices(product: Product, key: keyof LensOptions): Array<{ value: string; label: string }> {
+  const field = product.lensOptions?.[key];
+  const options = field && "options" in field ? field.options : [];
+  if (!asksForAddition(product, key)) {
+    return orderedLensOptions(key, options).map(({ label }) => ({ value: label, label }));
+  }
+  const known = SEED_ADDITION.flatMap(([value, label]) =>
+    options.some((option) => option.label === value) ? [{ value, label }] : []);
+  const other = options
+    .filter((option) => !SEED_ADDITION.some(([value]) => value === option.label))
+    .map(({ label }) => ({ value: label, label }));
+  return [{ value: "", label: "Выберите" }, ...known, ...other];
+}
+
 export function lensPurchaseFields(product: Product) {
   return LENS_OPTION_FIELDS.filter(({ key }) => {
     const options = product.lensOptions?.[key]?.options;
@@ -55,7 +80,8 @@ export function lensPurchaseFields(product: Product) {
 export function defaultLensEye(product: Product, current: EyePrescription = {}): EyePrescription {
   const next = { ...current };
   for (const { key, prescriptionKey } of lensPurchaseFields(product)) {
-    if (!next[prescriptionKey]) {
+    // Детям и взрослым нужна разная аддидация: вместо покупателя её не выбираем.
+    if (!next[prescriptionKey] && !asksForAddition(product, key)) {
       next[prescriptionKey] = defaultLensOption(key, product.lensOptions?.[key]?.options ?? [])?.label;
     }
   }
