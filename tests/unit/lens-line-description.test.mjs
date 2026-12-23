@@ -74,3 +74,15 @@ test("страница линейки: описание и условия сто
   assert.match(page, />\s*Заказать звонок\s*</);
   assert.doesNotMatch(page, /Консультация по телефону/);
 });
+
+test("пара покрытий Drive / Prevencia описана двумя строками и не повторяет уже описанное", () => {
+  const paired = (coating) => offer({ coating, customerText: "" });
+  for (const coating of ["Crizal Drive/ Prevenсia", "Crizal Drive / Prevencia"]) {
+    const names = lensLineDescription(line, [offer(), paired(coating)]).features.map(({ name }) => name);
+    assert.deepEqual(names, ["Crizal Rock", "Crizal Drive", "Crizal Prevencia"]);
+  }
+  const own = offer({ coating: "Crizal Prevenсia", customerText: "Текст из базы." });
+  const features = lensLineDescription(line, [paired("Crizal Drive/ Prevenсia"), own]).features;
+  assert.deepEqual(features.map(({ name }) => name), ["Crizal Prevenсia", "Crizal Drive"]);
+  assert.equal(features[0].text, "Текст из базы.");
+});
