@@ -32,6 +32,21 @@ export const EYEWEAR_PROMO = {
   validity: "Скидка действует в течение 6 месяцев после первого заказа.",
 } as const;
 
+/**
+ * Временная акция Essilor (дизайнер, 23.12.2026): только регион «Санкт-Петербург», на месте крупной
+ * карточки «−20%», которая на это время уходит в список. Чтобы закончить акцию, уберите её из index.tsx.
+ */
+export const HEADPHONES_PROMO = {
+  image: "/promo-stellest-headphones.webp",
+  title: "Наушники в подарок!",
+  condition: "При покупке линз Essilor Stellest 2.0",
+  paragraphs: [
+    "Современное решение для контроля прогрессирования близорукости у детей — с приятным бонусом для вашего ребёнка!",
+    "Подарите ему ещё больше радости от любимой музыки!",
+  ],
+  note: "Подробности акции уточняйте у наших консультантов.",
+} as const;
+
 // Неразрывные пробелы в сумме: «₽» не должен оставаться один на новой строке.
 const misightBenefits = "20 линз в подарок и скидка 2\u00A0000\u00A0₽";
 
@@ -99,7 +114,7 @@ export function isMisightOffer(title: string, href: string): boolean {
 }
 
 /** SEED 1 DAY Pure EDOF (32 шт.) в обоих городах; SEED … EDOF Multifocal — другой товар. */
-function isSeedEdofOfferProduct(product: { slug: string; name: string }): boolean {
+export function isSeedEdofProduct(product: { slug: string; name: string }): boolean {
   const text = `${product.slug} ${product.name}`;
   return /seed[\s_-]*1[\s_-]*day[\s_-]*pure[\s_-]*edof/i.test(text)
     && /(^|[^0-9])32\s*(шт|sht)/i.test(text)
@@ -116,5 +131,5 @@ export function productOfferLabel(
   city: CityCode,
 ): "Акция" | "Выгодное предложение" | undefined {
   if (city === "spb" && isMisightPromoProduct(product)) return "Акция";
-  return isSeedEdofOfferProduct(product) ? "Выгодное предложение" : undefined;
+  return isSeedEdofProduct(product) ? "Выгодное предложение" : undefined;
 }

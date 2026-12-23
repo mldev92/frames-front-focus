@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   defaultLensOption,
   defaultLensPrescription,
+  lensOptionChoices,
   lensPurchaseComplete,
   lensPurchaseFields,
   orderedLensOptions,
@@ -70,4 +71,29 @@ test("the typographic minus sign and decimal commas are read as numbers", () => 
     orderedLensOptions("sphere", options).map((option) => option.label),
     ["-3,00", String.fromCharCode(0x2212) + "0,50", "+1,25"],
   );
+});
+
+const seedProduct = (name, slug) => ({
+  category: "kontaktnye-linzy", name, slug,
+  lensOptions: { addition: { code: "SEL_ADDITION_POWER", label: "Аддидация", options: labels(["med", "hi", "lo"]) } },
+});
+
+test("SEED EDOF: аддидация Low / Med / High, покупатель выбирает её сам", () => {
+  const seed = seedProduct("SEED 1 DAY Pure EDOF (32шт.)", "seed_1_day_pure_edof_32sht_1");
+  assert.deepEqual(lensOptionChoices(seed, "addition"), [
+    { value: "", label: "Выберите" },
+    { value: "lo", label: "Low" },
+    { value: "med", label: "Med (для контроля миопии)" },
+    { value: "hi", label: "High" },
+  ]);
+  const start = defaultLensPrescription(seed);
+  assert.deepEqual(start, { right: {}, left: {} });
+  assert.equal(lensPurchaseComplete(seed, start), false);
+  assert.equal(lensPurchaseComplete(seed, { right: { addition: "med" }, left: { addition: "med" } }), true);
+});
+
+test("другие мультифокальные линзы сохраняют прежний список аддидации", () => {
+  const other = seedProduct("SEED 1 DAY Pure EDOF Multifocal (32шт.)", "seed_1_day_pure_edof_multifocal_32sht_1");
+  assert.deepEqual(lensOptionChoices(other, "addition").map(({ value }) => value), ["med", "hi", "lo"]);
+  assert.equal(defaultLensPrescription(other).right.addition, "med");
 });
