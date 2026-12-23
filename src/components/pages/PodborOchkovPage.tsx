@@ -448,7 +448,7 @@ export function PodborOchkovPage() {
               {[
                 [Glasses, "Простые очки", "от 1 часа"],
                 [CalendarDays, "Стандартные заказы", "1–5 дней"],
-                [CalendarCheck, "Индивидуальные линзы и специальные решения", "до 21 дня"],
+                [CalendarCheck, "Индивидуальные линзы и специальные решения", "21 рабочий день"],
               ].map(([Icon, name, value], index) => {
                 const TermIcon = Icon as LucideIcon;
                 return (

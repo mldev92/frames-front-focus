@@ -35,6 +35,24 @@ export interface LensLineDescription {
   features: { name: string; text: string }[];
 }
 
+/**
+ * У части вариантов в базе указана пара покрытий на выбор («Crizal Drive/ Prevenсia»),
+ * и текста у такой пары нет. Показываем оба покрытия с текстами владельца для каждого.
+ * «Prevenсia» в базе записана и с кириллической «с».
+ */
+const PAIRED_COATINGS = [
+  {
+    pattern: /drive/i,
+    name: "Crizal Drive",
+    text: "Уменьшает слепящие блики от фар и фонарей в тёмное время суток, стойкость к царапинам, лёгкая очистка",
+  },
+  {
+    pattern: /preven[cс]ia/i,
+    name: "Crizal Prevencia",
+    text: "Защищает от сине-фиолетового света экранов, антибликовый слой делает линзу прозрачнее, стойкое к царапинам, легко очищается",
+  },
+];
+
 const clean = (value: string | undefined) => value?.trim() ?? "";
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
@@ -56,6 +74,14 @@ export function lensLineDescription(
   const features = new Map<string, string>();
   for (const offer of list) if (clean(offer.customerText)) features.set(offer.coating, clean(offer.customerText));
   for (const offer of list) if (clean(offer.treatmentText)) features.set(offer.treatment, clean(offer.treatmentText));
+
+  for (const offer of list) {
+    if (clean(offer.customerText) || !/crizal[^/]*\/\s*/i.test(offer.coating)) continue;
+    for (const { pattern, name, text } of PAIRED_COATINGS) {
+      const described = [...features.keys()].some((key) => pattern.test(key));
+      if (pattern.test(offer.coating) && !described) features.set(name, text);
+    }
+  }
 
   const indexes = [...new Set(list.map((offer) => offer.index))].sort((a, b) => (a ?? 0) - (b ?? 0));
   const byIndex =

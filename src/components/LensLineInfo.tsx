@@ -1,48 +1,33 @@
 import type { LensLineCard } from "@/lib/api/lens-recommend";
 import type { LensLineDescription } from "@/lib/lens-line-description";
+import { lensLineGuarantee, lensLineTerms } from "@/lib/lens-line-terms";
 import type { CityCode } from "@/lib/store/city";
 
 const linkClass =
   "inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4";
 
-/**
- * Условия заказа — над кнопками, чтобы их прочли до записи и звонка.
- * Формулировки и сроки — с опубликованных страниц «Подбор очков», «Оплата и
- * получение» и «Гарантия»; новых обещаний здесь не добавляем.
- */
-export function LensLineConditions({
-  availability,
-  city,
-}: {
-  availability: LensLineCard["availability"];
-  city: CityCode;
-}) {
-  const rows: [string, string][] = [
-    [
-      "Рецепт",
-      "Параметры подбираются по рецепту. Совместимость линз с вашим рецептом подтвердит специалист.",
-    ],
-    [
-      "Срок",
-      `${availability === "warehouse" ? "Линзы в наличии на складе." : "Линзы изготавливаются под заказ."} Очки: стандартные заказы — 1–5 дней, индивидуальные линзы — до 21 дня.`,
-    ],
-    ["Цена", "Указана за пару линз. Итоговую стоимость очков уточняют после выбора линз и оправы."],
-    [
-      "Получение",
-      `${city === "nvk" ? "Самовывоз из салонов Новокузнецка" : "Самовывоз из салона на Кирочной 17"} или СДЭК по России. Доставка — после полной оплаты заказа.`,
-    ],
-    ["Гарантия", "Условия зависят от вида товара и изготовленных по рецепту линз."],
-  ];
+/** Условия заказа — над кнопками, чтобы их прочли до записи и звонка. */
+export function LensLineConditions({ line, city }: { line: LensLineCard; city: CityCode }) {
   return (
     <section className="mt-6 rounded-2xl bg-surface p-5" aria-labelledby="lens-line-conditions">
       <h2 id="lens-line-conditions" className="font-serif text-xl">
         Условия заказа
       </h2>
       <dl className="mt-3 space-y-2.5 text-sm leading-relaxed">
-        {rows.map(([label, text]) => (
+        {lensLineTerms(line, city).map(({ label, text, link }) => (
           <div key={label} className="grid gap-x-4 sm:grid-cols-[88px_1fr]">
             <dt className="font-medium">{label}</dt>
-            <dd className="text-muted-foreground">{text}</dd>
+            <dd className="text-muted-foreground">
+              {text}
+              {link && (
+                <>
+                  {" "}
+                  <a href={link.href} className="font-medium text-brand underline underline-offset-4">
+                    {link.label}
+                  </a>
+                </>
+              )}
+            </dd>
           </div>
         ))}
       </dl>
@@ -99,6 +84,35 @@ export function LensLineDetails({ description }: { description: LensLineDescript
             ))}
           </dl>
         </>
+      )}
+    </section>
+  );
+}
+
+/** Гарантийная программа производителя — только у линз контроля миопии. */
+export function LensLineGuarantee({ line }: { line: LensLineCard }) {
+  const guarantee = lensLineGuarantee(line);
+  if (!guarantee) return null;
+  return (
+    <section id="garantiya" className="mt-14 scroll-mt-24" aria-labelledby="lens-line-guarantee">
+      <h2 id="lens-line-guarantee" className="font-serif text-2xl lg:text-3xl">
+        {guarantee.title}
+      </h2>
+      <p className="mt-4 max-w-3xl text-base leading-relaxed">{guarantee.lead}</p>
+      <div className="mt-6 grid gap-x-10 gap-y-6 md:grid-cols-2">
+        {guarantee.groups.map(({ title, items }) => (
+          <div key={title}>
+            <h3 className="font-medium">{title}</h3>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+              {items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {guarantee.note && (
+        <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">{guarantee.note}</p>
       )}
     </section>
   );

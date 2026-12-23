@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { CatalogBreadcrumbs } from "@/components/CatalogNavigation";
-import { LensLineConditions, LensLineDetails } from "@/components/LensLineInfo";
+import { LensLineConditions, LensLineDetails, LensLineGuarantee } from "@/components/LensLineInfo";
 import { LensAvailabilityBadge, LensLineBrandMark, LensLinePrice } from "@/components/LensLineParts";
 import { LensSearchRow } from "@/components/LensSearch";
 import { brandDisplayLabel, LensDetailDialog } from "@/components/LensWizard/LensWizard";
@@ -153,7 +153,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
             <LensLinePrice card={line} size="page" />
           </div>
 
-          <LensLineConditions availability={line.availability} city={city} />
+          <LensLineConditions line={line} city={city} />
 
           <div className="mt-6 grid grid-cols-2 gap-2">
             <button
@@ -193,6 +193,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
       </section>
 
       <LensLineDetails description={description} />
+      <LensLineGuarantee line={line} />
 
       <section ref={variantsRef} id="varianty" className="mt-14 scroll-mt-24" aria-labelledby="lens-line-variants">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
