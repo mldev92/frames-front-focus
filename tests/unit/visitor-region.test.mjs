@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isCrawler, needsVisitorRegion, visitorChoseRegion, visitorRegionAction } from "../../src/lib/visitor-region.ts";
+import {
+  isCrawler, pendingRegionPrompt, regionPromptQuestion, regionPromptStart, regionToAsk,
+  visitorChoseRegion, visitorRegionAction,
+} from "../../src/lib/visitor-region.ts";
 
 const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 const nvkFrame = "/catalog_n/muzhskie/oprava_john_lennon_jls_wheels_matt_gun/";
 const twin = "/catalog_s/opravy/muzhskie/oprava_john_lennon_jls_wheels_matt_gun/";
-
-test("only a new human visitor is looked up", () => {
-  const visit = { hasSavedRegion: false, userAgent: chrome, pathname: nvkFrame };
-  assert.equal(needsVisitorRegion(visit), true);
-  assert.equal(needsVisitorRegion({ ...visit, pathname: "/" }), true);
-  assert.equal(needsVisitorRegion({ ...visit, hasSavedRegion: true }), false);
-  assert.equal(needsVisitorRegion({ ...visit, pathname: twin }), false);
-  assert.equal(needsVisitorRegion({ ...visit, userAgent: "Mozilla/5.0 (compatible; YandexBot/3.0)" }), false);
-});
 
 test("search crawlers stay on Novokuznetsk pages, Yandex browser and app users do not count as crawlers", () => {
   for (const agent of ["Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 (compatible; YandexRenderResourcesBot/1.0)",
@@ -51,4 +45,35 @@ test("город, который записала сама страница Но
   assert.equal(visitorChoseRegion(nvkPage, "all", "spb"), true);
   assert.equal(visitorChoseRegion("/", "all", "nvk"), true);
   assert.equal(visitorChoseRegion("/", "all", "all"), false);
+});
+
+test("плашка: прямая ссылка на каталог СПб только спрашивает, регион сама не меняет", () => {
+  assert.equal(visitorRegionAction(twin, { region: "nvk", href: null }), null);
+  assert.equal(visitorRegionAction(twin, { region: "spb", href: null }), null);
+  assert.equal(visitorRegionAction("/catalog_s/linzy_dlya_ochkov/", { region: "all", href: null }), null);
+});
+
+test("плашка: вопрос по найденному городу, иначе «Вся Россия»", () => {
+  assert.equal(regionPromptQuestion("nvk"), "Ваш город — Новокузнецк?");
+  assert.equal(regionPromptQuestion("spb"), "Ваш город — Санкт-Петербург?");
+  assert.equal(regionPromptQuestion("all"), "Ваш регион — Вся Россия?");
+  assert.equal(regionToAsk("nvk", "all"), "nvk");
+  assert.equal(regionToAsk("spb", "all"), "spb");
+  assert.equal(regionToAsk(null, "all"), "all");
+  assert.equal(regionToAsk(undefined, "all"), "all");
+  assert.equal(regionToAsk("mars", "all"), "all");
+  assert.equal(regionToAsk(null, "nvk"), "nvk");
+});
+
+test("плашка: только новому посетителю, один раз, до ответа — и после перезагрузки", () => {
+  const fresh = { hasSavedRegion: false, userAgent: chrome };
+  assert.equal(regionPromptStart(fresh, null), "lookup");
+  assert.equal(regionPromptStart({ ...fresh, hasSavedRegion: true }, null), null);
+  assert.equal(regionPromptStart({ ...fresh, hasSavedRegion: true }, pendingRegionPrompt("nvk")), "nvk");
+  assert.equal(regionPromptStart({ ...fresh, hasSavedRegion: true }, pendingRegionPrompt("all")), "all");
+  assert.equal(regionPromptStart({ ...fresh, hasSavedRegion: true }, "done"), null);
+  assert.equal(regionPromptStart(fresh, "done"), null);
+  assert.equal(regionPromptStart(fresh, "pending:mars"), "lookup");
+  assert.equal(regionPromptStart({ ...fresh, userAgent: "Mozilla/5.0 (compatible; YandexBot/3.0)" }, null), null);
+  assert.equal(regionPromptStart({ hasSavedRegion: true, userAgent: "Googlebot/2.1" }, pendingRegionPrompt("nvk")), null);
 });

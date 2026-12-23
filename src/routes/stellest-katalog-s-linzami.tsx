@@ -14,7 +14,7 @@ import { PriceSavings } from "@/components/PriceSavings";
 import { PromoBadge } from "@/components/PromoBadge";
 import { LensDetailDialog } from "@/components/LensWizard/LensWizard";
 import { CITY_LABELS, DEFAULT_REGION, useCityStore, type CityCode } from "@/lib/store/city";
-import { stellestRockProductPath } from "@/lib/product-seo";
+import { stellestOfferPagePath } from "@/lib/stellest-offer-pages";
 
 import stellestCss from "@/content/stellest-katalog-s-linzami.css?raw";
 import stellestHtml from "@/content/stellest-katalog-s-linzami.html?raw";
@@ -362,9 +362,8 @@ function StellestLensCatalog({
         const tint = offer.line.toLowerCase().includes("tint");
         const rock = offer.line === "AS Stellest Airwear" && offer.coating === "Crizal Rock";
         const rockDiscount = rock ? (city === "spb" ? 20 : offer.discountPercent) : null;
-        const slug = prevenciaOption(offer)?.slug;
-        const productPath = rock ? stellestRockProductPath : slug && `/catalog_s/linzy_dlya_ochkov/detskie/${slug}/`;
-        const productUrl = city === "spb" ? productPath : undefined;
+        // Своя страница карточки (дизайнер 14.12, п. 8); у Plano её нет — там остаётся окно.
+        const pageUrl = stellestOfferPagePath(offer, city);
         const title = plano
           ? "ESSILOR AS Stellest Airwear Plano Crizal Prevencia"
           : `ESSILOR ${offer.line} ${offer.coating}`;
@@ -381,13 +380,15 @@ function StellestLensCatalog({
             key={offer.id}
             style={{ cursor: "pointer" }}
             onClick={(event) => {
-              if (!(event.target as Element).closest("button, a")) setDetailOffer(offer);
+              if ((event.target as Element).closest("button, a")) return;
+              if (pageUrl) window.location.assign(pageUrl);
+              else setDetailOffer(offer);
             }}
           >
             <div className="coat-photo"><img src={image} alt="" loading="lazy" /></div>
             <div className="coat-body">
               <div className="coat-num">Essilor Stellest · {offer.index?.toFixed(2) ?? "1.59"}</div>
-              <h3>{productUrl ? <a href={productUrl}>{title}</a> : title}</h3>
+              <h3>{pageUrl ? <a href={pageUrl}>{title}</a> : title}</h3>
               <p>{plano ? "Без диоптрий · Sph 0,0 / Cyl 0,0" : tint
                 ? "Тонированные линзы Stellest" : "Очковые линзы для контроля миопии"}</p>
               {((city === "spb" && (plano || tint)) || (rockDiscount ?? 0) > 0) && (
@@ -415,14 +416,20 @@ function StellestLensCatalog({
                 </span>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="coat-btn"
-                  onClick={() => setDetailOffer(offer)}
-                  aria-label={`Подробнее о ${title}`}
-                >
-                  Подробнее
-                </button>
+                {pageUrl ? (
+                  <a href={pageUrl} className="coat-btn" aria-label={`Подробнее о ${title}`}>
+                    Подробнее
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="coat-btn"
+                    onClick={() => setDetailOffer(offer)}
+                    aria-label={`Подробнее о ${title}`}
+                  >
+                    Подробнее
+                  </button>
+                )}
                 <button type="button" className="coat-btn" onClick={() => addLens(offer)}>В корзину</button>
                 <a href={contact.phone.href} className="coat-btn">Позвонить в салон</a>
                 <button type="button" className="coat-btn" onClick={onBook}>Записаться на приём</button>
