@@ -5,9 +5,15 @@ import { lensLineGuarantee, lensLineTerms } from "../../src/lib/lens-line-terms.
 const line = (extra = {}) => ({ title: "AS Ormix", designs: ["single"], availability: "order", ...extra });
 const term = (label, value, city = "spb") => lensLineTerms(value, city).find((row) => row.label === label);
 
-test("сроки — по ответу владельца: отдельно для каждого города, индивидуальные — 21 рабочий день", () => {
-  assert.match(term("Срок", line()).text, /под заказ.*в день заказа или до 5 дней, индивидуальные — 21 рабочий день/);
-  assert.match(term("Срок", line({ availability: "warehouse" }), "nvk").text, /на складе.*от 1 до 5 дней/);
+test("сроки: складские линзы — до 5 рабочих дней, рецептурные — до 21", () => {
+  const stock = line({ availability: "warehouse", filterData: { availability: ["warehouse"] } });
+  const both = line({ availability: "warehouse", filterData: { availability: ["order", "warehouse"] } });
+  assert.match(term("Срок", line()).text, /под заказ: до 21 рабочего дня/);
+  assert.doesNotMatch(term("Срок", line()).text, /в день заказа|склад|5 рабочих/);
+  assert.match(term("Срок", stock).text, /на складе: в день заказа или до 5 рабочих дней/);
+  assert.match(term("Срок", stock, "nvk").text, /от 1 до 5 рабочих дней/);
+  assert.doesNotMatch(term("Срок", stock).text, /21/);
+  assert.match(term("Срок", both).text, /Складские линзы — в день заказа или до 5 рабочих дней, рецептурные — до 21 рабочего дня/);
 });
 
 test("получение и установка: СДЭК для линз по рецепту, полная оплата, бесплатно от 5 000 ₽", () => {
@@ -19,7 +25,7 @@ test("получение и установка: СДЭК для линз по р
 
 test("гарантия на привыкание — только у прогрессивных и офисных линз", () => {
   for (const design of ["progressive", "office"]) {
-    assert.match(term("Гарантия", line({ designs: [design] })).text, /в течение месяца/);
+    assert.match(term("Гарантия", line({ designs: [design] })).text, /в течение месяца со дня получения.*рецепт.*дизайн.*однофокальные/);
   }
   for (const design of ["single", "bifocal", "myopia_control"]) {
     assert.doesNotMatch(term("Гарантия", line({ designs: [design] })).text, /месяца/);

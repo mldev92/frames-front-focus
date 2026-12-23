@@ -11,6 +11,8 @@ interface TermsLine {
   title: string;
   designs: readonly string[];
   availability?: "warehouse" | "order";
+  /** Наличие по всем вариантам: у линейки бывают и складские, и рецептурные линзы. */
+  filterData?: { availability: readonly string[] };
 }
 
 export interface LensTerm {
@@ -58,7 +60,7 @@ const STELLEST: LensGuarantee = {
 
 const MIYOSMART: LensGuarantee = {
   title: "Гарантия на линзы MiYOSMART",
-  lead: "Гарантия HOYA действует на первую купленную пару линз.",
+  lead: "Гарантия HOYA действует на первую купленную пару линз. Она бывает двух видов: на замедление миопии и на адаптацию.",
   groups: [
     {
       title: "Замедление миопии",
@@ -116,6 +118,21 @@ export function lensLineGuarantee(line: Pick<TermsLine, "title">): LensGuarantee
   return null;
 }
 
+/** Складская линза приходит до 5 рабочих дней, рецептурная — до 21 (владелец, 23.12.2026). */
+function leadTime(line: TermsLine, nvk: boolean): string {
+  const kinds = line.filterData?.availability ?? [];
+  const hasStock = line.availability === "warehouse" || kinds.includes("warehouse");
+  const hasPrescription = !hasStock || kinds.includes("order");
+  const stock = nvk ? "от 1 до 5 рабочих дней" : "в день заказа или до 5 рабочих дней";
+  const terms =
+    hasStock && hasPrescription
+      ? `Складские линзы — ${stock}, рецептурные — до 21 рабочего дня. Какие подойдут, зависит от вашего рецепта.`
+      : hasStock
+        ? `Линзы есть на складе: ${stock}.`
+        : "Рецептурные линзы изготавливают под заказ: до 21 рабочего дня.";
+  return `${terms} Для линз без оправы сроки такие же.`;
+}
+
 export function lensLineTerms(line: TermsLine, city: CityCode): LensTerm[] {
   const nvk = city === "nvk";
   const adaptation = line.designs.some((design) => design === "progressive" || design === "office");
@@ -126,7 +143,7 @@ export function lensLineTerms(line: TermsLine, city: CityCode): LensTerm[] {
     },
     {
       label: "Срок",
-      text: `${line.availability === "warehouse" ? "Линзы в наличии на складе." : "Линзы изготавливаются под заказ."} Стандартные заказы — ${nvk ? "от 1 до 5 дней" : "в день заказа или до 5 дней"}, индивидуальные — 21 рабочий день. Для линз без оправы сроки такие же.`,
+      text: leadTime(line, nvk),
     },
     {
       label: "Цена",
@@ -143,7 +160,7 @@ export function lensLineTerms(line: TermsLine, city: CityCode): LensTerm[] {
     },
     {
       label: "Гарантия",
-      text: `Заменим линзы, если выявлен скрытый производственный дефект.${adaptation ? " Если не удалось привыкнуть к линзам, гарантия действует при обращении в течение месяца." : ""}`,
+      text: `Заменим линзы, если выявлен скрытый производственный дефект.${adaptation ? " Если не удалось привыкнуть к линзам, обратитесь в течение месяца со дня получения очков. В зависимости от причины изменим рецепт, подберём другой дизайн линз или заменим их на однофокальные." : ""}`,
       ...(lensLineGuarantee(line)
         ? { link: { href: "#garantiya", label: "Гарантийная программа производителя" } }
         : {}),
