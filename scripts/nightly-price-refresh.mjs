@@ -1,9 +1,10 @@
-// Ночное обновление: если в магазине изменились цены или появились новые товары, выпускаем ту же
-// витрину ещё раз. Страницы новых товаров добавляет сборка (scripts/live-catalog-pages.mjs витрины).
+// Ночное обновление: если в магазине изменились цены товаров, карточки линеек очковых линз
+// («Цены линз») или появились новые товары, выпускаем ту же витрину ещё раз. Страницы новых товаров добавляет сборка (scripts/live-catalog-pages.mjs витрины).
 // Скрипты выпуска не меняются: пустой коммит-метка даёт новый SHA, дальше штатные workflow.
 // Метка проходит через pull request: прямые коммиты в release/storefront запрещены. Открывает и
 // сливает его токен человека (PR_TOKEN): с токеном Actions обязательные проверки не засчитываются.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
@@ -36,6 +37,33 @@ export function priceState(previous, products) {
     state[id] = [price, oldPrice];
   }
   return { state, changed: count !== 0 || added.length > 0, count, added };
+}
+
+// Страница линейки очковых линз хранит всю карточку линейки: цену «от», старую цену, скидку,
+// наличие и варианты. Поэтому сравнивается отпечаток карточки целиком. Невиданная линейка тоже
+// считается изменением: сборка сама сверит её страницу с магазином и ничего не выпустит зря.
+const LINE_KEY = "lens-line:";
+// Цена «от», изменившаяся за ночь больше чем втрое, похожа на ошибку в «Ценах линз» или выгрузке.
+export const LINE_PRICE_RATIO = 3;
+// Если из списка пропало больше пятой части линеек, это похоже на сбой, а не на правку каталога.
+export const LINE_SHARE = 0.8;
+
+export function lensLineState(previous, lines) {
+  const state = {};
+  const suspicious = [];
+  let count = 0;
+  for (const line of lines) {
+    const hash = createHash("sha256").update(JSON.stringify(line)).digest("hex").slice(0, 16);
+    const before = previous?.[LINE_KEY + line.id];
+    if (!before || before[2] !== hash) count++;
+    if (before && !(line.fromPriceRub <= before[0] * LINE_PRICE_RATIO && line.fromPriceRub * LINE_PRICE_RATIO >= before[0]))
+      suspicious.push(`${line.title}: ${before[0]} → ${line.fromPriceRub} ₽`);
+    state[LINE_KEY + line.id] = [line.fromPriceRub, line.fromPriceBeforeDiscountRub ?? null, hash];
+  }
+  const known = Object.keys(previous ?? {}).filter((key) => key.startsWith(LINE_KEY)).length;
+  if (lines.length < known * LINE_SHARE)
+    suspicious.push(`в списке осталось линеек: ${lines.length} из ${known}`);
+  return { state, count: previous === null ? null : count, suspicious };
 }
 
 // Невыпущенный код (в том числе после отката) ночью выходить не должен.
@@ -122,18 +150,41 @@ export async function nightlyRefresh(io) {
     throw Error(
       "В release/storefront есть код, который не опубликован на сайте: цены не обновляются, пока его не выпустят.",
     );
-  const { state, changed, count: differing, added } = priceState(io.readState(), await io.fetchPrices());
-  if (!changed) {
+  const previous = io.readState();
+  // Список линеек читается до любых действий: если он не читается или выглядит неверно,
+  // ночь заканчивается ошибкой, страницы и запомненные цены остаются прежними.
+  // null — витрина ещё не умеет его отдавать (код до этой доработки).
+  const lensLines = (await io.fetchLensLines?.()) ?? null;
+  const products = priceState(previous, await io.fetchPrices());
+  const lines = lensLines ? lensLineState(previous, lensLines) : null;
+  const { count: differing, added } = products;
+  // Исчезнувшие линейки забываются, товары помнятся как раньше.
+  const state = lines
+    ? {
+        ...Object.fromEntries(Object.entries(products.state).filter(([key]) => !key.startsWith(LINE_KEY))),
+        ...lines.state,
+      }
+    : products.state;
+  const changedLines = lines?.count ?? 0;
+  if (!products.changed && changedLines === 0) {
     io.writeState(state);
-    io.log("Цены не изменились, новых товаров нет.");
+    io.log(
+      lines
+        ? `Цены не изменились, новых товаров нет. Линеек очковых линз сверено: ${lensLines.length}.`
+        : "Цены не изменились, новых товаров нет.",
+    );
     return "unchanged";
   }
+  const linesNote = lines
+    ? ` Линеек очковых линз с изменениями: ${changedLines} из ${lensLines.length}.` +
+      (lines.suspicious.length ? " Подозрительно: " + lines.suspicious.join("; ") + "." : "")
+    : "";
   // Всё, кроме явно названных режимов, ничего не меняет.
   if (io.mode !== "publish" && io.mode !== "prepare") {
     io.log(
       differing === null
         ? "Сохранённых цен ещё нет, сравнить не с чем. В этом режиме ничего не меняется."
-        : `Цены изменились у ${differing} товаров, новых товаров: ${added.length}. В этом режиме ничего не меняется.`,
+        : `Цены изменились у ${differing} товаров, новых товаров: ${added.length}.${linesNote} В этом режиме ничего не меняется.`,
     );
     return "report";
   }
@@ -149,6 +200,10 @@ export async function nightlyRefresh(io) {
   const count = manifest.codeOnly.priceRefresh?.changed;
   if (!Number.isInteger(count))
     throw Error(`Цены не прочитались при подготовке кандидата ${candidate}.`);
+  // Сборка читает список линеек сама. Если у неё не вышло, страницы линеек в кандидате
+  // прежние: запомнить новые цены нельзя, иначе следующая ночь не увидит разницы.
+  if (lines && !(manifest.codeOnly.priceRefresh.lensLines > 0))
+    throw Error(`Линейки очковых линз не прочитались при подготовке кандидата ${candidate}.`);
   // Сколько страниц новых товаров добавила сборка и сколько отложила из-за своего лимита.
   const pages = manifest.codeOnly.automaticPages ?? 0;
   const left = manifest.codeOnly.automaticPagesLeft ?? 0;
@@ -163,8 +218,14 @@ export async function nightlyRefresh(io) {
     throw Error(
       `Изменилось карточек: ${count}, это больше ${LIMIT}. Проверьте выгрузку; кандидат ${candidate} можно опубликовать вручную.`,
     );
+  if (lines?.suspicious.length)
+    throw Error(
+      `Линейки очковых линз выглядят неверно: ${lines.suspicious.join("; ")}. Проверьте «Цены линз»; если всё верно, кандидат ${candidate} можно опубликовать вручную.`,
+    );
+  const changedOnPages = manifest.codeOnly.priceRefresh.lensLinesChanged;
+  const pagesNote = Number.isInteger(changedOnPages) ? `, из них линеек очковых линз: ${changedOnPages}` : "";
   if (io.mode !== "publish") {
-    io.log(`Кандидат ${candidate} готов, изменившихся карточек ${count}, новых ${pages}. Не опубликован.`);
+    io.log(`Кандидат ${candidate} готов, изменившихся карточек ${count}${pagesNote}, новых ${pages}. Не опубликован.`);
     return "prepared";
   }
   await io.runWorkflow("deploy-production.yml", {
@@ -176,7 +237,7 @@ export async function nightlyRefresh(io) {
   io.writeState(state);
   // Запуск от токена Actions может не вызвать уборку сам, а без неё кончится место на хостинге.
   io.startWorkflow("retain-production.yml");
-  io.log(`Опубликовано, изменившихся карточек: ${count}, новых: ${pages}.`);
+  io.log(`Опубликовано, изменившихся карточек: ${count}${pagesNote}, новых: ${pages}.`);
   return "published";
 }
 
@@ -285,6 +346,12 @@ function actions({ source, stateFile, mode }) {
       const module = pathToFileURL(path.resolve(source, "scripts/price-refresh.mjs"));
       const { fetchLivePrices } = await import(module);
       return (await fetchLivePrices(ORIGIN)).products;
+    },
+    // Тот же проверенный список, который сборка вписывает в страницы линеек.
+    async fetchLensLines() {
+      const module = pathToFileURL(path.resolve(source, "scripts/price-refresh.mjs"));
+      const { fetchLensLines } = await import(module);
+      return fetchLensLines ? fetchLensLines(ORIGIN) : null;
     },
     readState: () => (existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : null),
     writeState(state) {
