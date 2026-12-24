@@ -168,7 +168,7 @@ export function PodborOchkovPage() {
   const openAppointment = () => setAppointmentOpen(true);
 
   return (
-    <div className="bg-background">
+    <div className="reveal-off bg-background">
       <div className="storefront-container flex flex-col gap-6 pb-0 pt-6 lg:pt-7">
         <section className={`${cardClass} grid p-0 lg:grid-cols-[0.92fr_1.08fr]`}>
           <Reveal className="self-center p-8 sm:p-10 lg:p-14">
