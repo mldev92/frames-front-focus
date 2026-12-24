@@ -32,8 +32,9 @@ export function requestWithoutSms(booking: AppointmentData, wishedTime: string):
   };
 }
 
-// СМС с кодом нередко доходит и вводится дольше 30 секунд.
-export const SMS_WAIT_SECONDS = 60;
+// СМС с кодом идёт у оператора до полутора минут (замер 24.12.2026), и раньше
+// предлагать заявку без СМС нельзя: время у врача по ней не занимается.
+export const SMS_WAIT_SECONDS = 120;
 
 /**
  * wait: сколько посетитель ждёт код, прежде чем увидит «Не пришло СМС?».
