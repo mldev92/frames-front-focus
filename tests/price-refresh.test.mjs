@@ -8,6 +8,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import {
   addDescriptions,
+  addLensLines,
   readDescriptionList,
   fetchLivePrices,
   preparePriceRefresh,
@@ -132,6 +133,8 @@ function storeApi({ failures = 0 } = {}) {
   };
   const fetch = async (address) => {
     const url = new URL(address);
+    if (url.pathname.endsWith("lens_lines.php"))
+      return { ok: true, json: async () => ({ cards: [lensLine()] }) };
     requests.push(url);
     if (failures-- > 0) return { ok: false, status: 503 };
     const city = url.searchParams.get("city");
@@ -208,6 +211,7 @@ test("выпуск получает файл цен или продолжает�
   assert.equal(ready.file, file);
   assert.equal(ready.sha256, createHash("sha256").update(readFileSync(file)).digest("hex"));
   assert.equal(readPriceFile(file).get(700).price, 1700);
+  assert.deepEqual([...readPriceFile(file).lensLines.keys()], ["variluxliberty30"]);
   assert.equal(ready.products, readPriceFile(file).size);
 
   assert.equal(
@@ -462,4 +466,103 @@ test("список карточек для обновления описаний
   }
   writeFileSync(file, JSON.stringify([{ id: 1, slug: "a", city: "spb" }, { id: 1, slug: "b", city: "spb" }]));
   assert.throws(() => readDescriptionList(file), /Invalid description list/);
+});
+
+const lensLine = (extra = {}) => ({
+  id: "variluxliberty30",
+  title: "VARILUX LIBERTY 3.0",
+  supplier: "essilor",
+  fromPriceRub: 11650,
+  fromPriceBeforeDiscountRub: 13650,
+  fromDiscountPercent: 15,
+  indexes: [1.5],
+  treatments: ["Прозрачные"],
+  variantLabels: ["Прозрачные"],
+  designs: ["progressive"],
+  availability: "order",
+  offerCount: 1,
+  filterVariants: [{ offerId: "a1", priceRub: 11650, discountPercent: 15 }],
+  ...extra,
+});
+const currentLensLine = () =>
+  lensLine({
+    fromPriceRub: 10950,
+    fromDiscountPercent: 20,
+    filterVariants: [{ offerId: "a1", priceRub: 10950, discountPercent: 20 }],
+  });
+const lensLineFile = (t, lensLines) => {
+  const file = path.join(temporary(t), "live-prices.json");
+  writeFileSync(
+    file,
+    JSON.stringify({
+      version: 1,
+      origin: "https://optika100.com",
+      fetchedAt: new Date().toISOString(),
+      products: [[700, "frame", 1700, null, null]],
+      lensLines,
+    }),
+  );
+  return file;
+};
+
+test("страница линейки очковых линз получает текущую карточку из списка магазина", (t) => {
+  const prices = readPriceFile(lensLineFile(t, [currentLensLine()]));
+  const line = lensLine();
+  const listed = lensLine();
+  const renamed = lensLine({ title: "VARILUX LIBERTY 3.0 NEW" });
+  const unknown = lensLine({ id: "other" });
+  const matches = [
+    { id: "__root__", data: undefined },
+    { id: "line", data: { line, city: "spb" } },
+    { id: "list", data: { result: { state: "lens_lines", initialCards: [listed, renamed, unknown] } } },
+  ];
+  const changes = refreshPrices(matches, prices);
+  assert.deepEqual(line, currentLensLine());
+  assert.deepEqual(listed, currentLensLine());
+  assert.notEqual(line.filterVariants, listed.filterVariants);
+  assert.equal(renamed.fromPriceRub, 11650);
+  assert.equal(unknown.fromPriceRub, 11650);
+  assert.deepEqual(changes, [
+    { id: "lens-line:variluxliberty30", slug: "variluxliberty30", lensLine: true, from: 11650, to: 10950 },
+  ]);
+  // Повторный проход по обновлённым данным ничего не меняет.
+  assert.deepEqual(refreshPrices(matches, prices), []);
+  // Файл цен без списка линеек карточки не трогает.
+  const untouched = lensLine();
+  assert.deepEqual(refreshPrices([{ id: "line", data: { line: untouched } }], live([])), []);
+  assert.deepEqual(untouched, lensLine());
+});
+
+test("смена наличия линейки без смены цены не считается сменой цены", (t) => {
+  const prices = readPriceFile(lensLineFile(t, [lensLine({ availability: "warehouse" })]));
+  const line = lensLine();
+  assert.deepEqual(refreshPrices([{ id: "line", data: { line } }], prices), [
+    { id: "lens-line:variluxliberty30", slug: "variluxliberty30", lensLine: true },
+  ]);
+  assert.equal(line.availability, "warehouse");
+});
+
+test("список линеек читается из магазина, а неожиданный ответ оставляет страницы прежними", async (t) => {
+  const raw = currentLensLine();
+  delete raw.variantLabels;
+  delete raw.fromDiscountPercent;
+  const requested = [];
+  const respond = (body, ok = true) => async (url) => {
+    requested.push(String(url));
+    return { ok, status: ok ? 200 : 503, json: async () => body };
+  };
+  const data = await addLensLines({ products: [] }, "https://optika100.com", {
+    fetch: respond({ cards: [raw] }),
+  });
+  assert.deepEqual(requested, ["https://optika100.com/api/store/lens_lines.php?city=spb"]);
+  assert.deepEqual(data.lensLines, [{ ...raw, variantLabels: [], fromDiscountPercent: null }]);
+
+  for (const body of [{}, { cards: [] }, { cards: [{ ...raw, id: "" }] }, { cards: [raw, raw] }]) {
+    await assert.rejects(
+      addLensLines({}, "https://optika100.com", { fetch: respond(body) }),
+      /неожиданный ответ/,
+    );
+  }
+  await assert.rejects(addLensLines({}, "https://optika100.com", { fetch: respond({}, false) }), /503/);
+  assert.throws(() => readPriceFile(lensLineFile(t, [{ id: "x" }])), /Invalid lens lines/);
 });

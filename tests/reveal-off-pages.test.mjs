@@ -32,3 +32,10 @@ test("класс reveal-off показывает блоки сразу и без
   // Правило должно стоять после базового .reveal, иначе при равном весе победит скрытие.
   assert.ok(css.indexOf(".reveal-off .reveal") > css.indexOf("\n.reveal {"));
 });
+
+test("страница Stellest показывает блоки сразу и не держит своего проявления", () => {
+  const page = read("src/routes/stellest-katalog-s-linzami.tsx");
+  assert.match(page, /className="stellest-page reveal-off"/);
+  // Своя копия эффекта скрывала блоки до срабатывания скрипта, в том числе без JavaScript.
+  assert.doesNotMatch(page, /IntersectionObserver/);
+});
