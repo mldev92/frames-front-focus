@@ -502,6 +502,9 @@ const manifest = {
             sha256: priceRefresh.sha256,
             fetchedAt: priceRefresh.fetchedAt,
             products: priceRefresh.products,
+            // По этому числу ночная задача видит, что линейки очковых линз перечитаны.
+            lensLines: priceRefresh.lensLines,
+            lensLinesChanged: [...priceChanges.values()].filter((change) => change.lensLine).length,
             changed: priceChanges.size,
             stockChanged: stockChanges.size,
             descriptionsChanged: descriptionChanges.size,

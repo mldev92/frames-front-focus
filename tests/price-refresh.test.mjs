@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import {
   addDescriptions,
   addLensLines,
+  fetchLensLines,
   readDescriptionList,
   fetchLivePrices,
   preparePriceRefresh,
@@ -117,6 +118,34 @@ test("не трогаются чужие карточки, неизвестны�
 });
 
 // Повторяет контракт products.php: Петербург отдаёт не больше 500 товаров раздела.
+test("список линеек с неправдоподобной ценой не берётся целиком", async () => {
+  const good = lensLine();
+  const read = (cards) =>
+    fetchLensLines("https://optika100.com", {
+      fetch: async () => ({ ok: true, json: async () => ({ cards }) }),
+    });
+  assert.equal((await read([good, lensLine({ id: "second" })])).length, 2);
+  for (const [extra, message] of [
+    [{ fromPriceRub: null }, /нет цены/],
+    [{ fromPriceRub: 0 }, /нет цены/],
+    [{ offerCount: 0 }, /нет вариантов/],
+    [{ fromDiscountPercent: null }, /наполовину/],
+    [{ fromPriceBeforeDiscountRub: 11650 }, /не выше цены/],
+    [{ fromPriceBeforeDiscountRub: 9000 }, /не выше цены/],
+    [{ fromDiscountPercent: 100 }, /вне 1–99/],
+    [{ filterVariants: [{ offerId: "a1", priceRub: 0 }] }, /вариант без цены/],
+    [{ filterVariants: [{ offerId: "a1", priceRub: 9000 }] }, /самым дешёвым/],
+    [{ fromPriceRub: 1165 }, /самым дешёвым/],
+  ]) {
+    // Одна такая карточка отменяет обновление всех линеек.
+    await assert.rejects(
+      read([lensLine({ id: "second" }), lensLine(extra)]),
+      (error) => /выглядит неверно/.test(error.message) && /variluxliberty30/.test(error.message) && message.test(error.message),
+      JSON.stringify(extra),
+    );
+  }
+});
+
 function storeApi({ failures = 0 } = {}) {
   const requests = [];
   const product = (id) => ({ id, slug: "item_" + id, price: 1000 + id });
@@ -213,6 +242,7 @@ test("выпуск получает файл цен или продолжает�
   assert.equal(readPriceFile(file).get(700).price, 1700);
   assert.deepEqual([...readPriceFile(file).lensLines.keys()], ["variluxliberty30"]);
   assert.equal(ready.products, readPriceFile(file).size);
+  assert.equal(ready.lensLines, 1);
 
   assert.equal(
     await preparePriceRefresh(file, { ...options, env: { O100_PRICE_REFRESH: "off" } }),
@@ -545,6 +575,7 @@ test("смена наличия линейки без смены цены не �
 test("список линеек читается из магазина, а неожиданный ответ оставляет страницы прежними", async (t) => {
   const raw = currentLensLine();
   delete raw.variantLabels;
+  delete raw.fromPriceBeforeDiscountRub;
   delete raw.fromDiscountPercent;
   const requested = [];
   const respond = (body, ok = true) => async (url) => {
@@ -555,12 +586,17 @@ test("список линеек читается из магазина, а не�
     fetch: respond({ cards: [raw] }),
   });
   assert.deepEqual(requested, ["https://optika100.com/api/store/lens_lines.php?city=spb"]);
-  assert.deepEqual(data.lensLines, [{ ...raw, variantLabels: [], fromDiscountPercent: null }]);
+  const expected = { ...raw, variantLabels: [], fromPriceBeforeDiscountRub: null, fromDiscountPercent: null };
+  assert.deepEqual(data.lensLines, [expected]);
+  assert.deepEqual(
+    await fetchLensLines("https://optika100.com", { fetch: respond({ cards: [raw] }) }),
+    [expected],
+  );
 
   for (const body of [{}, { cards: [] }, { cards: [{ ...raw, id: "" }] }, { cards: [raw, raw] }]) {
     await assert.rejects(
       addLensLines({}, "https://optika100.com", { fetch: respond(body) }),
-      /неожиданный ответ/,
+      /неожиданный ответ|выглядит неверно/,
     );
   }
   await assert.rejects(addLensLines({}, "https://optika100.com", { fetch: respond({}, false) }), /503/);

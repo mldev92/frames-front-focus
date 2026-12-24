@@ -158,37 +158,55 @@ export async function addDescriptions(data, list, origin, { fetch = globalThis.f
 }
 
 // Страница линейки очковых линз хранит карточку из lens_lines.php на момент публикации,
-// а цены и скидки линеек меняются в «Ценах линз» без выпуска. Сборка перечитывает весь
-// список Санкт-Петербурга одним запросом: в готовых страницах есть только его карточки.
+// а цены и скидки линеек меняются в «Ценах линз» без выпуска. Сборка и ночная задача
+// перечитывают весь список Санкт-Петербурга одним запросом: готовые страницы линеек есть
+// только по адресам /catalog_s/, цены Новокузнецка посетитель получает уже в браузере.
 const lensLineArrays = ["indexes", "treatments", "variantLabels", "designs", "filterVariants"];
 
-function validLensLine(card) {
-  return (
-    card &&
-    typeof card === "object" &&
-    typeof card.id === "string" &&
-    card.id &&
-    typeof card.title === "string" &&
-    card.title.trim() &&
-    (card.fromPriceRub === null || (Number.isFinite(card.fromPriceRub) && card.fromPriceRub > 0)) &&
-    (card.fromPriceBeforeDiscountRub === null || Number.isFinite(card.fromPriceBeforeDiscountRub)) &&
-    (card.fromDiscountPercent === null || Number.isFinite(card.fromDiscountPercent)) &&
-    Number.isSafeInteger(card.offerCount) &&
-    ["warehouse", "order"].includes(card.availability) &&
-    lensLineArrays.every((key) => Array.isArray(card[key]))
-  );
+// Что не так с карточкой линейки; null — всё в порядке. Список с такой карточкой не берётся
+// целиком: страницы сохраняют прежние цены, а ночная задача ничего не публикует.
+function lensLineProblem(card) {
+  if (
+    !card ||
+    typeof card !== "object" ||
+    typeof card.id !== "string" ||
+    !card.id ||
+    typeof card.title !== "string" ||
+    !card.title.trim() ||
+    !Number.isSafeInteger(card.offerCount) ||
+    !["warehouse", "order"].includes(card.availability) ||
+    !lensLineArrays.every((key) => Array.isArray(card[key]))
+  )
+    return "неизвестный формат карточки";
+  const price = card.fromPriceRub;
+  const before = card.fromPriceBeforeDiscountRub;
+  const percent = card.fromDiscountPercent;
+  if (!Number.isFinite(price) || price <= 0) return "нет цены";
+  if (card.offerCount < 1) return "нет вариантов";
+  if ((before === null) !== (percent === null)) return "скидка указана наполовину";
+  if (before !== null && !(Number.isFinite(before) && before > price))
+    return "цена до скидки не выше цены";
+  if (percent !== null && !(Number.isFinite(percent) && percent > 0 && percent < 100))
+    return "скидка вне 1–99 %";
+  // Цена «от» — это цена самого дешёвого варианта линейки.
+  const variants = card.filterVariants.map((variant) => variant?.priceRub);
+  if (variants.some((value) => !Number.isFinite(value) || value <= 0)) return "вариант без цены";
+  if (variants.length && Math.min(...variants) !== price)
+    return "цена «от» не совпадает с самым дешёвым вариантом";
+  return null;
 }
 
-function validLensLines(cards) {
-  return (
-    Array.isArray(cards) &&
-    cards.length > 0 &&
-    cards.every(validLensLine) &&
-    new Set(cards.map((card) => card.id)).size === cards.length
-  );
+function lensLinesProblem(cards) {
+  if (!Array.isArray(cards) || !cards.length) return "список пуст";
+  for (const card of cards) {
+    const problem = lensLineProblem(card);
+    if (problem) return (typeof card?.id === "string" && card.id ? card.id : "?") + ": " + problem;
+  }
+  if (new Set(cards.map((card) => card.id)).size !== cards.length) return "повтор линейки";
+  return null;
 }
 
-export async function addLensLines(data, origin, { fetch = globalThis.fetch } = {}) {
+export async function fetchLensLines(origin, { fetch = globalThis.fetch } = {}) {
   const url = new URL("/api/store/lens_lines.php?city=spb", origin);
   const response = await fetch(url, {
     headers: { "User-Agent": "o100-price-refresh" },
@@ -204,8 +222,13 @@ export async function addLensLines(data, origin, { fetch = globalThis.fetch } = 
     fromPriceBeforeDiscountRub: card?.fromPriceBeforeDiscountRub ?? null,
     fromDiscountPercent: card?.fromDiscountPercent ?? null,
   }));
-  if (!validLensLines(lensLines)) throw Error("неожиданный ответ списка линеек");
-  return { ...data, lensLines };
+  const problem = lensLinesProblem(lensLines);
+  if (problem) throw Error("список линеек выглядит неверно (" + problem + ")");
+  return lensLines;
+}
+
+export async function addLensLines(data, origin, options) {
+  return { ...data, lensLines: await fetchLensLines(origin, options) };
 }
 
 export function readPriceFile(file) {
@@ -233,7 +256,8 @@ export function readPriceFile(file) {
     else if (listed.slug === slug) listed.descriptionHtml = descriptionHtml;
   }
   if (data.lensLines !== undefined) {
-    if (!validLensLines(data.lensLines)) throw Error("Invalid lens lines in price file: " + file);
+    const problem = lensLinesProblem(data.lensLines);
+    if (problem) throw Error("Invalid lens lines in price file: " + file + " (" + problem + ")");
     prices.lensLines = new Map(data.lensLines.map((card) => [card.id, card]));
   }
   return prices;
@@ -277,11 +301,14 @@ export async function preparePriceRefresh(
     }
   }
   const bytes = readFileSync(source);
+  const prices = readPriceFile(source);
   return {
     file: path.resolve(source),
     sha256: createHash("sha256").update(bytes).digest("hex"),
     fetchedAt: JSON.parse(bytes).fetchedAt,
-    products: readPriceFile(source).size,
+    products: prices.size,
+    // 0 — список линеек не прочитался: их страницы сохранили прежние цены.
+    lensLines: prices.lensLines?.size ?? 0,
   };
 }
 
