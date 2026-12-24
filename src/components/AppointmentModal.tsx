@@ -1059,6 +1059,9 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                           <span className="font-semibold tabular-nums">
                             {formatCountdown(smsWaitSecondsLeft)}
                           </span>
+                          <span className="mt-1 block text-[12px]">
+                            СМС может идти до двух минут. Не закрывайте это окно.
+                          </span>
                         </p>
                       ) : (
                         <NoSmsFallback

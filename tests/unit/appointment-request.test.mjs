@@ -42,11 +42,12 @@ test("operator sees the unconfirmed number, wished time and the customer's comme
   );
 });
 
-test("customer waits a minute for the code, however long the server keeps it", () => {
-  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1000 }), { wait: 60, resend: 300 });
-  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1060 }), { wait: 0, resend: 240 });
+test("a code that arrives in a minute and a half comes before the no-SMS offer", () => {
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1000 }), { wait: 120, resend: 300 });
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1093 }), { wait: 27, resend: 207 });
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 1300, now: 1120 }), { wait: 0, resend: 180 });
 });
 
 test("without a server countdown resend is open as soon as the wait ends", () => {
-  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 0, now: 1075 }), { wait: 0, resend: 0 });
+  assert.deepEqual(smsCountdown({ sentAt: 1000, expiresAt: 0, now: 1135 }), { wait: 0, resend: 0 });
 });
