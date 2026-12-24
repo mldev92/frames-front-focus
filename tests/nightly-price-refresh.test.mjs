@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  lensLineState,
   markerCommit,
   nightlyRefresh,
   pendingCode,
@@ -236,4 +237,118 @@ test("после неудачных проверок pull request закрыва
     "https://github.com/o/r/pull/9",
     "--delete-branch",
   ]);
+});
+
+const line = (id, fromPriceRub, extra = {}) => ({
+  id,
+  title: "Линейка " + id,
+  fromPriceRub,
+  fromPriceBeforeDiscountRub: null,
+  availability: "order",
+  ...extra,
+});
+const lineManifest = (changed, lensLines, extra = {}) => {
+  const value = manifest(changed);
+  value.codeOnly.priceRefresh = { changed, lensLines, lensLinesChanged: changed, ...extra };
+  return value;
+};
+// Состояние после спокойной ночи: товар 1 и две линейки.
+const calm = () => ({ 1: [100, null], ...lensLineState(null, [line("a", 5000), line("b", 9000)]).state });
+const lensNight = (lines, overrides = {}) =>
+  night({
+    readState: calm,
+    fetchPrices: async () => [row(1, 100)],
+    fetchLensLines: async () => lines,
+    candidateManifest: async () => lineManifest(1, lines.length),
+    ...overrides,
+  });
+
+test("у линейки замечается любое изменение карточки, новая линейка и подозрительная цена", () => {
+  const previous = calm();
+  const same = lensLineState(previous, [line("a", 5000), line("b", 9000)]);
+  assert.deepEqual([same.count, same.suspicious], [0, []]);
+  assert.deepEqual(same.state, lensLineState(null, [line("a", 5000), line("b", 9000)]).state);
+  assert.equal(lensLineState(previous, [line("a", 4500), line("b", 9000)]).count, 1);
+  assert.equal(lensLineState(previous, [line("a", 5000, { availability: "warehouse" }), line("b", 9000)]).count, 1);
+  assert.equal(lensLineState(previous, [line("a", 5000), line("b", 9000), line("c", 100)]).count, 1);
+  assert.equal(lensLineState(null, [line("a", 5000)]).count, null);
+  assert.deepEqual(lensLineState(previous, [line("a", 15000), line("b", 3000)]).suspicious, []);
+  assert.match(lensLineState(previous, [line("a", 15001), line("b", 9000)]).suspicious[0], /Линейка a: 5000 → 15001/);
+  assert.match(lensLineState(previous, [line("a", 5000), line("b", 2999)]).suspicious[0], /9000 → 2999/);
+  assert.match(lensLineState(previous, [line("a", 5000)]).suspicious[0], /1 из 2/);
+  assert.equal(lensLineState(previous, [line("a", 5000)]).state["lens-line:b"], undefined);
+});
+
+test("изменившаяся линейка публикуется и запоминается, хотя цены товаров прежние", async () => {
+  const lines = [line("a", 4500, { fromPriceBeforeDiscountRub: 5000 }), line("b", 9000)];
+  const { io, calls, names } = lensNight(lines);
+  assert.equal(await nightlyRefresh(io), "published");
+  assert.deepEqual(names(), ["marker", "prepare-production.yml", "deploy-production.yml", "state", "retain-production.yml"]);
+  const state = calls.find(([name]) => name === "state")[1];
+  assert.deepEqual(state["lens-line:a"].slice(0, 2), [4500, 5000]);
+  assert.deepEqual(state[1], [100, null]);
+});
+
+test("без изменений линеек и цен ничего не запускается, исчезнувшая линейка забывается", async () => {
+  const quiet = lensNight([line("a", 5000), line("b", 9000)]);
+  assert.equal(await nightlyRefresh(quiet.io), "unchanged");
+  assert.deepEqual(quiet.names(), ["state"]);
+  const previous = { ...calm(), ...lensLineState(null, [line("c", 1), line("d", 1), line("e", 1)]).state };
+  const fewer = lensNight([line("a", 5000), line("b", 9000), line("c", 1), line("d", 1)], { readState: () => previous });
+  assert.equal(await nightlyRefresh(fewer.io), "unchanged");
+  assert.equal("lens-line:e" in fewer.calls[0][1], false);
+  assert.equal("lens-line:d" in fewer.calls[0][1], true);
+});
+
+test("если список линеек не читается или выглядит неверно, ночь ничего не меняет", async () => {
+  const { io, names } = lensNight([], {
+    fetchPrices: async () => [row(1, 90)],
+    fetchLensLines: async () => {
+      throw Error("список линеек выглядит неверно (a: нет цены)");
+    },
+  });
+  await assert.rejects(nightlyRefresh(io), /выглядит неверно/);
+  assert.deepEqual(names(), []);
+});
+
+test("кандидат, в котором линейки не перечитаны, не публикуется и цены не запоминаются", async () => {
+  for (const candidate of [lineManifest(1, 0), lineManifest(0, 0), manifest(1)]) {
+    const { io, names } = lensNight([line("a", 4500), line("b", 9000)], { candidateManifest: async () => candidate });
+    await assert.rejects(nightlyRefresh(io), /Линейки очковых линз не прочитались/);
+    assert.deepEqual(names(), ["marker", "prepare-production.yml"]);
+  }
+});
+
+test("подозрительная цена линейки и пропавшие линейки останавливают публикацию после сборки", async () => {
+  for (const [lines, message] of [
+    [[line("a", 500), line("b", 9000)], /выглядят неверно: Линейка a: 5000 → 500 ₽/],
+    [[line("a", 4500)], /осталось линеек: 1 из 2/],
+  ]) {
+    const { io, names } = lensNight(lines);
+    await assert.rejects(nightlyRefresh(io), message);
+    assert.deepEqual(names(), ["marker", "prepare-production.yml"]);
+  }
+  // После ручной публикации такого кандидата страницы уже совпадают с магазином: цены запоминаются.
+  const healed = lensNight([line("a", 500), line("b", 9000)], { candidateManifest: async () => lineManifest(0, 2) });
+  assert.equal(await nightlyRefresh(healed.io), "nothing-to-publish");
+  assert.equal(healed.calls.find(([name]) => name === "state")[1]["lens-line:a"][0], 500);
+});
+
+test("первая ночь после доработки сверяет все линейки через сборку", async () => {
+  const { io, names } = lensNight([line("a", 5000), line("b", 9000)], {
+    readState: () => ({ 1: [100, null] }),
+    candidateManifest: async () => lineManifest(0, 2),
+  });
+  assert.equal(await nightlyRefresh(io), "nothing-to-publish");
+  assert.deepEqual(names(), ["marker", "prepare-production.yml", "state"]);
+});
+
+test("витрина без списка линеек работает как раньше, отчёт называет линейки", async () => {
+  const old = night({ fetchLensLines: async () => null, readState: () => ({ 1: [100, null] }) });
+  assert.equal(await nightlyRefresh(old.io), "unchanged");
+  const lines = [];
+  const report = lensNight([line("a", 500), line("b", 9000)], { mode: "report", log: (text) => lines.push(text) });
+  assert.equal(await nightlyRefresh(report.io), "report");
+  assert.deepEqual(report.names(), []);
+  assert.match(lines.join(), /Линеек очковых линз с изменениями: 1 из 2\. Подозрительно: Линейка a/);
 });
