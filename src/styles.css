@@ -428,8 +428,10 @@
   transform: translateY(0);
 }
 
+/* Аудит, № 66: блоки видны сразу, без проявления при прокрутке. */
 .home-page .reveal,
-.product-detail-page .reveal {
+.product-detail-page .reveal,
+.reveal-off .reveal {
   opacity: 1;
   transform: none;
   transition: none;

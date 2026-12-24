@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 
 const ORIGIN = "https://optika100.com";
 const PAGE_SIZE = 96;
@@ -156,6 +157,57 @@ export async function addDescriptions(data, list, origin, { fetch = globalThis.f
   return descriptions.length ? { ...data, descriptions } : data;
 }
 
+// Страница линейки очковых линз хранит карточку из lens_lines.php на момент публикации,
+// а цены и скидки линеек меняются в «Ценах линз» без выпуска. Сборка перечитывает весь
+// список Санкт-Петербурга одним запросом: в готовых страницах есть только его карточки.
+const lensLineArrays = ["indexes", "treatments", "variantLabels", "designs", "filterVariants"];
+
+function validLensLine(card) {
+  return (
+    card &&
+    typeof card === "object" &&
+    typeof card.id === "string" &&
+    card.id &&
+    typeof card.title === "string" &&
+    card.title.trim() &&
+    (card.fromPriceRub === null || (Number.isFinite(card.fromPriceRub) && card.fromPriceRub > 0)) &&
+    (card.fromPriceBeforeDiscountRub === null || Number.isFinite(card.fromPriceBeforeDiscountRub)) &&
+    (card.fromDiscountPercent === null || Number.isFinite(card.fromDiscountPercent)) &&
+    Number.isSafeInteger(card.offerCount) &&
+    ["warehouse", "order"].includes(card.availability) &&
+    lensLineArrays.every((key) => Array.isArray(card[key]))
+  );
+}
+
+function validLensLines(cards) {
+  return (
+    Array.isArray(cards) &&
+    cards.length > 0 &&
+    cards.every(validLensLine) &&
+    new Set(cards.map((card) => card.id)).size === cards.length
+  );
+}
+
+export async function addLensLines(data, origin, { fetch = globalThis.fetch } = {}) {
+  const url = new URL("/api/store/lens_lines.php?city=spb", origin);
+  const response = await fetch(url, {
+    headers: { "User-Agent": "o100-price-refresh" },
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw Error("HTTP " + response.status);
+  const { cards } = await response.json();
+  if (!Array.isArray(cards)) throw Error("неожиданный ответ списка линеек");
+  // Те же значения по умолчанию, что ставит сайт (normalizeLensLine в src/lib/api/lens-recommend.ts).
+  const lensLines = cards.map((card) => ({
+    ...card,
+    variantLabels: card?.variantLabels ?? [],
+    fromPriceBeforeDiscountRub: card?.fromPriceBeforeDiscountRub ?? null,
+    fromDiscountPercent: card?.fromDiscountPercent ?? null,
+  }));
+  if (!validLensLines(lensLines)) throw Error("неожиданный ответ списка линеек");
+  return { ...data, lensLines };
+}
+
 export function readPriceFile(file) {
   if (!file) return null;
   const data = JSON.parse(readFileSync(file, "utf8"));
@@ -179,6 +231,10 @@ export function readPriceFile(file) {
     const listed = prices.get(id);
     if (!listed) prices.set(id, { slug, price: null, descriptionHtml });
     else if (listed.slug === slug) listed.descriptionHtml = descriptionHtml;
+  }
+  if (data.lensLines !== undefined) {
+    if (!validLensLines(data.lensLines)) throw Error("Invalid lens lines in price file: " + file);
+    prices.lensLines = new Map(data.lensLines.map((card) => [card.id, card]));
   }
   return prices;
 }
@@ -205,6 +261,11 @@ export async function preparePriceRefresh(
         data = await addDescriptions(data, descriptionList, ORIGIN, { fetch, pause });
       } catch (error) {
         report("Описания в готовых страницах не обновлены. " + error.message);
+      }
+      try {
+        data = await addLensLines(data, ORIGIN, { fetch });
+      } catch (error) {
+        report("Линейки очковых линз в готовых страницах не обновлены. " + error.message);
       }
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(data) + "\n");
@@ -247,6 +308,21 @@ function setPrice(card, current) {
   else delete card.badges;
 }
 
+// Карточка линейки заменяется целиком: цена «от», скидка, наличие и варианты связаны.
+// Адрес страницы строится из названия, поэтому переименованная линейка не трогается.
+function refreshLensLine(card, lensLines, changes) {
+  const current = lensLines?.get(card.id);
+  if (!current || current.title !== card.title || isDeepStrictEqual(card, current)) return;
+  const change = { id: "lens-line:" + card.id, slug: card.id, lensLine: true };
+  if (current.fromPriceRub > 0 && card.fromPriceRub !== current.fromPriceRub) {
+    change.from = card.fromPriceRub;
+    change.to = current.fromPriceRub;
+  }
+  for (const key of Object.keys(card)) delete card[key];
+  Object.assign(card, structuredClone(current));
+  changes.set(change.id, change);
+}
+
 // Меняет только карточки товаров, у которых совпали и ID, и символьный код.
 export function refreshPrices(matches, prices) {
   const changes = new Map();
@@ -256,6 +332,8 @@ export function refreshPrices(matches, prices) {
     if (!value || typeof value !== "object" || seen.has(value)) return;
     seen.add(value);
     Object.values(value).forEach(visit);
+    if (typeof value.id === "string" && typeof value.title === "string" && "fromPriceRub" in value)
+      return refreshLensLine(value, prices.lensLines, changes);
     if (typeof value.id !== "number" || typeof value.price !== "number") return;
     const current = prices.get(value.id);
     if (!current || current.slug !== value.slug) return;

@@ -130,26 +130,6 @@ function StellestCatalogPage() {
 
     const cleanups: Array<() => void> = [];
 
-    const revealEls = Array.from(root.querySelectorAll<HTMLElement>(".reveal"));
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              io.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.12 },
-      );
-
-      revealEls.forEach((el) => io.observe(el));
-      cleanups.push(() => io.disconnect());
-    } else {
-      revealEls.forEach((el) => el.classList.add("is-visible"));
-    }
-
     const quizAnswers: Record<string, number> = {};
     const quizCard = root.querySelector<HTMLElement>("#quiz");
 
@@ -277,7 +257,8 @@ function StellestCatalogPage() {
     <>
       <style>{stellestCss}</style>
       {/* Строки бегущей ленты про салон на Кирочной показываются только для Санкт-Петербурга. */}
-      <div ref={rootRef} className="stellest-page" data-city={city}>
+      {/* Аудит, № 66: reveal-off показывает блоки сразу, без проявления при прокрутке. */}
+      <div ref={rootRef} className="stellest-page reveal-off" data-city={city}>
         <div className="contents" dangerouslySetInnerHTML={STELLEST_INTRO_HTML} />
         <section ref={offersRef} className="section section-cream scroll-mt-28" id="stellest-offers">
           <div className="container">

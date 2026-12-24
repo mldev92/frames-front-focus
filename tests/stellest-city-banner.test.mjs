@@ -12,7 +12,7 @@ test("строки ленты про Санкт-Петербург помече�
   assert.equal(spbItems.length, 4);
   for (const item of spbItems) assert.match(item, /class="promo-item promo-spb"/);
   assert.match(css, /\.stellest-page:not\(\[data-city="spb"\]\) \.promo-spb \{ display: none; \}/);
-  assert.match(route, /className="stellest-page" data-city=\{city\}/);
+  assert.match(route, /className="stellest-page reveal-off" data-city=\{city\}/);
 });
 
 test("Новокузнецк: выделенная строка «Линзы Stellest в наличии» только для НВКЗ", () => {

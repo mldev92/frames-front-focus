@@ -90,7 +90,7 @@ function PaymentPage() {
   ];
 
   return (
-    <div className="bg-background">
+    <div className="reveal-off bg-background">
       <nav className="storefront-container flex items-center gap-2 py-4 text-[13px] text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
           Главная
