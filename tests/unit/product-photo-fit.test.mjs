@@ -25,3 +25,15 @@ test("Stellest: строка сетки не растёт выше рамки ф
   const rule = css.match(/\.prod-photo \{[^}]*\}/)?.[0] ?? "";
   assert.match(rule, /grid-template-rows: minmax\(0, 1fr\)/);
 });
+
+test("«Специальные предложения»: семейное фото не обрезает людей", async () => {
+  const source = await readFile(new URL("routes/index.tsx", src), "utf8");
+  const block = source.slice(source.indexOf("function MainV2PromoBlock"));
+  const photo = block.match(/<img\b[^>]*main_banner_v2[\s\S]*?\/>/)?.[0] ?? "";
+  // Растянутая на высоту колонки рамка оставляла от широкого фото узкую полосу.
+  assert.doesNotMatch(block, /lg:grid-rows-\[1fr_auto\]/, "рамка фото тянется на высоту списка акций");
+  assert.match(block, /lg:aspect-\[5\/4\]/, "у рамки фото нет своих пропорций");
+  // Увеличение срезало руку отца справа и всех по пояс.
+  assert.doesNotMatch(photo, /scale-\[/, "фото увеличено");
+  assert.match(photo, /object-cover object-\[100%_30%\]/, "фото прижато не к семье");
+});
