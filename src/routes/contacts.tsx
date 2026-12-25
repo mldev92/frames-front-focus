@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { ContactActionButtons, yandexMapsSearchHref } from "@/components/ContactActionButtons";
 import { YandexMap } from "@/components/YandexMap";
 import { NK_SALONS, SPB_SALONS } from "@/data/contact";
+import { HEADPHONES_PROMO } from "@/data/promotions";
 import { AdminEditAction } from "@/components/AdminEditableArea";
 import { siteContentEditor, useStorefrontContact } from "@/lib/storefront-content";
 import { useCityStore } from "@/lib/store/city";
@@ -310,6 +311,12 @@ function ContactsPage() {
   const regionalCityHydrated = useCityStore((state) => state.hydrated);
   const setRegionalCity = useCityStore((state) => state.setRegion);
   const [city, setCity] = useState<"spb" | "nk">(() => (regionalCity === "nvk" ? "nk" : "spb"));
+  // Переход из петербургской акции: только салон в Петербурге. Если посетитель сам выбрал Новокузнецк
+  // в шапке, страница обычная. До восстановления региона разметка должна совпадать с готовым HTML.
+  const fromSpbPromo = useLocation({
+    select: (location) => (location.search as { salon?: string }).salon === HEADPHONES_PROMO.salonsSearch.salon,
+  });
+  const spbOnly = regionalCityHydrated && fromSpbPromo && regionalCity === "spb";
   const contactCity = city === "nk" ? "nvk" : "spb";
   const contact = useStorefrontContact(contactCity);
 
@@ -470,7 +477,7 @@ function ContactsPage() {
       {/* CITY SELECTOR + SALONS */}
       <section className="storefront-container" style={{ paddingTop: 48, paddingBottom: 64 }}>
         {/* City tabs */}
-        <div className="flex" style={{ gap: 10, marginBottom: 40 }}>
+        {!spbOnly && <div className="flex" style={{ gap: 10, marginBottom: 40 }}>
           <button
             style={tabStyle(city === "spb")}
             onClick={() => {
@@ -489,7 +496,7 @@ function ContactsPage() {
           >
             Новокузнецк
           </button>
-        </div>
+        </div>}
 
         {/* SPB */}
         {city === "spb" && (
@@ -622,7 +629,7 @@ function ContactsPage() {
         </div>
       </section>
 
-      <AppointmentModal open={aptOpen} onOpenChange={setAptOpen} />
+      <AppointmentModal open={aptOpen} onOpenChange={setAptOpen} onlyCity={spbOnly ? "spb" : undefined} />
     </div>
   );
 }
