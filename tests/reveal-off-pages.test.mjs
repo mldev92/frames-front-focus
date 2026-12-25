@@ -8,11 +8,14 @@ const pages = [
   "src/components/pages/RepairPage.tsx",
   "src/components/pages/PodborOchkovPage.tsx",
   "src/routes/payment.tsx",
+  "src/routes/personal.tsx",
+  "src/routes/personal_.orders.tsx",
+  "src/routes/personal_.private.tsx",
 ];
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("страницы ремонта, подбора очков и оплаты отключают проявление блоков", () => {
+test("страницы ремонта, подбора очков, оплаты и личного кабинета отключают проявление блоков", () => {
   for (const path of pages) {
     assert.match(
       read(path),
@@ -37,5 +40,15 @@ test("страница Stellest показывает блоки сразу и н
   const page = read("src/routes/stellest-katalog-s-linzami.tsx");
   assert.match(page, /className="stellest-page reveal-off"/);
   // Своя копия эффекта скрывала блоки до срабатывания скрипта, в том числе без JavaScript.
+  assert.doesNotMatch(page, /IntersectionObserver/);
+});
+
+test("статья о покрытиях линз показывает блоки сразу", () => {
+  const page = read("src/components/pages/LensCoatingsArticlePage.tsx");
+  assert.match(
+    page,
+    /\.lens-coatings-page \.reveal \{ opacity: 1; transform: none; transition: none; \}/,
+  );
+  assert.match(page, /<style>\{LENS_COATINGS_CSS\}<\/style>/);
   assert.doesNotMatch(page, /IntersectionObserver/);
 });
