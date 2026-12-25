@@ -7,13 +7,19 @@ export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function chromeSession(port = 9251) {
   const profile = await mkdtemp(path.join(tmpdir(), "o100-performance-"));
-  const process = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe", [
+  const chromePath = process.env.CHROME_PATH ?? (process.platform === "win32"
+    ? "C:/Program Files/Google/Chrome/Application/chrome.exe"
+    : "google-chrome");
+  const chrome = spawn(chromePath, [
     "--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
   ], { stdio: "ignore", windowsHide: true });
   let ws;
+  let launchError;
+  chrome.once("error", (error) => { launchError = error; });
   try {
     for (let n = 0; n < 100; n++) {
+      if (launchError) throw launchError;
       try { if ((await fetch(`http://127.0.0.1:${port}/json/version`)).ok) break; } catch {}
       await pause(100);
     }
@@ -46,8 +52,8 @@ export async function chromeSession(port = 9251) {
     // Стенд использует только локальные POST. Аналитика и любые обращения записи
     // к production не нужны для лабораторных измерений.
     await send("Network.setBlockedURLs", { urls: ["*google-analytics.com/*", "*googletagmanager.com/*", "https://optika100.com/api/store/*"] });
-    return { send, evaluate, events, close: () => { ws.close(); process.kill(); } };
-  } catch (error) { ws?.close(); process.kill(); throw error; }
+    return { send, evaluate, events, close: () => { ws.close(); chrome.kill(); } };
+  } catch (error) { ws?.close(); chrome.kill(); throw error; }
 }
 
 export async function waitFor(browser, expression, timeout = 20_000) {

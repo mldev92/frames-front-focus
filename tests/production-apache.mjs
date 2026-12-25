@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { catalogLinks } from "../scripts/catalog-link-check.mjs";
 import { FRAME_BRAND_LANDINGS } from "../src/data/frame-brand-landings.ts";
 import { FRAME_CATEGORY_LANDINGS } from "../src/data/frame-category-landings.ts";
+import { verifyStellestInteractions } from "./stellest-browser.mjs";
 const routeManifest = JSON.parse(await readFile("generated/production-routes.json", "utf8"));
 const routes = routeManifest.routes;
 const origin = process.env.O100_REHEARSAL_ORIGIN || "http://127.0.0.1:8089";
@@ -131,6 +132,7 @@ for (const route of ["/o100_frontend_current/index.html", "/%6f100_frontend_curr
   if (response.status !== 404) failures.push(`${route}: expected 404, got ${response.status}`);
 }
 if (failures.length) throw new Error(`${failures.length} Apache failures:\n${failures.slice(0, 50).join("\n")}`);
+await verifyStellestInteractions(origin);
 console.log(`PASS: Apache served all ${routes.length} manifest routes byte-for-byte; ${redirectCount} exact redirects preserved targets and queries; private and unknown paths returned 404.`);
 console.log(`PASS: followed ${navigationLinks.size} catalog links from rendered pages, including redirect chains.`);
 console.log(`PASS: ${retiredPaths.length} retired catalog URLs returned 404.`);
