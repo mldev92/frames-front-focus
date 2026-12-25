@@ -195,29 +195,29 @@ export function LensSearchRow({
   const specs = offerSpecs(offer.coating, offer.treatment);
   const product = offerProductName(offer.supplier, offer.line);
   return (
-    <li className="flex flex-col gap-2 p-4 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-4">
+    <li className="flex flex-col gap-3 p-4 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-6 @2xl:p-5">
       <div className="min-w-0">
-        <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        <div className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
           {brandDisplayLabel(offer.supplier)}
           {offer.index !== null && <> · индекс {offer.index}</>}
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5 font-serif text-base leading-snug">
+        <div className="mt-1 flex items-center gap-1.5 font-serif text-lg leading-snug @2xl:text-xl">
           {product}
           {onShowDetail && (
             <button
               type="button"
               aria-label={`Подробнее: ${product}`}
               onClick={() => onShowDetail(offer)}
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
             >
-              <Info className="h-3.5 w-3.5" />
+              <Info className="h-4 w-4" />
             </button>
           )}
         </div>
-        {specs && <div className="mt-0.5 text-xs text-muted-foreground">{specs}</div>}
+        {specs && <div className="mt-1 text-sm text-muted-foreground">{specs}</div>}
         <div
           className={cn(
-            "mt-1 text-[11px]",
+            "mt-1 text-sm",
             badge.good ? "text-foreground" : "text-muted-foreground",
           )}
         >
@@ -229,37 +229,42 @@ export function LensSearchRow({
           <>
             {/* Её 02.10: старую цену перечёркивать, скидочную — ярче. */}
             {offer.priceBeforeDiscountRub !== null && (
-              <div className="text-[11px] text-muted-foreground line-through">
+              <div className="text-sm text-muted-foreground line-through">
                 {formatPrice(offer.priceBeforeDiscountRub * 2)}
               </div>
             )}
-            <div
-              className={cn(
-                "font-serif text-lg",
-                offer.priceBeforeDiscountRub !== null && "text-brand",
-              )}
-            >
-              {formatPrice(offer.priceRub * 2)}
+            {/* Дизайнер, правка 8: цена за пару и цена за линзу — на отдельных строках, крупнее. */}
+            <div className="whitespace-nowrap">
+              <span
+                className={cn(
+                  "font-serif text-2xl",
+                  offer.priceBeforeDiscountRub !== null && "text-brand",
+                )}
+              >
+                {formatPrice(offer.priceRub * 2)}
+              </span>{" "}
+              <span className="text-sm text-muted-foreground">за пару</span>
             </div>
-            <div className="text-[11px] text-muted-foreground">
-              за пару · {formatPrice(offer.priceRub)} за линзу
+            <div className="mt-0.5 whitespace-nowrap text-base">
+              {formatPrice(offer.priceRub)}{" "}
+              <span className="text-sm text-muted-foreground">за линзу</span>
             </div>
             <PriceSavings
               oldPrice={offer.priceBeforeDiscountRub}
               price={offer.priceRub}
               discountPercent={offer.discountPercent}
               quantity={2}
-              className="mt-1"
+              className="mt-1 text-sm"
             />
           </>
         ) : (
-          <div className="text-sm text-muted-foreground">цена по запросу</div>
+          <div className="text-base text-muted-foreground">цена по запросу</div>
         )}
       </div>
-      <div className="flex flex-wrap gap-2 @2xl:w-[175px] @2xl:shrink-0">
-        <button type="button" onClick={() => addLens(offer)} className="rounded-full bg-brand px-3 py-2 text-xs font-medium text-white">В корзину</button>
-        <a href={phoneHref} className="rounded-full border border-border px-3 py-2 text-xs">Позвонить</a>
-        {onBook && <button type="button" onClick={onBook} className="rounded-full border border-border px-3 py-2 text-xs">Записаться к врачу</button>}
+      <div className="flex flex-wrap gap-2 @2xl:w-[190px] @2xl:shrink-0 @2xl:flex-col @2xl:items-start">
+        <button type="button" onClick={() => addLens(offer)} className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white">В корзину</button>
+        <a href={phoneHref} className="rounded-full border border-border px-4 py-2 text-sm">Позвонить</a>
+        {onBook && <button type="button" onClick={onBook} className="rounded-full border border-border px-4 py-2 text-sm">Записаться к врачу</button>}
       </div>
     </li>
   );

@@ -201,7 +201,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
             Варианты линейки
           </h2>
           {visible && visible.length > 0 && (
-            <span className="text-xs text-muted-foreground">Вариантов: {visible.length}</span>
+            <span className="text-sm text-muted-foreground">Вариантов: {visible.length}</span>
           )}
         </div>
         {!visible && !offersFailed && (
@@ -234,7 +234,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
             </button>
           </div>
         )}
-        <div className="mt-4 text-xs text-muted-foreground">
+        <div className="mt-4 text-sm text-muted-foreground">
           Точную цену под ваш рецепт посчитает{" "}
           <Link to="/podbor-linz" className="font-medium text-brand hover:underline">
             подборщик линз →

@@ -126,3 +126,14 @@ test("страница линейки: варианты и четыре кноп
   assert.match(route, /if \(!line\) throw notFound\(\)/);
   assert.match(route, /rel: "canonical"/);
 });
+
+test("строка варианта: цена за пару и за линзу — отдельными строками, без мелкого текста", async () => {
+  const source = await readFile(new URL("../../src/components/LensSearch.tsx", import.meta.url), "utf8");
+  const row = source.slice(source.indexOf("export function LensSearchRow("));
+  // Правка дизайнера № 8: «за пару · … за линзу» в одну мелкую строку не возвращать.
+  assert.doesNotMatch(row, /за пару ·/);
+  assert.match(row, /formatPrice\(offer\.priceRub \* 2\)\}\s*<\/span>\{" "\}\s*<span[^>]*>за пару<\/span>/);
+  assert.match(row, /\{formatPrice\(offer\.priceRub\)\}\{" "\}\s*<span[^>]*>за линзу<\/span>/);
+  assert.equal(row.match(/whitespace-nowrap/g)?.length, 2);
+  assert.doesNotMatch(row, /text-\[1[01]px\]|text-xs(?! font-medium uppercase)/);
+});
