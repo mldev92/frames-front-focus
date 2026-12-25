@@ -67,7 +67,9 @@ test("страница линейки: описание и условия сто
     assert.notEqual(index, -1, text);
     return index;
   };
-  const firstButton = at('onClick={() => void addCheapest()}');
+  // Первая кнопка страницы — «Варианты» (верхняя «В корзину» убрана, дизайнер, правка 10).
+  const firstButton = at("variantsRef.current?.scrollIntoView");
+  assert.equal(page.indexOf("<button"), page.lastIndexOf("<button", firstButton));
   assert.ok(at("{description.lead}") < firstButton);
   assert.ok(at("<LensLineConditions") < firstButton);
   assert.ok(at("<LensLineDetails") < at('id="varianty"'));

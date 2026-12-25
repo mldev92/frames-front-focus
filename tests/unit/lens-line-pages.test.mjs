@@ -116,10 +116,13 @@ test("карточка каталога: вся — ссылка, кнопки �
 
 test("страница линейки: варианты и четыре кнопки, цены по городу посетителя", async () => {
   const page = await readFile(new URL("../../src/components/LensLinePage.tsx", import.meta.url), "utf8");
-  for (const label of ["Варианты", "Позвонить", "Заказать звонок", "Записаться к врачу", "В корзину"]) {
+  for (const label of ["Варианты", "Позвонить", "Заказать звонок", "Записаться к врачу"]) {
     assert.match(page, new RegExp(label), label);
   }
+  // Дизайнер, правка 10: в корзину кладут вариант, а не линейку, — верхней кнопки на странице нет.
+  assert.doesNotMatch(page, /В корзину|addCheapest|useCart|cheapestLensOffer/);
   assert.match(page, /<LensSearchRow/);
+  assert.match(page, /<LensSearchRow[^>]*\srowOpensDetail\s[^>]*onShowDetail=\{setDetailOffer\}/s);
   assert.match(page, /<LensDetailDialog/);
   assert.match(page, /fetchLensLine\(line\.id, ctl\.signal, city\)/);
   const route = await readFile(new URL("../../src/routes/catalog_s.linzy_dlya_ochkov.lineyka.$line.tsx", import.meta.url), "utf8");
@@ -136,4 +139,21 @@ test("строка варианта: цена за пару и за линзу �
   assert.match(row, /\{formatPrice\(offer\.priceRub\)\}\{" "\}\s*<span[^>]*>за линзу<\/span>/);
   assert.equal(row.match(/whitespace-nowrap/g)?.length, 2);
   assert.doesNotMatch(row, /text-\[1[01]px\]|text-xs(?! font-medium uppercase)/);
+});
+
+test("строка варианта: клик по строке открывает справку, кнопки строки работают как раньше", async () => {
+  const source = await readFile(new URL("../../src/components/LensSearch.tsx", import.meta.url), "utf8");
+  const row = source.slice(source.indexOf("export function LensSearchRow("));
+  // Дизайнер, правка 10: строка кликабельна только там, где это включено (страница линейки).
+  assert.match(row, /rowOpensDetail && onShowDetail/);
+  assert.match(row, /closest\("button, a"\)\) return;/);
+  assert.match(row, /<li\s+onClick=\{openFromRow\}/);
+  assert.match(row, /openFromRow && "cursor-pointer/);
+  // Кнопки строки остаются: «В корзину», «Позвонить», «Записаться к врачу».
+  assert.match(row, /onClick=\{\(\) => addLens\(offer\)\}[^>]*>В корзину</);
+  assert.match(row, /href=\{phoneHref\}[^>]*>Позвонить</);
+  assert.match(row, />Записаться к врачу</);
+  // Поиск по базе на странице каталога строку кликабельной не делает.
+  const search = source.slice(0, source.indexOf("export function LensSearchRow("));
+  assert.doesNotMatch(search, /rowOpensDetail/);
 });
