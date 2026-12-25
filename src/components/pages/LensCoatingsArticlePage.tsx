@@ -7,6 +7,12 @@ import lensCoatingsHtml from "@/content/pokrytiya-linz-dlya-ochkov.html?raw";
 // Постоянный объект: иначе React 19 при перерисовке заменит разметку и отвяжет обработчики.
 const LENS_COATINGS_HTML = { __html: lensCoatingsHtml };
 
+// Аудит, № 66: блоки статьи видны сразу, без проявления при прокрутке, в том числе в готовом
+// HTML без JavaScript. Правило стоит после стилей статьи и поэтому сильнее её .reveal.
+const LENS_COATINGS_CSS = `${lensCoatingsCss}
+.lens-coatings-page .reveal { opacity: 1; transform: none; transition: none; }
+`;
+
 export function LensCoatingsArticlePage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [appointmentOpen, setAppointmentOpen] = useState(false);
@@ -16,27 +22,6 @@ export function LensCoatingsArticlePage() {
     if (!root) return;
 
     const cleanups: Array<() => void> = [];
-    const revealEls = Array.from(root.querySelectorAll<HTMLElement>(".reveal"));
-
-    if ("IntersectionObserver" in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.12 },
-      );
-
-      revealEls.forEach((el) => observer.observe(el));
-      cleanups.push(() => observer.disconnect());
-    } else {
-      revealEls.forEach((el) => el.classList.add("is-visible"));
-    }
-
     const handleTocClick = (event: Event) => {
       event.preventDefault();
 
@@ -71,7 +56,7 @@ export function LensCoatingsArticlePage() {
 
   return (
     <>
-      <style>{lensCoatingsCss}</style>
+      <style>{LENS_COATINGS_CSS}</style>
       <article
         ref={rootRef}
         className="lens-coatings-page"
