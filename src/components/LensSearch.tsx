@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Info, LoaderCircle, Search } from "lucide-react";
 import {
@@ -183,19 +183,37 @@ export function LensSearchRow({
   phoneHref,
   onShowDetail,
   onBook,
+  rowOpensDetail = false,
 }: {
   offer: LensRecommendCard;
   phoneHref: string;
   /** Открыть карточку-справку о линзе («в поиске нет информации», её 02.10). */
   onShowDetail?: (offer: LensRecommendCard) => void;
   onBook?: () => void;
+  /** Клик по всей строке открывает ту же справку (дизайнер, правка 10: страница линейки). */
+  rowOpensDetail?: boolean;
 }) {
   const addLens = useCart((state) => state.addLens);
   const badge = availabilityBadge(offer.availability, offer.channel);
   const specs = offerSpecs(offer.coating, offer.treatment);
   const product = offerProductName(offer.supplier, offer.line);
+  const openFromRow =
+    rowOpensDetail && onShowDetail
+      ? (event: MouseEvent<HTMLLIElement>) => {
+          // Кнопки и телефон в строке работают как раньше; выделение текста справку не открывает.
+          if ((event.target as HTMLElement).closest("button, a")) return;
+          if (window.getSelection()?.toString()) return;
+          onShowDetail(offer);
+        }
+      : undefined;
   return (
-    <li className="flex flex-col gap-3 p-4 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-6 @2xl:p-5">
+    <li
+      onClick={openFromRow}
+      className={cn(
+        "flex flex-col gap-3 p-4 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-6 @2xl:p-5",
+        openFromRow && "cursor-pointer transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-surface",
+      )}
+    >
       <div className="min-w-0">
         <div className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
           {brandDisplayLabel(offer.supplier)}

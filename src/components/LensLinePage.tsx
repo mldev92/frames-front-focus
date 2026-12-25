@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
-import { toast } from "sonner";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { CatalogBreadcrumbs } from "@/components/CatalogNavigation";
 import { LensLineConditions, LensLineDetails, LensLineGuarantee } from "@/components/LensLineInfo";
@@ -16,9 +15,8 @@ import {
   type LensRecommendCard,
 } from "@/lib/api/lens-recommend";
 import { lensLineDescription } from "@/lib/lens-line-description";
-import { cheapestLensOffer, lensDesignLine, lensIndexLabel, visibleLensLineOffers } from "@/lib/lens-line-pages";
+import { lensDesignLine, lensIndexLabel, visibleLensLineOffers } from "@/lib/lens-line-pages";
 import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
-import { useCart } from "@/lib/store/cart";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import { useStorefrontContact } from "@/lib/storefront-content";
 
@@ -28,6 +26,7 @@ const actionClass =
 /**
  * Страница линейки очковых линз (дизайнер 16.12.2026): всё, что раньше было
  * на карточке каталога, — варианты, звонок, заказ звонка, запись к врачу; описание и условия — выше кнопок.
+ * Правка 10 (25.12.2026): верхняя кнопка корзины убрана, клик по строке варианта открывает справку о линзе.
  * Сервер и сборка рисуют данные Санкт-Петербурга; после гидратации цены
  * и варианты берутся для города посетителя.
  */
@@ -43,10 +42,8 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
   const [reload, setReload] = useState(0);
   const [detailOffer, setDetailOffer] = useState<LensRecommendCard | null>(null);
   const [appointmentOpen, setAppointmentOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
   const variantsRef = useRef<HTMLElement>(null);
   const phoneHref = useStorefrontContact(city).phone.href;
-  const addLens = useCart((state) => state.addLens);
 
   // Цена «от» и наличие — свежие и для города посетителя (у Новокузнецка свои цены).
   useEffect(() => {
@@ -84,20 +81,6 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
   const visible = offers ? visibleLensLineOffers(line, offers) : null;
   // До загрузки вариантов (и в опубликованном HTML) — сведения из базы, затем текст владельца.
   const description = lensLineDescription(line, visible);
-
-  const addCheapest = async () => {
-    setAdding(true);
-    try {
-      const list = visible ?? visibleLensLineOffers(line, (await fetchLensLine(line.id, undefined, city)).offers ?? []);
-      const first = cheapestLensOffer(list);
-      if (first) addLens(first);
-      else toast.error("Варианты линз пока недоступны. Позвоните в салон.");
-    } catch {
-      toast.error("Не удалось загрузить линзы. Попробуйте ещё раз.");
-    } finally {
-      setAdding(false);
-    }
-  };
 
   const brand = brandDisplayLabel(line.supplier);
   const designLine = lensDesignLine(line.designs);
@@ -155,15 +138,8 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
 
           <LensLineConditions line={line} city={city} />
 
+          {/* Дизайнер, правка 10: верхней кнопки корзины нет — в корзину кладут вариант из списка ниже. */}
           <div className="mt-6 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={adding}
-              onClick={() => void addCheapest()}
-              className="col-span-2 min-h-12 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {adding ? "Добавляем…" : "В корзину"}
-            </button>
             <button
               type="button"
               onClick={() => variantsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
@@ -216,6 +192,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
                 key={offer.id}
                 offer={offer}
                 phoneHref={phoneHref}
+                rowOpensDetail
                 onShowDetail={setDetailOffer}
                 onBook={() => setAppointmentOpen(true)}
               />
