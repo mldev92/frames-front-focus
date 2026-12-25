@@ -1046,10 +1046,13 @@ function MainV2PromoBlock() {
       <div className={`grid gap-4 lg:gap-5 ${hasRegionalPromotions ? "lg:grid-cols-2" : ""}`}>
         {showHeadphones ? <HeadphonesPromoCard button={main.button} link={main.link} /> : <article
           id={EYEWEAR_PROMO.id}
-          className={`grid scroll-mt-24 overflow-hidden rounded-[20px] border border-border bg-cream ${hasRegionalPromotions ? "lg:grid-rows-[1fr_auto]" : "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"}`}
+          className={`grid scroll-mt-24 overflow-hidden rounded-[20px] border border-border bg-cream ${hasRegionalPromotions ? "lg:grid-rows-[auto_1fr]" : "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"}`}
         >
+          {/* Фото не увеличиваем и прижимаем к правому краю, где стоит семья: обрезается только пустая
+              стена слева. Рядом со списком акций рамку не тянем на высоту колонки, иначе от широкого
+              фото остаётся узкая полоса без половины семьи. */}
           <div
-            className={`relative h-[clamp(11rem,52vw,13rem)] overflow-hidden sm:h-[clamp(15rem,37vw,22rem)] lg:h-auto ${hasRegionalPromotions ? "lg:min-h-[clamp(13rem,20vw,16rem)]" : ""}`}
+            className={`relative aspect-[3/2] overflow-hidden sm:aspect-auto sm:h-[clamp(15rem,37vw,22rem)] lg:h-auto ${hasRegionalPromotions ? "lg:aspect-[5/4]" : ""}`}
           >
             <img
               src="/main_banner_v2.webp"
@@ -1057,10 +1060,10 @@ function MainV2PromoBlock() {
               loading="lazy"
               width={1600}
               height={679}
-              className={`absolute inset-0 size-full origin-[88%_15%] scale-[1.28] object-cover object-[90%_30%] sm:scale-[1.48] ${hasRegionalPromotions ? "" : "lg:scale-none lg:object-[81%_50%] xl:object-[91%_50%]"}`}
+              className={`absolute inset-0 size-full object-cover object-[100%_30%] ${hasRegionalPromotions ? "" : "lg:object-[81%_50%] xl:object-[91%_50%]"}`}
             />
           </div>
-          <div className="p-6 sm:p-8 xl:p-12">
+          <div className={`p-6 sm:p-8 xl:p-12 ${hasRegionalPromotions ? "lg:self-center" : ""}`}>
             <p className="text-[11px] font-semibold tracking-[0.14em] text-brand-600 dark:text-brand-300">СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</p>
             <p className="mt-2 font-serif text-[clamp(3.25rem,6vw,4.5rem)] font-medium leading-none tracking-tight text-brand">
               {main.discount}
