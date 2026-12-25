@@ -96,11 +96,14 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   defaultService?: ServiceType;
   initialSelection?: { salonId: VerifiedSalon["id"]; ageType: AgeType; service?: ServiceType };
+  /** Показывать салоны только этого города, например после городской акции. */
+  onlyCity?: VerifiedSalon["city"];
 }
 
-export function AppointmentModal({ open, onOpenChange, defaultService = "glasses", initialSelection }: Props) {
+export function AppointmentModal({ open, onOpenChange, defaultService = "glasses", initialSelection, onlyCity }: Props) {
   const city = useCityStore((state) => state.city);
-  const salonCity = city === "nvk" ? "nk" : "spb";
+  const salonCity = onlyCity ?? (city === "nvk" ? "nk" : "spb");
+  const salonOptions = onlyCity ? APPOINTMENT_SALONS.filter((salon) => salon.city === onlyCity) : APPOINTMENT_SALONS;
   const initialAgeType = initialSelection?.ageType ?? "adult";
   const initialService = initialSelection?.service ?? defaultService;
   const initialSalon = initialSelection
@@ -624,7 +627,7 @@ export function AppointmentModal({ open, onOpenChange, defaultService = "glasses
                         </button>
                         {salonOpen && (
                           <div className="absolute left-0 right-0 top-full mt-2 bg-background border border-border rounded-xl shadow-lg z-30 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
-                            {APPOINTMENT_SALONS.map((salon) => (
+                            {salonOptions.map((salon) => (
                               <button
                                 key={salon.id}
                                 type="button"

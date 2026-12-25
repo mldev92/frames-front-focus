@@ -986,7 +986,7 @@ function CategoryTile({ cell }: { cell: (typeof CAT_CELLS)[number] }) {
   );
 }
 
-function HeadphonesPromoCard({ button, link }: { button: string; link: string }) {
+function HeadphonesPromoCard({ button }: { button: string }) {
   return (
     <article className="overflow-hidden rounded-[20px] border border-border bg-cream">
       {/* Картинку не обрезаем: в углу логотип Essilor. */}
@@ -1009,12 +1009,13 @@ function HeadphonesPromoCard({ button, link }: { button: string; link: string })
         <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
           {HEADPHONES_PROMO.note}
         </p>
-        <a
-          href={link}
+        <Link
+          to="/contacts/"
+          search={HEADPHONES_PROMO.salonsSearch}
           className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand px-5 py-3 text-center text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none sm:w-fit sm:px-6"
         >
           {button} <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-        </a>
+        </Link>
       </div>
     </article>
   );
@@ -1044,7 +1045,7 @@ function MainV2PromoBlock() {
           action={showHeadphones ? "Редактировать карточку «−20%»" : "Редактировать крупную карточку"} />
       </div>
       <div className={`grid gap-4 lg:gap-5 ${hasRegionalPromotions ? "lg:grid-cols-2" : ""}`}>
-        {showHeadphones ? <HeadphonesPromoCard button={main.button} link={main.link} /> : <article
+        {showHeadphones ? <HeadphonesPromoCard button={main.button} /> : <article
           id={EYEWEAR_PROMO.id}
           className={`grid scroll-mt-24 overflow-hidden rounded-[20px] border border-border bg-cream ${hasRegionalPromotions ? "lg:grid-rows-[auto_1fr]" : "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"}`}
         >

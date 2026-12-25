@@ -47,3 +47,16 @@ test("акция с наушниками видна только в регион
   assert.match(block, /\{showHeadphones && \(\s*<a id=\{EYEWEAR_PROMO\.id\}[\s\S]*?main\.discount[\s\S]*?main\.text[\s\S]*?main\.extra/);
   await readFile(new URL(`../public${HEADPHONES_PROMO.image}`, import.meta.url));
 });
+
+test("акция с наушниками ведёт только в петербургские салоны, остальные ссылки — на обычную страницу", async () => {
+  const homepage = await read("../src/routes/index.tsx");
+  const contacts = await read("../src/routes/contacts.tsx");
+  const modal = await read("../src/components/AppointmentModal.tsx");
+  const card = homepage.slice(homepage.indexOf("function HeadphonesPromoCard"), homepage.indexOf("function MainV2PromoBlock"));
+
+  assert.match(card, /to="\/contacts\/"\s+search=\{HEADPHONES_PROMO\.salonsSearch\}/);
+  assert.match(contacts, /const spbOnly = regionalCityHydrated && fromSpbPromo && regionalCity === "spb";/);
+  assert.match(contacts, /\{!spbOnly && <div className="flex"/);
+  assert.match(contacts, /onlyCity=\{spbOnly \? "spb" : undefined\}/);
+  assert.match(modal, /salonOptions = onlyCity \? APPOINTMENT_SALONS\.filter\(\(salon\) => salon\.city === onlyCity\) : APPOINTMENT_SALONS;/);
+});
