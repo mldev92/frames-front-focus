@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { stellestOfferPagePath, stellestProductPath } from "../../src/lib/stellest-offer-pages.ts";
+import { stellestOfferPagePath, stellestProductLine, stellestProductPath } from "../../src/lib/stellest-offer-pages.ts";
 
 const published = JSON.parse(readFileSync(new URL("../../deploy/stellest-published-catalog.json", import.meta.url), "utf8"));
 const lensLines = readFileSync(new URL("../../deploy/lens-line-published-catalog.json", import.meta.url), "utf8");
@@ -39,4 +39,22 @@ test("у Plano своей страницы нет ни в одном город�
   assert.equal(stellestOfferPagePath(offer, "spb"), undefined);
   assert.equal(stellestOfferPagePath(offer, "nvk"), undefined);
   assert.equal(stellestOfferPagePath({ line: "Varilux", coating: "Crizal Rock" }, "spb"), undefined);
+});
+
+test("дизайнер, п. 7: карточка товара знает свою линейку — по ней условия, гарантия и запись на приём", () => {
+  for (const offer of published.offers.filter((offer) => !plano(offer))) {
+    const canonicalPath = stellestProductPath(offer);
+    const slug = canonicalPath.split("/").at(-2);
+    assert.equal(stellestProductLine({ slug, canonicalPath }), offer.line);
+  }
+  // Тот же символьный код в другом разделе или городе — уже другая карточка.
+  assert.equal(
+    stellestProductLine({ slug: "as_stellest_crizal_rock", canonicalPath: "/catalog_n/linzy_dlya_ochkov/as_stellest_crizal_rock/" }),
+    undefined,
+  );
+  assert.equal(stellestProductLine({ slug: "as_stellest_crizal_rock" }), undefined);
+  assert.equal(
+    stellestProductLine({ slug: "varilux_comfort", canonicalPath: "/catalog_s/linzy_dlya_ochkov/detskie/varilux_comfort/" }),
+    undefined,
+  );
 });

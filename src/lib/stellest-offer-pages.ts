@@ -33,6 +33,20 @@ export function stellestProductPath(offer: { line: string; coating: string }): s
   return slug && `${PRODUCT_SECTION}${slug}/`;
 }
 
+const LINE_BY_SLUG = new Map(
+  Object.entries(PRODUCT_SLUGS).map(([offer, slug]) => [slug, offer.split("|")[0]]),
+);
+
+/**
+ * Линейка карточки товара, на которую ведут карточки страницы Stellest; у остальных товаров — undefined.
+ * По ней карточка показывает условия заказа, гарантию производителя и запись на приём.
+ */
+export function stellestProductLine(product: { slug: string; canonicalPath?: string }): string | undefined {
+  return product.canonicalPath === `${PRODUCT_SECTION}${product.slug}/`
+    ? LINE_BY_SLUG.get(product.slug)
+    : undefined;
+}
+
 /** Куда ведёт «Подробнее»; undefined — страницы нет (Plano), остаётся окно с описанием. */
 export function stellestOfferPagePath(
   offer: { line: string; coating: string },

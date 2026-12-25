@@ -1,6 +1,6 @@
 import type { LensLineCard } from "@/lib/api/lens-recommend";
 import type { LensLineDescription } from "@/lib/lens-line-description";
-import { lensLineGuarantee, lensLineTerms } from "@/lib/lens-line-terms";
+import { lensLineGuarantee, lensLineTerms, type LensTerm } from "@/lib/lens-line-terms";
 import type { CityCode } from "@/lib/store/city";
 
 const linkClass =
@@ -8,14 +8,22 @@ const linkClass =
 
 /** Условия заказа — над кнопками, чтобы их прочли до записи и звонка. */
 export function LensLineConditions({ line, city }: { line: LensLineCard; city: CityCode }) {
+  return <LensConditions terms={lensLineTerms(line, city)} />;
+}
+
+/**
+ * Блок условий по готовому списку. `compact` — для узкой колонки покупки на карточке товара:
+ * подпись над текстом, а ссылок на оплату и гарантию нет — они стоят ниже, в «Получение и обслуживание».
+ */
+export function LensConditions({ terms, compact = false }: { terms: LensTerm[]; compact?: boolean }) {
   return (
     <section className="mt-6 rounded-2xl bg-surface p-5" aria-labelledby="lens-line-conditions">
       <h2 id="lens-line-conditions" className="font-serif text-xl">
         Условия заказа
       </h2>
       <dl className="mt-3 space-y-2.5 text-sm leading-relaxed">
-        {lensLineTerms(line, city).map(({ label, text, link }) => (
-          <div key={label} className="grid gap-x-4 sm:grid-cols-[88px_1fr]">
+        {terms.map(({ label, text, link }) => (
+          <div key={label} className={compact ? undefined : "grid gap-x-4 sm:grid-cols-[88px_1fr]"}>
             <dt className="font-medium">{label}</dt>
             <dd className="text-muted-foreground">
               {text}
@@ -31,14 +39,16 @@ export function LensLineConditions({ line, city }: { line: LensLineCard; city: C
           </div>
         ))}
       </dl>
-      <div className="mt-2 flex flex-wrap gap-x-5 text-sm">
-        <a href="/payment/" className={linkClass}>
-          Оплата и получение
-        </a>
-        <a href="/warranty/" className={linkClass}>
-          Гарантия и возврат
-        </a>
-      </div>
+      {!compact && (
+        <div className="mt-2 flex flex-wrap gap-x-5 text-sm">
+          <a href="/payment/" className={linkClass}>
+            Оплата и получение
+          </a>
+          <a href="/warranty/" className={linkClass}>
+            Гарантия и возврат
+          </a>
+        </div>
+      )}
     </section>
   );
 }
@@ -90,7 +100,7 @@ export function LensLineDetails({ description }: { description: LensLineDescript
 }
 
 /** Гарантийная программа производителя — только у линз контроля миопии. */
-export function LensLineGuarantee({ line }: { line: LensLineCard }) {
+export function LensLineGuarantee({ line }: { line: Pick<LensLineCard, "title"> }) {
   const guarantee = lensLineGuarantee(line);
   if (!guarantee) return null;
   return (

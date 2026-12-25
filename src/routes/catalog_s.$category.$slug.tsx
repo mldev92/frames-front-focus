@@ -48,6 +48,10 @@ import { CatalogRouteView } from "@/components/CatalogRouteView";
 import { catalogSectionMetadata } from "@/data/catalog-seo";
 import { catalogConfig } from "@/routes/catalog_s.$category";
 import { stellestCardHeading } from "@/lib/stellest-cards";
+import { stellestProductLine } from "@/lib/stellest-offer-pages";
+import { lensLineTerms } from "@/lib/lens-line-terms";
+import { LensConditions, LensLineGuarantee } from "@/components/LensLineInfo";
+import { AppointmentModal } from "@/components/AppointmentModal";
 import { isStellestPrevenciaProduct, isStellestRockProduct, productMetaDescription, productCanonicalUrl, productOgTitle, productPageTitle, productSchemaScripts } from "@/lib/product-seo";
 import { frameCatalogSchemas } from "@/data/frame-catalog-seo";
 import { frameBrandRobots } from "@/lib/frame-landing";
@@ -201,6 +205,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [lensModal, setLensModal] = useState(false);
   const [vtoOpen, setVtoOpen] = useState(false);
+  const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [prescription, setPrescription] = useState<Prescription>(() => defaultLensPrescription(product));
   const [lensEyeMode, setLensEyeMode] = useState<"same" | "different">("same");
   const [sameEyePackQty, setSameEyePackQty] = useState(1);
@@ -234,6 +239,8 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const isFrame = product.category === "opravy";
   const isSpectacleLens = product.category === "linzy-dlya-ochkov";
   const isUnitPricedStellest = isStellestPrevenciaProduct(product) || isStellestRockProduct(product);
+  // Карточки со страницы «Линзы Essilor Stellest» (дизайнер, п. 7): условия и запись на приём прямо в карточке.
+  const stellestLine = stellestProductLine(product);
   const showTryOn =
     VIRTUAL_TRY_ON_ENABLED && !isLens && !isSpectacleLens;
   const isMisight = product.slug.toLowerCase().includes("misight");
@@ -343,6 +350,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
               prescription={prescription}
               onPrescriptionChange={setPrescription}
             />
+            {stellestLine && <LensLineGuarantee line={{ title: stellestLine }} />}
           </div>
         </div>
 
@@ -542,7 +550,29 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
                   {hasPrice ? "Уточнить наличие" : "Уточнить цену"}
                 </a>
               )}
+              {stellestLine && (
+                <button
+                  type="button"
+                  onClick={() => setAppointmentOpen(true)}
+                  className="w-full rounded-full border border-foreground px-4 py-3.5 font-medium text-foreground hover:bg-foreground hover:text-background"
+                >
+                  Записаться на приём
+                </button>
+              )}
             </div>
+
+            {/* Под кнопками: в узкой колонке блок высокий, над кнопками он увёл бы их за первый экран. */}
+            {stellestLine && (
+              <LensConditions
+                // Stellest изготавливают по рецепту; единица цены — та же, что подписана у цены выше.
+                terms={lensLineTerms(
+                  { title: stellestLine, designs: [], availability: "order" },
+                  city,
+                  isUnitPricedStellest ? "lens" : "unstated",
+                )}
+                compact
+              />
+            )}
 
             {isMisightPromo && (
               <div className="mt-5 text-lg leading-snug text-black">
@@ -646,6 +676,7 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
       {showTryOn && (
         <VirtualTryOnModal open={vtoOpen} onClose={() => setVtoOpen(false)} vtoSku={vtoSku} />
       )}
+      {stellestLine && <AppointmentModal open={appointmentOpen} onOpenChange={setAppointmentOpen} />}
     </div>
   );
 }

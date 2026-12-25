@@ -133,7 +133,16 @@ function leadTime(line: TermsLine, nvk: boolean): string {
   return `${terms} Для линз без оправы сроки такие же.`;
 }
 
-export function lensLineTerms(line: TermsLine, city: CityCode): LensTerm[] {
+/** За что цена на странице: линейка — за пару; карточка товара — за одну линзу или без подписи. */
+export type LensPriceUnit = "pair" | "lens" | "unstated";
+
+const PRICE_UNIT_TEXT: Record<LensPriceUnit, string> = {
+  pair: "Указана за пару линз. ",
+  lens: "Указана за одну линзу. ",
+  unstated: "",
+};
+
+export function lensLineTerms(line: TermsLine, city: CityCode, priceUnit: LensPriceUnit = "pair"): LensTerm[] {
   const nvk = city === "nvk";
   const adaptation = line.designs.some((design) => design === "progressive" || design === "office");
   return [
@@ -147,7 +156,7 @@ export function lensLineTerms(line: TermsLine, city: CityCode): LensTerm[] {
     },
     {
       label: "Цена",
-      text: "Указана за пару линз. Итоговую стоимость очков уточняют после выбора линз и оправы.",
+      text: `${PRICE_UNIT_TEXT[priceUnit]}Итоговую стоимость очков уточняют после выбора линз и оправы.`,
     },
     {
       label: "Установка",
