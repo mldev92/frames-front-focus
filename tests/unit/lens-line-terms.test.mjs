@@ -52,3 +52,15 @@ test("возврат: общее правило, у Stellest — с оговор
   assert.match(term("Возврат", line()).text, /не подлежат возврату\.$/);
   assert.match(term("Возврат", line({ title: "AS Stellest Airwear" })).text, /кроме случаев из гарантийной программы/);
 });
+
+test("цена: у линейки — за пару, на карточке товара — за одну линзу или без единицы", () => {
+  const stellest = line({ title: "AS Stellest Airwear", designs: [] });
+  const price = (unit) => lensLineTerms(stellest, "spb", unit).find((row) => row.label === "Цена").text;
+  assert.match(price(), /^Указана за пару линз\. Итоговую стоимость/);
+  assert.match(price("lens"), /^Указана за одну линзу\. Итоговую стоимость/);
+  assert.match(price("unstated"), /^Итоговую стоимость очков уточняют/);
+  // Карточка Stellest: под заказ до 21 рабочего дня, ссылка на программу производителя на этой же странице.
+  assert.match(term("Срок", stellest).text, /под заказ: до 21 рабочего дня/);
+  assert.equal(term("Гарантия", stellest).link.href, "#garantiya");
+  assert.match(term("Возврат", stellest).text, /кроме случаев из гарантийной программы/);
+});
