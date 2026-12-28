@@ -171,13 +171,32 @@ foreach ($brandPages as $path) {
     $newRoutes[] = $file;
 }
 $additionalCatalogPaths = array_merge($additionalCatalogPaths, $brandPages);
+// Страницы вариантов линеек очковых линз: только внутри опубликованной страницы своей линейки;
+// Stellest Plano, у которого линейки нет, — при опубликованном каталоге Stellest. В sitemap не входят.
+$lensVariantPaths = $binding['lensVariantPaths'] ?? [];
+if (!is_array($lensVariantPaths) || !array_is_list($lensVariantPaths) || count($lensVariantPaths) > 200) {
+    throw new RuntimeException('Invalid lens variant page list');
+}
+$planoPath = '/catalog_s/linzy_dlya_ochkov/lineyka/as-stellest-airwear-plano/1-59-crizal-prevencia-prozrachnye/';
+foreach ($lensVariantPaths as $path) {
+    if (!is_string($path)
+        || !preg_match('~^(/catalog_s/linzy_dlya_ochkov/lineyka/[a-z0-9]+(?:-[a-z0-9]+)*/)[a-z0-9]+(?:-[a-z0-9]+)*/$~D', $path, $match)
+        || in_array($path, $parent['retiredPaths'], true) || file_exists($root.'/'.trim($path, '/'))) {
+        throw new RuntimeException('Invalid lens variant page path');
+    }
+    $owner = $path === $planoPath ? 'stellest-katalog-s-linzami/index.html' : ltrim($match[1], '/').'index.html';
+    if (!in_array($owner, $parentRoutes, true)) throw new RuntimeException('Lens variant page lacks its published lens line');
+    $file = ltrim($path, '/').'index.html';
+    if (in_array($file, $newRoutes, true)) throw new RuntimeException('Duplicate lens variant page path');
+    $newRoutes[] = $file;
+}
 sort($newRoutes, SORT_STRING);
 $acceptancePaths = $seoRouting
     ? array_values(array_diff($parent['acceptancePaths'], [$multifocalSource]))
     : $parent['acceptancePaths'];
 if ($routes($manifest['files']) !== $newRoutes
-    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) + count($newProductPaths) + count($brandPages) - (int) $seoRouting
-    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths, $newProductPaths, $brandPages)) {
+    || $manifest['routeCount'] !== $parent['routeCount'] + count($pages) + count($lensLinePaths) + count($newProductPaths) + count($brandPages) + count($lensVariantPaths) - (int) $seoRouting
+    || $manifest['acceptancePaths'] !== array_merge($acceptancePaths, $pages, $lensLinePaths, $newProductPaths, $brandPages, $lensVariantPaths)) {
     throw new RuntimeException('Changed published routes outside the reviewed update');
 }
 $sitemapHash = $parent['files']['sitemap.xml'];

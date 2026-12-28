@@ -343,7 +343,7 @@ function StellestLensCatalog({
         const tint = offer.line.toLowerCase().includes("tint");
         const rock = offer.line === "AS Stellest Airwear" && offer.coating === "Crizal Rock";
         const rockDiscount = rock ? (city === "spb" ? 20 : offer.discountPercent) : null;
-        // Своя страница карточки (дизайнер 14.12, п. 8); у Plano её нет — там остаётся окно.
+        // Своя страница карточки (дизайнер 14.12, п. 8; правка 10 от 28.12 — и у Plano, и в Новокузнецке).
         const pageUrl = stellestOfferPagePath(offer, city);
         const title = plano
           ? "ESSILOR AS Stellest Airwear Plano Crizal Prevencia"

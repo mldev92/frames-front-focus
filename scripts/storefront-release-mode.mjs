@@ -129,10 +129,22 @@ export const brandPageReview = new Map([
   ["src/lib/search-query.ts", ["f58f0839234f9de1ddf23332df96a479872f2463", "f440e2448016d9dd8ef47b9df32f698a540dc22b"]],
 ]);
 
+// Страницы вариантов линеек очковых линз (дизайнер, правка 10, 28.12.2026): новый маршрут
+// /catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant и модуль адресов вариантов. Загрузчики
+// опубликованных страниц не тронуты: файлы новые (null — файла в опубликованном выпуске нет),
+// а дерево маршрутов получило только новый маршрут. Новые страницы сборка собирает из карточек
+// опубликованных страниц линеек и сверяет с ними (scripts/lens-variant-published-pages.mjs).
+// Любая другая версия этих файлов снова требует полного снимка.
+export const lensVariantReview = new Map([
+  ["src/lib/lens-variant-pages.ts", [null, "06777d4e4c9b35754744b45c02a6a23e0f8a8030"]],
+  ["src/routes/catalog_s.linzy_dlya_ochkov.lineyka.$line_.$variant.tsx", [null, "50fec7863f564c070fa47ce8674dca7e637ed2a3"]],
+  ["src/routeTree.gen.ts", ["e7f3437f73c75138dd7f1113870ab9ba4428d25d", "e3dbb53344cdba612b7a76cdf3671bb1244d5da7"]],
+]);
+
 function reviewedTransitions(parent, target) {
-  const blob = (ref, file) => git("ls-tree", ref, "--", file).match(/^100644 blob ([a-f0-9]{40})\t/)?.[1];
+  const blob = (ref, file) => git("ls-tree", ref, "--", file).match(/^100644 blob ([a-f0-9]{40})\t/)?.[1] ?? null;
   return new Set(
-    [...brandPageReview]
+    [...brandPageReview, ...lensVariantReview]
       .filter(([file, [before, after]]) => blob(parent, file) === before && blob(target, file) === after)
       .map(([file]) => file),
   );
@@ -303,6 +315,7 @@ const buildTools = new Set([
     "capture-new-product-pages",
     "live-catalog-pages",
     "brand-landing-pages",
+    "lens-variant-published-pages",
     "release-sitemap",
     "storefront-release-mode",
     "build-code-only",

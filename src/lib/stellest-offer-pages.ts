@@ -1,11 +1,14 @@
 import { lensLinePath } from "./lens-line-pages.ts";
+import { isStellestPlano, lensVariantBaseSlug, STELLEST_PLANO_PATH } from "./lens-variant-pages.ts";
 
 /**
  * Страница карточки на «Линзы Essilor Stellest» (дизайнер 14.12.2026, п. 8): «Подробнее» и клик
  * по карточке открывают отдельную страницу вместо всплывающего окна.
  *
- * Санкт-Петербург и «Вся Россия» — карточка товара этой линзы. Новокузнецк — страница линейки:
- * карточки товаров лежат в каталоге СПб, а страница линейки одна на оба города и показывает цены города.
+ * Санкт-Петербург и «Вся Россия» — карточка товара этой линзы. Новокузнецк — страница варианта
+ * линейки (правка 10, 28.12.2026): карточки товаров лежат в каталоге СПб с его ценами, а страница
+ * варианта одна на оба города и показывает цены города. У Plano карточки товара нет нигде —
+ * в обоих городах открывается его страница варианта.
  * Модуль без зависимостей от витрины: его читают и тесты (Node).
  */
 const PRODUCT_SECTION = "/catalog_s/linzy_dlya_ochkov/detskie/";
@@ -47,11 +50,16 @@ export function stellestProductLine(product: { slug: string; canonicalPath?: str
     : undefined;
 }
 
-/** Куда ведёт «Подробнее»; undefined — страницы нет (Plano), остаётся окно с описанием. */
+/** Куда ведёт «Подробнее» и клик по карточке; undefined — страницы нет, остаётся окно с описанием. */
 export function stellestOfferPagePath(
-  offer: { line: string; coating: string },
+  offer: { line: string; coating: string; index?: number | null; treatment?: string },
   city: "spb" | "nvk",
 ): string | undefined {
+  if (isStellestPlano(offer)) return STELLEST_PLANO_PATH;
   if (city === "spb") return stellestProductPath(offer);
-  return LINES_WITH_PAGE.has(offer.line) ? lensLinePath({ title: offer.line }) : undefined;
+  if (!LINES_WITH_PAGE.has(offer.line)) return undefined;
+  const line = lensLinePath({ title: offer.line });
+  // Без индекса и обработки адрес варианта не построить: остаётся страница линейки.
+  if (offer.index == null || !offer.treatment) return line;
+  return `${line}${lensVariantBaseSlug({ index: offer.index, coating: offer.coating, treatment: offer.treatment })}/`;
 }
