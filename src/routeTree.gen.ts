@@ -67,6 +67,7 @@ import { Route as BlogCategorySlugRouteImport } from './routes/blog.$category.$s
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRouteImport } from './routes/blog.linzy-dlya-ochkov.pokrytiya-linz-dlya-ochkov.index'
 import { Route as Catalog_sLinzy_dlya_ochkovLineykaLineRouteImport } from './routes/catalog_s.linzy_dlya_ochkov.lineyka.$line'
+import { Route as Catalog_sLinzy_dlya_ochkovLineykaLineVariantRouteImport } from './routes/catalog_s.linzy_dlya_ochkov.lineyka.$line_.$variant'
 
 const WarrantyRoute = WarrantyRouteImport.update({
   id: '/warranty',
@@ -373,6 +374,12 @@ const Catalog_sLinzy_dlya_ochkovLineykaLineRoute =
     path: '/catalog_s/linzy_dlya_ochkov/lineyka/$line',
     getParentRoute: () => rootRouteImport,
   } as any)
+const Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute =
+  Catalog_sLinzy_dlya_ochkovLineykaLineVariantRouteImport.update({
+    id: '/catalog_s/linzy_dlya_ochkov/lineyka/$line_/$variant',
+    path: '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -433,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/catalog_s/$category/': typeof Catalog_sCategoryIndexRoute
   '/catalog_s/linzy_dlya_ochkov/lineyka/$line': typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
+  '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant': typeof Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -489,6 +497,7 @@ export interface FileRoutesByTo {
   '/catalog_s/$category': typeof Catalog_sCategoryIndexRoute
   '/catalog_s/linzy_dlya_ochkov/lineyka/$line': typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
+  '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant': typeof Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -550,6 +559,7 @@ export interface FileRoutesById {
   '/catalog_s/$category/': typeof Catalog_sCategoryIndexRoute
   '/catalog_s/linzy_dlya_ochkov/lineyka/$line': typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
   '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/': typeof BlogLinzyDlyaOchkovPokrytiyaLinzDlyaOchkovIndexRoute
+  '/catalog_s/linzy_dlya_ochkov/lineyka/$line_/$variant': typeof Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -612,6 +622,7 @@ export interface FileRouteTypes {
     | '/catalog_s/$category/'
     | '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/'
+    | '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -668,6 +679,7 @@ export interface FileRouteTypes {
     | '/catalog_s/$category'
     | '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov'
+    | '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant'
   id:
     | '__root__'
     | '/'
@@ -728,6 +740,7 @@ export interface FileRouteTypes {
     | '/catalog_s/$category/'
     | '/catalog_s/linzy_dlya_ochkov/lineyka/$line'
     | '/blog/linzy-dlya-ochkov/pokrytiya-linz-dlya-ochkov/'
+    | '/catalog_s/linzy_dlya_ochkov/lineyka/$line_/$variant'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -778,6 +791,7 @@ export interface RootRouteChildren {
   LinzyDlyaKontrolyaMiopiiIndexRoute: typeof LinzyDlyaKontrolyaMiopiiIndexRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   Catalog_sLinzy_dlya_ochkovLineykaLineRoute: typeof Catalog_sLinzy_dlya_ochkovLineykaLineRoute
+  Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute: typeof Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1188,6 +1202,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Catalog_sLinzy_dlya_ochkovLineykaLineRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/catalog_s/linzy_dlya_ochkov/lineyka/$line_/$variant': {
+      id: '/catalog_s/linzy_dlya_ochkov/lineyka/$line_/$variant'
+      path: '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant'
+      fullPath: '/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant'
+      preLoaderRoute: typeof Catalog_sLinzy_dlya_ochkovLineykaLineVariantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1313,6 +1334,8 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   Catalog_sLinzy_dlya_ochkovLineykaLineRoute:
     Catalog_sLinzy_dlya_ochkovLineykaLineRoute,
+  Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute:
+    Catalog_sLinzy_dlya_ochkovLineykaLineVariantRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

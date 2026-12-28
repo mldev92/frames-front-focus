@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Info, LoaderCircle, Search } from "lucide-react";
 import {
+  fetchLensLines,
   fetchLensSearch,
+  type LensLineCard,
   type LensRecommendCard,
   type LensSearchResponse,
 } from "@/lib/api/lens-recommend";
@@ -18,6 +20,9 @@ import { useStorefrontContact } from "@/lib/storefront-content";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { PriceSavings } from "@/components/PriceSavings";
 import { useCityStore } from "@/lib/store/city";
+import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
+import { isStellestPlano, lensOfferPagePath, parseLensVariantPath, STELLEST_PLANO_PATH } from "@/lib/lens-variant-pages";
+import { stellestProductPath } from "@/lib/stellest-offer-pages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -92,6 +97,29 @@ export function LensSearch({ initialQuery = "" }: { initialQuery?: string }) {
 
   const open = q.length >= MIN_QUERY;
 
+  // Страницы вариантов (дизайнер, правка 10): какая строка поиска ведёт на свою страницу,
+  // видно по списку линеек города — в нём те же id вариантов, что и в ответе поиска.
+  const [lines, setLines] = useState<{ city: string; cards: LensLineCard[] } | null>(null);
+  const hasRows = rows.length > 0;
+  useEffect(() => {
+    if (!hasRows || lines?.city === city) return;
+    const ctl = new AbortController();
+    const cached = cachedLensLines(city);
+    (cached ? Promise.resolve(cached) : fetchLensLines(ctl.signal, city))
+      .then((cards) => {
+        if (ctl.signal.aborted) return;
+        rememberLensLines(city, cards);
+        setLines({ city, cards });
+      })
+      .catch(() => undefined);
+    return () => ctl.abort();
+  }, [hasRows, city, lines?.city]);
+  const pagePath = (offer: LensRecommendCard) => {
+    if (isStellestPlano(offer)) return STELLEST_PLANO_PATH;
+    const line = lines?.city === city ? lines.cards.find((card) => card.title === offer.line) : undefined;
+    return line && lensOfferPagePath(line, offer, city, stellestProductPath);
+  };
+
   return (
     <div className="mt-8">
       <div className="grid gap-4 md:grid-cols-2">
@@ -145,7 +173,7 @@ export function LensSearch({ initialQuery = "" }: { initialQuery?: string }) {
         <>
           <ul className="@container mt-4 divide-y divide-border rounded-xl border border-border bg-background">
             {rows.map((offer) => (
-              <LensSearchRow key={offer.id} offer={offer} phoneHref={phoneHref} onShowDetail={setDetailOffer} onBook={() => setAppointmentOpen(true)} />
+              <LensSearchRow key={offer.id} offer={offer} phoneHref={phoneHref} pagePath={pagePath(offer)} onShowDetail={setDetailOffer} onBook={() => setAppointmentOpen(true)} />
             ))}
           </ul>
           <div className="mt-3 flex items-center justify-between gap-4">
@@ -184,6 +212,7 @@ export function LensSearchRow({
   onShowDetail,
   onBook,
   rowOpensDetail = false,
+  pagePath,
 }: {
   offer: LensRecommendCard;
   phoneHref: string;
@@ -192,18 +221,37 @@ export function LensSearchRow({
   onBook?: () => void;
   /** Клик по всей строке открывает ту же справку (дизайнер, правка 10: страница линейки). */
   rowOpensDetail?: boolean;
+  /**
+   * Страница этого варианта (дизайнер, правка 10, 28.12.2026): клик по строке и по названию
+   * открывает её вместо справки. Кнопки строки и «i» работают как раньше.
+   */
+  pagePath?: string;
 }) {
+  const navigate = useNavigate();
+  const openPage = pagePath
+    ? () => {
+        const variant = parseLensVariantPath(pagePath);
+        // Страница варианта открывается внутри сайта с ценами города; карточка товара — готовая страница.
+        if (variant)
+          void navigate({
+            to: "/catalog_s/linzy_dlya_ochkov/lineyka/$line/$variant",
+            params: { line: variant.line, variant: variant.variant },
+          });
+        else window.location.assign(pagePath);
+      }
+    : undefined;
   const addLens = useCart((state) => state.addLens);
   const badge = availabilityBadge(offer.availability, offer.channel);
   const specs = offerSpecs(offer.coating, offer.treatment);
   const product = offerProductName(offer.supplier, offer.line);
   const openFromRow =
-    rowOpensDetail && onShowDetail
+    openPage || (rowOpensDetail && onShowDetail)
       ? (event: MouseEvent<HTMLLIElement>) => {
-          // Кнопки и телефон в строке работают как раньше; выделение текста справку не открывает.
+          // Кнопки и телефон в строке работают как раньше; выделение текста страницу не открывает.
           if ((event.target as HTMLElement).closest("button, a")) return;
           if (window.getSelection()?.toString()) return;
-          onShowDetail(offer);
+          if (openPage) openPage();
+          else onShowDetail?.(offer);
         }
       : undefined;
   return (
@@ -220,7 +268,23 @@ export function LensSearchRow({
           {offer.index !== null && <> · индекс {offer.index}</>}
         </div>
         <div className="mt-1 flex items-center gap-1.5 font-serif text-lg leading-snug @2xl:text-xl">
-          {product}
+          {pagePath ? (
+            <a
+              href={pagePath}
+              data-lens-variant-link
+              className="hover:underline"
+              onClick={(event) => {
+                // Новая вкладка и средняя кнопка остаются обычной ссылкой.
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                event.preventDefault();
+                openPage?.();
+              }}
+            >
+              {product}
+            </a>
+          ) : (
+            product
+          )}
           {onShowDetail && (
             <button
               type="button"

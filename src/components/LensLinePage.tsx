@@ -16,6 +16,8 @@ import {
 } from "@/lib/api/lens-recommend";
 import { lensLineDescription } from "@/lib/lens-line-description";
 import { lensDesignLine, lensIndexLabel, visibleLensLineOffers } from "@/lib/lens-line-pages";
+import { lensOfferPagePath } from "@/lib/lens-variant-pages";
+import { stellestProductPath } from "@/lib/stellest-offer-pages";
 import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import { useStorefrontContact } from "@/lib/storefront-content";
@@ -26,7 +28,8 @@ const actionClass =
 /**
  * Страница линейки очковых линз (дизайнер 16.12.2026): всё, что раньше было
  * на карточке каталога, — варианты, звонок, заказ звонка, запись к врачу; описание и условия — выше кнопок.
- * Правка 10 (25.12.2026): верхняя кнопка корзины убрана, клик по строке варианта открывает справку о линзе.
+ * Правка 10 (25.12.2026): верхняя кнопка корзины убрана. С 28.12.2026 клик по строке варианта открывает
+ * его страницу (Varilux, Stellest); у остальных линеек страниц вариантов нет — там открывается справка.
  * Сервер и сборка рисуют данные Санкт-Петербурга; после гидратации цены
  * и варианты берутся для города посетителя.
  */
@@ -193,6 +196,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
                 offer={offer}
                 phoneHref={phoneHref}
                 rowOpensDetail
+                pagePath={lensOfferPagePath(line, offer, city, stellestProductPath)}
                 onShowDetail={setDetailOffer}
                 onBook={() => setAppointmentOpen(true)}
               />

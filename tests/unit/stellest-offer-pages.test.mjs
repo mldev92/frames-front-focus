@@ -20,24 +20,29 @@ test("дизайнер 14.12, п. 8: у каждой карточки Stellest �
   ]);
 });
 
-test("Новокузнецк: страница линейки (цены города), и такая линейка опубликована", () => {
-  const rock = { line: "AS Stellest Airwear", coating: "Crizal Rock" };
-  assert.equal(stellestOfferPagePath(rock, "nvk"), "/catalog_s/linzy_dlya_ochkov/lineyka/as-stellest-airwear/");
+test("Новокузнецк: страница варианта линейки (цены города), и такая линейка опубликована", () => {
+  const rock = { line: "AS Stellest Airwear", coating: "Crizal Rock", index: 1.59, treatment: "Прозрачные" };
+  assert.equal(
+    stellestOfferPagePath(rock, "nvk"),
+    "/catalog_s/linzy_dlya_ochkov/lineyka/as-stellest-airwear/1-59-crizal-rock-prozrachnye/",
+  );
+  // Без индекса и обработки адрес варианта не построить: остаётся страница линейки.
   assert.equal(
     stellestOfferPagePath({ line: "AS Stellest 2.0 Airwear Tint", coating: "Crizal Sun Xprotect" }, "nvk"),
     "/catalog_s/linzy_dlya_ochkov/lineyka/as-stellest-2-0-airwear-tint/",
   );
   for (const offer of published.offers.filter((offer) => !plano(offer))) {
-    assert.ok(stellestOfferPagePath(offer, "nvk"), offer.line);
+    assert.match(stellestOfferPagePath(offer, "nvk"), /\/lineyka\/as-stellest-[a-z0-9-]+\/1-59-crizal-[a-z-]+\/$/, offer.line);
     assert.ok(lensLines.includes(JSON.stringify(offer.line)), `нет страницы линейки: ${offer.line}`);
   }
 });
 
-test("у Plano своей страницы нет ни в одном городе — остаётся окно", () => {
+test("правка 10: у Plano карточки товара нет, в обоих городах открывается его страница варианта", () => {
   const offer = published.offers.find(plano);
+  const page = "/catalog_s/linzy_dlya_ochkov/lineyka/as-stellest-airwear-plano/1-59-crizal-prevencia-prozrachnye/";
   assert.equal(stellestProductPath(offer), undefined);
-  assert.equal(stellestOfferPagePath(offer, "spb"), undefined);
-  assert.equal(stellestOfferPagePath(offer, "nvk"), undefined);
+  assert.equal(stellestOfferPagePath(offer, "spb"), page);
+  assert.equal(stellestOfferPagePath(offer, "nvk"), page);
   assert.equal(stellestOfferPagePath({ line: "Varilux", coating: "Crizal Rock" }, "spb"), undefined);
 });
 

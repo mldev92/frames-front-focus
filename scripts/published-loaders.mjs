@@ -8,6 +8,7 @@ import { amendProgressiveMatches, loadProgressiveCatalog } from "./progressive-p
 import { isLensLinePath, lensLineLoaderData, lensLineRouteId, loadLensLineCatalog } from "./lens-line-published-catalog.mjs";
 import { isNewProductRoute, loadNewProductCatalog } from "./new-product-published-catalog.mjs";
 import { loadBrandPages } from "./brand-landing-pages.mjs";
+import { isLensVariantPath, lensVariantLoaderData, lensVariantRouteId, publishedLensLine } from "./lens-variant-published-pages.mjs";
 
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(readFileSync(path.join(parent, "release-manifest.json")));
@@ -49,6 +50,11 @@ globalThis.o100PublishedLoaders = (router) => {
       // Новые страницы линеек ещё не опубликованы: их данные — из проверенного файла.
       if (lensLines && route.id === lensLineRouteId && isLensLinePath(location.pathname))
         return lensLineLoaderData(location.pathname, lensLines);
+      // Новая страница варианта линейки: карточка линейки из её опубликованной страницы
+      // (с ценами этого выпуска). Опубликованная страница варианта идёт общим путём ниже.
+      if (route.id === lensVariantRouteId && isLensVariantPath(location.pathname)
+        && !manifest.files[routeFile(location.pathname)])
+        return lensVariantLoaderData(location.pathname, (linePath) => publishedLensLine(page(linePath)));
       // Новые карточки: настоящий загрузчик на записанных ответах API (их подставляет
       // published-render), цены — как у опубликованных страниц, из файла ночного обновления.
       if (newProducts && newProducts.has(location.pathname) && isNewProductRoute(route.id, location.pathname)) {

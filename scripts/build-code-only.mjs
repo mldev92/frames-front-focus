@@ -17,6 +17,7 @@ import { isLensLinePath, lensLineDataFile, lensLineListing, lensLinePaths, loadL
 import { isNewProductPath, loadNewProductCatalog, newProductDataFile, newProductPaths } from "./new-product-published-catalog.mjs";
 import { captureLivePages, linkClosure, missingProducts, NEW_PAGE_LIMIT, readLiveCatalog } from "./live-catalog-pages.mjs";
 import { captureBrandPages } from "./brand-landing-pages.mjs";
+import { isLensVariantPath, LENS_VARIANT_LIMIT, missingLensVariantPaths, publishedLensLine } from "./lens-variant-published-pages.mjs";
 import { applySitemapUpdate, planSitemapUpdate, sitemapPaths } from "./release-sitemap.mjs";
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -282,6 +283,34 @@ for (const route of brandPages) {
 }
 const brandFile = path.resolve("generated/brand-pages.json");
 await writeFile(brandFile, JSON.stringify(brandData));
+const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"), {
+  descriptionList: readDescriptionList(),
+});
+// Страницы вариантов линеек (дизайнер, правка 10): адреса — по карточкам опубликованных страниц
+// линеек с ценами этого выпуска. Добавляются только те, которых ещё нет.
+const lensVariantPages = [];
+{
+  const livePrices = readPriceFile(priceRefresh?.file);
+  const lines = [];
+  for (const route of routes.filter(isLensLinePath)) {
+    // Страницы линеек, которые выходят этим же выпуском, получат варианты со следующим.
+    if (lensLinePages.includes(route)) continue;
+    const matches = publishedMatches((await readPublished(route.slice(1) + "index.html")).toString());
+    refreshPrices(matches, livePrices);
+    lines.push(publishedLensLine(matches));
+  }
+  const missing = missingLensVariantPaths(lines, routes);
+  if (missing.length > LENS_VARIANT_LIMIT) {
+    report(`Страницы вариантов линз не добавлены: ${missing.length} новых адресов за выпуск. Проверьте список линеек.`);
+  } else {
+    for (const route of missing) {
+      if (!isLensVariantPath(route) || redirects.has(route) || baseline.retiredPaths.includes(route))
+        throw Error("Lens variant page conflicts with published routing: " + route);
+      routes.push(route);
+      lensVariantPages.push(route);
+    }
+  }
+}
 await writeFile(
   "generated/production-routes.json",
   JSON.stringify({
@@ -293,11 +322,9 @@ await writeFile(
     newProductPaths: newProductPages,
     automaticPaths: [...automaticPages],
     brandPaths: brandPages,
+    lensVariantPaths: lensVariantPages,
   }),
 );
-const priceRefresh = await preparePriceRefresh(path.resolve("generated/live-prices.json"), {
-  descriptionList: readDescriptionList(),
-});
 const preload = (name) => new URL(name, import.meta.url).href;
 const env = {
   ...process.env,
@@ -384,7 +411,9 @@ const descriptionChanges = new Map();
 for (let index = 0; index < count; index++) {
   const file = `generated/price-changes-${index}.json`;
   for (const change of JSON.parse(await readFile(file))) {
-    if ("to" in change) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
+    // Карточка линейки считается и тогда, когда цена «от» прежняя, а изменился другой вариант:
+    // его цена стоит в готовом HTML страницы варианта, и ночная задача должна выпустить её.
+    if ("to" in change || change.lensLine) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
     if ("inStock" in change) stockChanges.set(change.id, change);
     if (change.description) descriptionChanges.set(change.id, change);
   }
@@ -443,7 +472,7 @@ if (priceRefresh) {
     [...descriptionChanges.values()].map(({ id, slug }) => id + " " + slug).join(", ") || "none",
   );
   for (const { id, slug, from, to } of [...priceChanges.values()].slice(0, 100))
-    console.log("  ", id, slug, from, "->", to);
+    console.log("  ", id, slug, ...(to === undefined ? ["варианты линейки"] : [from, "->", to]));
 }
 await writeFile(path.join(client, ".release-sha"), sha + "\n");
 await walk(client);
@@ -456,6 +485,7 @@ const expectedPages = new Set([
   ...lensLinePages.map((route) => route.slice(1) + "index.html"),
   ...newProductPages.map((route) => route.slice(1) + "index.html"),
   ...brandPages.map((route) => route.slice(1) + "index.html"),
+  ...lensVariantPages.map((route) => route.slice(1) + "index.html"),
 ]);
 if (outputPages.length !== expectedPages.size || outputPages.some((f) => !expectedPages.has(f)))
   throw Error("Code-only release changed routes");
@@ -488,6 +518,7 @@ const manifest = {
     ...lensLinePages,
     ...newProductPages,
     ...brandPages,
+    ...lensVariantPages,
   ],
   files,
   templateFiles,
@@ -537,6 +568,8 @@ const manifest = {
     ...(decision.uxRouting ? { uxRouting: true } : {}),
     ...(decision.brandRouting ? { brandRouting: true } : {}),
     ...(brandPages.length ? { brandPages, brandPagesSha256: digest(await readFile(brandFile)) } : {}),
+    // Новые страницы вариантов линеек; в карту сайта они не входят (canonical — страница линейки).
+    ...(lensVariantPages.length ? { lensVariantPaths: lensVariantPages } : {}),
   },
 };
 // Панель из React-компонента теперь входит в обычный бандл.

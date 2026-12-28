@@ -17,13 +17,20 @@ import {
   newProductReplay,
 } from "./new-product-published-catalog.mjs";
 import { brandPageProblems, loadBrandPages } from "./brand-landing-pages.mjs";
+import {
+  lensVariantHtmlProblems,
+  lensVariantLoaderData,
+  matchesLensVariantRoute,
+  publishedLensLine,
+} from "./lens-variant-published-pages.mjs";
 
 const [index, count] = process.argv.slice(2).map(Number);
-const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [], brandPaths = [] } = JSON.parse(
+const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [], brandPaths = [], lensVariantPaths = [] } = JSON.parse(
   await readFile("generated/production-routes.json"),
 );
 const standalone = new Set(standalonePaths);
 const lensLinePages = new Set(lensLinePaths);
+const lensVariantPages = new Set(lensVariantPaths);
 const newProductPages = new Set(newProductPaths);
 const automaticPages = new Set(automaticPaths);
 const changedRoutes = [];
@@ -57,6 +64,18 @@ const offlineFetch = () => {
 };
 globalThis.fetch = offlineFetch;
 
+// Карточка линейки для новой страницы варианта: из опубликованной страницы линейки,
+// с теми же ценами выпуска, что подставляет загрузчик.
+async function publishedLine(linePath) {
+  const file = routeFile(linePath);
+  const bytes = await readFile(path.join(parent, file));
+  if (createHash("sha256").update(bytes).digest("hex") !== manifest.files[file])
+    throw Error("Published checksum mismatch");
+  const matches = publishedMatches(bytes.toString("utf8"));
+  refreshPrices(matches, prices);
+  return publishedLensLine(matches);
+}
+
 async function render(route) {
   let url = new URL(route, "http://localhost");
   const pathname = url.pathname;
@@ -79,7 +98,7 @@ for (let i = index; i < routes.length; i += count) {
     file = routeFile(route);
   try {
     let source;
-    if (!standalone.has(route) && !lensLinePages.has(route) && !newProductPages.has(route) && !newBrandPages.has(route)) {
+    if (!standalone.has(route) && !lensLinePages.has(route) && !newProductPages.has(route) && !newBrandPages.has(route) && !lensVariantPages.has(route)) {
       const bytes = await readFile(path.join(parent, file));
       if (createHash("sha256").update(bytes).digest("hex") !== manifest.files[file])
         throw Error("Published checksum mismatch");
@@ -116,6 +135,16 @@ for (let i = index; i < routes.length; i += count) {
       const problems = brandPageProblems(html, matches, route);
       if (problems.length) throw Error("Brand page lacks server HTML: " + problems.join(", "));
       if (!source || !isDeepStrictEqual(publishedMatches(source), matches)) changedRoutes.push(route);
+    } else if (lensVariantPages.has(route)) {
+      // У Plano страницы линейки нет: его загрузчик данных магазина не читает.
+      const linePath = route.slice(0, route.lastIndexOf("/", route.length - 2) + 1);
+      const line = manifest.files[routeFile(linePath)] ? await publishedLine(linePath) : null;
+      const expected = lensVariantLoaderData(route, () => line);
+      if (!matchesLensVariantRoute(matches, expected)) {
+        throw Error("Lens variant page rendered a different route or data");
+      }
+      const problems = lensVariantHtmlProblems(html, route);
+      if (problems.length) throw Error("Lens variant page lacks server HTML: " + problems.join(", "));
     } else if (lensLinePages.has(route)) {
       if (!matchesLensLineRoute(matches, route, lensLines)) {
         throw Error("Lens line page rendered a different route or data");
