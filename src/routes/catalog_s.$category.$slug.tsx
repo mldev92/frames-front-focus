@@ -31,7 +31,7 @@ import { VirtualTryOnModal } from "@/components/VirtualTryOnModal";
 import { VIRTUAL_TRY_ON_ENABLED } from "@/lib/runtime";
 import { useStorefrontContact } from "@/lib/storefront-content";
 import { TBankWidget } from "@/components/TBankWidget";
-import { CONSULTATION_LABEL, isReserveOnlyProduct } from "@/lib/reserve-only";
+import { CONSULTATION_LABEL, isMisightProduct, isReserveOnlyProduct } from "@/lib/reserve-only";
 import { cn } from "@/lib/utils";
 import { RoundedSelect } from "@/components/ui/rounded-select";
 import type { EyePrescription, Prescription } from "@/lib/store/cart";
@@ -243,11 +243,11 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
   const stellestLine = stellestProductLine(product);
   const showTryOn =
     VIRTUAL_TRY_ON_ENABLED && !isLens && !isSpectacleLens;
-  const isMisight = product.slug.toLowerCase().includes("misight");
+  const isMisight = isMisightProduct(product);
   // Ссылка CooperVision — с идентификатором салона СПб, поэтому кнопка только в каталоге СПб
   // (его же видит регион «Вся Россия»).
   const isMisightPromo = isLens && city === "spb" && isMisightPromoProduct(product);
-  // MiSight по договору с производителем не продаётся через интернет: вместо корзины — запись на консультацию по телефону.
+  // Часть упаковок MiSight не продаётся через интернет: вместо корзины — запись на консультацию по телефону.
   const reserveOnly = isReserveOnlyProduct(product);
   const showInstallment =
     city === "spb" &&
@@ -548,6 +548,14 @@ function ProductPageContent({ data, city, catalogPath }: ProductPageProps) {
               ) : (
                 <a href="/contacts/" className="block w-full rounded-full border border-brand bg-brand px-4 py-3.5 text-center font-medium text-brand-foreground">
                   {hasPrice ? "Уточнить наличие" : "Уточнить цену"}
+                </a>
+              )}
+              {isMisight && !reserveOnly && (
+                <a
+                  href={contact.phone.href}
+                  className="block w-full rounded-full border border-foreground px-4 py-3.5 text-center font-medium text-foreground hover:bg-foreground hover:text-background"
+                >
+                  {CONSULTATION_LABEL}
                 </a>
               )}
               {stellestLine && (
