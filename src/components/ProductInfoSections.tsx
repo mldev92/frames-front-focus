@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/accordion";
 import { serviceHref } from "@/data/services";
 import { useCityStore } from "@/lib/store/city";
-import { isReserveOnlyProduct } from "@/lib/reserve-only";
+import { isMisightProduct } from "@/lib/reserve-only";
 import { isSeedEdofProduct } from "@/data/promotions";
 import { isImageLinksOnly } from "@/lib/characteristics";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ export function ProductInfoSections({
   const descriptionText = product.description.trim();
   const showDescription = usesDetailedContent && (descriptionHtml !== "" || descriptionText !== "");
   // MiSight и SEED 1 DAY Pure EDOF: описание крупнее и чёрным.
-  const descriptionTextClass = isReserveOnlyProduct(product) || isSeedEdofProduct(product)
+  const descriptionTextClass = isMisightProduct(product) || isSeedEdofProduct(product)
     ? "text-lg leading-8 text-black"
     : "text-sm leading-7 text-muted-foreground";
   const stellestIntro = stellestCardIntro(product);
