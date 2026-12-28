@@ -34,6 +34,7 @@ export function AdminShortcuts({ children }: { children: ReactNode }) {
     },
   });
   const page = useRouterState({ select: (state) => state.location.pathname });
+  const href = useRouterState({ select: (state) => state.location.href });
   const showToolbar = isAdmin === true && !isError;
   const editProductHref = adminProductEditHref(productId);
 
@@ -49,7 +50,7 @@ export function AdminShortcuts({ children }: { children: ReactNode }) {
   return (
     <AdminEditMode.Provider value={showToolbar && editing}>
       {showToolbar && (
-        <NativeBitrixPanel page={page} productId={productId} onReady={setNativeReady} onEditModeChange={updateEditing} />
+        <NativeBitrixPanel page={page} href={href} productId={productId} onReady={setNativeReady} onEditModeChange={updateEditing} />
       )}
       {showToolbar && !nativeReady && (
         <nav
