@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { adminPanelReload } from "@/lib/admin-panel-navigation";
 
 const endpoint = "/api/store/admin_panel.php";
 
@@ -40,11 +41,14 @@ async function insertScript(source: HTMLScriptElement, parent: Element, signal: 
 
 export function NativeBitrixPanel({
   page,
+  href,
   productId,
   onReady,
   onEditModeChange,
 }: {
   page: string;
+  /** Полный адрес страницы из роутера: путь, параметры и якорь. */
+  href: string;
   productId: number | undefined;
   onReady: (ready: boolean) => void;
   onEditModeChange: (editing: boolean) => void;
@@ -55,8 +59,12 @@ export function NativeBitrixPanel({
 
   useEffect(() => {
     // Панель Битрикс и её диалоги используют единственный набор глобальных обработчиков.
-    if (ready && page !== initialContext.page) window.location.reload();
-  }, [ready, page, initialContext]);
+    if (!ready) return;
+    const { pathname, search, hash } = window.location;
+    const next = adminPanelReload(initialContext.page, { pathname: page, href }, pathname + search + hash);
+    if (next.kind === "assign") window.location.assign(next.href);
+    else if (next.kind === "reload") window.location.reload();
+  }, [ready, page, href, initialContext]);
 
   useEffect(() => {
     const mount = root.current!;
