@@ -9,22 +9,19 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { fetchLensLine, fetchLensLines, type LensLineCard } from "@/lib/api/lens-recommend";
+import { fetchLensLines, type LensLineCard } from "@/lib/api/lens-recommend";
 import { brandDisplayLabel } from "@/components/LensWizard/LensWizard";
 import { LensAvailabilityBadge, LensLineBrandMark, LensLinePrice } from "@/components/LensLineParts";
-import { useCart } from "@/lib/store/cart";
+import { LENS_LINE_VARIANTS_ID } from "@/hooks/use-anchor-hold";
 import type { CityCode } from "@/lib/store/city";
 import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
 import {
-  cheapestLensOffer,
   lensDesignLine,
   lensIndexLabel,
   lensLineSlug,
-  visibleLensLineOffers,
 } from "@/lib/lens-line-pages";
 import { cn } from "@/lib/utils";
 import { RoundedSelect, SORT_OPTIONS } from "@/components/ui/rounded-select";
-import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import type { CatalogStateChange } from "@/components/CatalogListing";
 import type { CatalogQuery, FacetKey } from "@/lib/api/bitrix";
@@ -507,28 +504,11 @@ export function LensLinesCatalog({
 
 /**
  * Карточка линейки (дизайнер 16.12): вся карточка — ссылка на страницу линейки,
- * на карточке только «В корзину» и «Подробнее». «Варианты», звонок, консультация
- * и запись к врачу — на странице линейки.
+ * на карточке только «Варианты линейки» и «Подробнее». Корзины нет (дизайнер 29.12):
+ * она добавляла самый дешёвый вариант, а не выбранный. Звонок и запись — на странице линейки.
  */
 function LensLineCardView({ card }: { card: LensLineCard }) {
-  const addLens = useCart((state) => state.addLens);
-  const [adding, setAdding] = useState(false);
   const slug = lensLineSlug(card.title);
-
-  const addFirstOffer = async () => {
-    setAdding(true);
-    try {
-      const full = await fetchLensLine(card.id);
-      const first = cheapestLensOffer(visibleLensLineOffers(card, full.offers ?? []));
-      if (first) addLens(first);
-      else toast.error("Варианты линз пока недоступны. Позвоните в салон.");
-    } catch {
-      toast.error("Не удалось загрузить линзы. Попробуйте ещё раз.");
-    } finally {
-      setAdding(false);
-    }
-  };
-
   const designLine = lensDesignLine(card.designs);
 
   return (
@@ -584,18 +564,18 @@ function LensLineCardView({ card }: { card: LensLineCard }) {
         <LensLinePrice card={card} />
       </div>
       <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 text-center text-[13px]">
-        <button
-          type="button"
-          disabled={adding}
-          onClick={() => void addFirstOffer()}
-          className="rounded-full bg-brand px-3 py-2.5 font-semibold text-white disabled:opacity-50"
-        >
-          {adding ? "Добавляем…" : "В корзину"}
-        </button>
         <Link
           to="/catalog_s/linzy_dlya_ochkov/lineyka/$line/"
           params={{ line: slug }}
-          className="rounded-full border border-foreground px-3 py-2.5 font-semibold transition-colors hover:bg-foreground hover:text-background"
+          hash={LENS_LINE_VARIANTS_ID}
+          className="flex items-center justify-center rounded-full bg-brand px-2 py-2.5 font-semibold text-white"
+        >
+          Варианты линейки
+        </Link>
+        <Link
+          to="/catalog_s/linzy_dlya_ochkov/lineyka/$line/"
+          params={{ line: slug }}
+          className="flex items-center justify-center rounded-full border border-foreground px-2 py-2.5 font-semibold transition-colors hover:bg-foreground hover:text-background"
         >
           Подробнее
         </Link>

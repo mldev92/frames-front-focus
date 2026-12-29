@@ -100,18 +100,30 @@ test("title, description и разметка Product/AggregateOffer с цено�
   assert.doesNotMatch(lensLineSchemaScripts({ ...line, title: "</script>" }, "Essilor")[0].children, /</);
 });
 
-test("карточка каталога: вся — ссылка, кнопки только «В корзину» и «Подробнее»", async () => {
+test("карточка каталога: вся — ссылка, кнопки только «Варианты линейки» и «Подробнее»", async () => {
   const source = await readFile(new URL("../../src/components/LensLinesCatalog.tsx", import.meta.url), "utf8");
   const card = source.slice(source.indexOf("function LensLineCardView("));
   assert.match(card, /after:absolute after:inset-0/);
-  assert.equal(card.match(/to="\/catalog_s\/linzy_dlya_ochkov\/lineyka\/\$line\/"/g)?.length, 2);
+  assert.equal(card.match(/to="\/catalog_s\/linzy_dlya_ochkov\/lineyka\/\$line\/"/g)?.length, 3);
   assert.match(card, />\s*Подробнее\s*</);
-  assert.match(card, /"В корзину"/);
+  // Дизайнер 29.12.2026: линейка не кладётся в корзину, кнопка ведёт к списку её вариантов.
+  assert.match(card, /hash=\{LENS_LINE_VARIANTS_ID\}[^>]*>\s*Варианты линейки\s*</);
+  assert.doesNotMatch(source, /В корзину|addLens|useCart|fetchLensLine\b|cheapestLensOffer/);
   // Подписи кнопок, переехавших на страницу линейки, в разметке карточки не встречаются.
   for (const moved of ["Варианты", "Позвонить", "Консультация по телефону", "Заказать звонок", "Записаться к врачу"]) {
     assert.doesNotMatch(card, new RegExp(`>\\s*${moved}\\s*<`), moved);
   }
   assert.doesNotMatch(card, /LensSearchRow|open-callback|AppointmentModal|tel:|phoneHref/);
+});
+
+test("ссылка на варианты: блок удерживается под шапкой, пока страница догружается", async () => {
+  const page = await readFile(new URL("../../src/components/LensLinePage.tsx", import.meta.url), "utf8");
+  assert.match(page, /id=\{LENS_LINE_VARIANTS_ID\}/);
+  assert.match(page, /scroll-mt-\[calc\(6rem\+var\(--o100-admin-panel-offset,0px\)\)\]/);
+  assert.match(page, /useAnchorHold\(variantsRef, LENS_LINE_VARIANTS_ID\)/);
+  const hook = await readFile(new URL("../../src/hooks/use-anchor-hold.ts", import.meta.url), "utf8");
+  assert.match(hook, /export const LENS_LINE_VARIANTS_ID = "varianty"/);
+  for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) assert.match(hook, new RegExp(`"${event}"`), event);
 });
 
 test("страница линейки: варианты и четыре кнопки, цены по городу посетителя", async () => {

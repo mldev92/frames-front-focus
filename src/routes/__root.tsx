@@ -1,5 +1,6 @@
 import { CartMigration } from "@/components/CartMigration";
 import { LensPriceRefresh } from "@/components/LensPriceRefresh";
+import { ReleaseFreshness } from "@/components/ReleaseFreshness";
 import { StorefrontFreshness } from "@/components/StorefrontFreshness";
 import { VisitorRegion } from "@/components/VisitorRegion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -166,6 +167,7 @@ function RootComponent() {
         <AdminShortcuts>
           <Header />
           <CartMigration />
+          <ReleaseFreshness />
           <StorefrontFreshness />
           <VisitorRegion />
           <LensPriceRefresh />
