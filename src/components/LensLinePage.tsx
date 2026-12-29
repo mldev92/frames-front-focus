@@ -19,6 +19,7 @@ import { lensDesignLine, lensIndexLabel, visibleLensLineOffers } from "@/lib/len
 import { lensOfferPagePath } from "@/lib/lens-variant-pages";
 import { stellestProductPath } from "@/lib/stellest-offer-pages";
 import { cachedLensLines, rememberLensLines } from "@/lib/lens-lines-cache";
+import { LENS_LINE_VARIANTS_ID, useAnchorHold } from "@/hooks/use-anchor-hold";
 import { useCityStore, type CityCode } from "@/lib/store/city";
 import { useStorefrontContact } from "@/lib/storefront-content";
 
@@ -47,6 +48,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const variantsRef = useRef<HTMLElement>(null);
   const phoneHref = useStorefrontContact(city).phone.href;
+  useAnchorHold(variantsRef, LENS_LINE_VARIANTS_ID);
 
   // Цена «от» и наличие — свежие и для города посетителя (у Новокузнецка свои цены).
   useEffect(() => {
@@ -174,7 +176,12 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
       <LensLineDetails description={description} />
       <LensLineGuarantee line={line} />
 
-      <section ref={variantsRef} id="varianty" className="mt-14 scroll-mt-24" aria-labelledby="lens-line-variants">
+      <section
+        ref={variantsRef}
+        id={LENS_LINE_VARIANTS_ID}
+        className="mt-14 scroll-mt-[calc(6rem+var(--o100-admin-panel-offset,0px))]"
+        aria-labelledby="lens-line-variants"
+      >
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="lens-line-variants" className="font-serif text-2xl lg:text-3xl">
             Варианты линейки

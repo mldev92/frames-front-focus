@@ -72,7 +72,7 @@ test("страница линейки: описание и условия сто
   assert.equal(page.indexOf("<button"), page.lastIndexOf("<button", firstButton));
   assert.ok(at("{description.lead}") < firstButton);
   assert.ok(at("<LensLineConditions") < firstButton);
-  assert.ok(at("<LensLineDetails") < at('id="varianty"'));
+  assert.ok(at("<LensLineDetails") < at("id={LENS_LINE_VARIANTS_ID}"));
   assert.match(page, />\s*Заказать звонок\s*</);
   assert.doesNotMatch(page, /Консультация по телефону/);
 });
