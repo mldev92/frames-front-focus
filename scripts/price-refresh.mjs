@@ -231,6 +231,40 @@ export async function addLensLines(data, origin, options) {
   return { ...data, lensLines: await fetchLensLines(origin, options) };
 }
 
+// «Линзы Essilor Stellest» хранит цены очковых линз на момент публикации, а меняет их 1С.
+// Страница одна и готовится с ценами Санкт-Петербурга.
+const stellestOfferKey = (offer) => [offer.supplier, offer.line, offer.index, offer.coating].join("|");
+const stellestPriceFields = ["id", "retailPriceRub", "priceRub", "priceBeforeDiscountRub", "discountPercent"];
+
+function stellestOffersProblem(offers) {
+  if (!Array.isArray(offers) || !offers.length) return "список пуст";
+  for (const offer of offers) {
+    const { priceRub: price, priceBeforeDiscountRub: before, discountPercent: percent } = offer ?? {};
+    if (typeof offer?.id !== "string" || !offer.line || !offer.coating) return "неизвестный формат";
+    if (!Number.isFinite(price) || price <= 0) return "нет цены";
+    if ((before === null) !== (percent === null)) return "скидка указана наполовину";
+    if (before !== null && !(Number.isFinite(before) && before > price)) return "цена до скидки не выше цены";
+  }
+  if (new Set(offers.map(stellestOfferKey)).size !== offers.length) return "повтор линзы";
+  return null;
+}
+
+export async function addStellestOffers(data, origin, { fetch = globalThis.fetch } = {}) {
+  const url = new URL("/api/store/lens_search.php?q=Stellest&city=spb&limit=100", origin);
+  const response = await fetch(url, {
+    headers: { "User-Agent": "o100-price-refresh" },
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw Error("HTTP " + response.status);
+  const { matches } = await response.json();
+  const stellestOffers = Array.isArray(matches)
+    ? matches.filter((offer) => String(offer?.line).toLowerCase().includes("stellest"))
+    : [];
+  const problem = stellestOffersProblem(stellestOffers);
+  if (problem) throw Error("цены Stellest выглядят неверно (" + problem + ")");
+  return { ...data, stellestOffers };
+}
+
 export function readPriceFile(file) {
   if (!file) return null;
   const data = JSON.parse(readFileSync(file, "utf8"));
@@ -259,6 +293,11 @@ export function readPriceFile(file) {
     const problem = lensLinesProblem(data.lensLines);
     if (problem) throw Error("Invalid lens lines in price file: " + file + " (" + problem + ")");
     prices.lensLines = new Map(data.lensLines.map((card) => [card.id, card]));
+  }
+  if (data.stellestOffers !== undefined) {
+    const problem = stellestOffersProblem(data.stellestOffers);
+    if (problem) throw Error("Invalid Stellest offers in price file: " + file + " (" + problem + ")");
+    prices.stellestOffers = new Map(data.stellestOffers.map((offer) => [stellestOfferKey(offer), offer]));
   }
   return prices;
 }
@@ -290,6 +329,11 @@ export async function preparePriceRefresh(
         data = await addLensLines(data, ORIGIN, { fetch });
       } catch (error) {
         report("Линейки очковых линз в готовых страницах не обновлены. " + error.message);
+      }
+      try {
+        data = await addStellestOffers(data, ORIGIN, { fetch });
+      } catch (error) {
+        report("Цены на странице Stellest не обновлены. " + error.message);
       }
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(data) + "\n");
@@ -350,6 +394,14 @@ function refreshLensLine(card, lensLines, changes) {
   changes.set(change.id, change);
 }
 
+function refreshStellestOffer(offer, stellestOffers, changes) {
+  const current = stellestOffers?.get(stellestOfferKey(offer));
+  if (!current || stellestPriceFields.every((field) => offer[field] === current[field])) return;
+  const id = "stellest:" + stellestOfferKey(offer);
+  changes.set(id, { id, slug: id, from: offer.priceRub, to: current.priceRub });
+  for (const field of stellestPriceFields) offer[field] = current[field];
+}
+
 // Меняет только карточки товаров, у которых совпали и ID, и символьный код.
 export function refreshPrices(matches, prices) {
   const changes = new Map();
@@ -359,6 +411,8 @@ export function refreshPrices(matches, prices) {
     if (!value || typeof value !== "object" || seen.has(value)) return;
     seen.add(value);
     Object.values(value).forEach(visit);
+    if (Array.isArray(value.spectacleLenses))
+      value.spectacleLenses.forEach((offer) => refreshStellestOffer(offer, prices.stellestOffers, changes));
     if (typeof value.id === "string" && typeof value.title === "string" && "fromPriceRub" in value)
       return refreshLensLine(value, prices.lensLines, changes);
     if (typeof value.id !== "number" || typeof value.price !== "number") return;

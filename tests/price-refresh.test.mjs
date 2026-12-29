@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import {
   addDescriptions,
   addLensLines,
+  addStellestOffers,
   fetchLensLines,
   readDescriptionList,
   fetchLivePrices,
@@ -164,6 +165,8 @@ function storeApi({ failures = 0 } = {}) {
     const url = new URL(address);
     if (url.pathname.endsWith("lens_lines.php"))
       return { ok: true, json: async () => ({ cards: [lensLine()] }) };
+    if (url.pathname.endsWith("lens_search.php"))
+      return { ok: true, json: async () => ({ matches: [stellestOffer("Crizal Rock", 14170, 15750)] }) };
     requests.push(url);
     if (failures-- > 0) return { ok: false, status: 503 };
     const city = url.searchParams.get("city");
@@ -601,4 +604,71 @@ test("список линеек читается из магазина, а не�
   }
   await assert.rejects(addLensLines({}, "https://optika100.com", { fetch: respond({}, false) }), /503/);
   assert.throws(() => readPriceFile(lensLineFile(t, [{ id: "x" }])), /Invalid lens lines/);
+});
+
+const stellestOffer = (coating, priceRub, priceBeforeDiscountRub = null, extra = {}) => ({
+  id: "old" + priceRub,
+  supplier: "essilor",
+  line: "AS Stellest 2.0 Airwear",
+  index: 1.59,
+  coating,
+  retailPriceRub: priceRub,
+  priceRub,
+  priceBeforeDiscountRub,
+  discountPercent: priceBeforeDiscountRub ? 10 : null,
+  ...extra,
+});
+
+test("страница Stellest получает действующие цены и старые цены линз", async (t) => {
+  const requested = [];
+  const fetch = async (address) => {
+    requested.push(String(address));
+    return {
+      ok: true,
+      json: async () => ({
+        matches: [
+          stellestOffer("Crizal Rock", 14170, 15750, { id: "new", key: "k" }),
+          stellestOffer("Crizal Prevencia", 17800, null, { id: "plain" }),
+        ],
+      }),
+    };
+  };
+  const data = await addStellestOffers({ products: [[1, "a", 5, null, null]] }, "https://optika100.com", { fetch });
+  assert.deepEqual(requested, [
+    "https://optika100.com/api/store/lens_search.php?q=Stellest&city=spb&limit=100",
+  ]);
+  const file = path.join(temporary(t), "live-prices.json");
+  writeFileSync(
+    file,
+    JSON.stringify({ version: 1, origin: "https://optika100.com", fetchedAt: new Date().toISOString(), ...data }),
+  );
+  const rock = stellestOffer("Crizal Rock", 14175, 15750, { customerText: "текст" });
+  const prevencia = stellestOffer("Crizal Prevencia", 16020, 17800);
+  const unknown = stellestOffer("Другое", 100, 200);
+  const elsewhere = stellestOffer("Crizal Rock", 14175, 15750);
+  const matches = [
+    { id: "page", data: { contactLenses: [], spectacleLenses: [rock, prevencia, unknown] } },
+    { id: "other", data: { offers: [elsewhere] } },
+  ];
+  const changes = refreshPrices(matches, readPriceFile(file));
+  assert.deepEqual(rock, stellestOffer("Crizal Rock", 14170, 15750, { id: "new", customerText: "текст" }));
+  // Скидку сняли в 1С: перечёркнутая цена исчезает и из готовой страницы.
+  assert.deepEqual(prevencia, stellestOffer("Crizal Prevencia", 17800, null, { id: "plain" }));
+  assert.equal(unknown.priceRub, 100);
+  assert.equal(elsewhere.priceRub, 14175);
+  assert.deepEqual(changes.map(({ from, to }) => [from, to]), [[14175, 14170], [16020, 17800]]);
+  assert.deepEqual(refreshPrices(matches, readPriceFile(file)), []);
+});
+
+test("неполный ответ о ценах Stellest не попадает в выпуск", async () => {
+  const respond = (body, ok = true) => async () => ({ ok, status: 503, json: async () => body });
+  for (const body of [
+    {},
+    { matches: [] },
+    { matches: [stellestOffer("Crizal Rock", 0)] },
+    { matches: [stellestOffer("Crizal Rock", 100, 90)] },
+    { matches: [stellestOffer("Crizal Rock", 100), stellestOffer("Crizal Rock", 200)] },
+  ])
+    await assert.rejects(addStellestOffers({}, "https://optika100.com", { fetch: respond(body) }), /Stellest/);
+  await assert.rejects(addStellestOffers({}, "https://optika100.com", { fetch: respond({}, false) }), /503/);
 });
