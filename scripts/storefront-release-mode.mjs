@@ -141,10 +141,19 @@ export const lensVariantReview = new Map([
   ["src/routeTree.gen.ts", ["e7f3437f73c75138dd7f1113870ab9ba4428d25d", "e3dbb53344cdba612b7a76cdf3671bb1244d5da7"]],
 ]);
 
+// Посадочная «Прогрессивные линзы Varilux» (дизайнер, 30.12.2026) на месте старой статьи блога.
+// Загрузчик статьи для одного адреса отдаёт ещё и карточки пяти линеек; остальные статьи получают
+// прежние данные. При первой публикации карточки берутся из опубликованных страниц линеек
+// (scripts/varilux-landing-published-page.mjs). Любая другая версия файлов снова требует полного снимка.
+export const variluxLandingReview = new Map([
+  ["src/lib/varilux-landing.ts", [null, "37194dd0ed6a8cb311094461e6a335919a02bffe"]],
+  ["src/routes/blog.$category.$slug.tsx", ["9184e73c24d0a4d8b532258ae837eb76829f7b17", "f9a5dde6e6779a6ec1b1b778e948f50144252c58"]],
+]);
+
 function reviewedTransitions(parent, target) {
   const blob = (ref, file) => git("ls-tree", ref, "--", file).match(/^100644 blob ([a-f0-9]{40})\t/)?.[1] ?? null;
   return new Set(
-    [...brandPageReview, ...lensVariantReview]
+    [...brandPageReview, ...lensVariantReview, ...variluxLandingReview]
       .filter(([file, [before, after]]) => blob(parent, file) === before && blob(target, file) === after)
       .map(([file]) => file),
   );
@@ -316,6 +325,7 @@ const buildTools = new Set([
     "live-catalog-pages",
     "brand-landing-pages",
     "lens-variant-published-pages",
+    "varilux-landing-published-page",
     "release-sitemap",
     "storefront-release-mode",
     "build-code-only",
