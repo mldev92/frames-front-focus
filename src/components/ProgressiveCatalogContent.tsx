@@ -2,10 +2,11 @@ import { useState } from "react";
 import { ArrowDown, ArrowRight, ChevronDown } from "lucide-react";
 import { AppointmentModal } from "@/components/AppointmentModal";
 import { Button } from "@/components/ui/button";
+import { freeAssemblyMinimum, progressiveQuestions } from "@/data/progressive-faq";
 import { progressiveArticles } from "@/lib/progressive-lenses";
 import { cn } from "@/lib/utils";
 
-const zones = [
+export const zones = [
   {
     title: "Верхняя — вдаль",
     text: "Дорога, вывески и предметы на удалении.",
@@ -81,34 +82,6 @@ const brands: { title: string; text: string; photo?: string; alt?: string; logo?
     logo: "/lens-brands/zeiss.svg",
   },
 ];
-
-const freeAssemblyMinimum = "5\u00a0000\u00a0₽";
-
-const questions = [
-  {
-    title: "Можно ли подобрать линзы при астигматизме?",
-    answer:
-      "Да, можно при любом астигматизме. Подходящие варианты зависят от параметров рецепта. Специалист проверит, какие линзы можно изготовить с нужной цилиндрической коррекцией.",
-  },
-  {
-    title: "Чем прогрессивные линзы отличаются от офисных?",
-    answer:
-      "Прогрессивные линзы рассчитаны на все три дистанции: даль, среднее расстояние и близь. Офисные предназначены для ближней и средней дистанции (монитор компьютера и другие предметы на расстоянии 1–3 метров). Если очки нужны в основном для чтения и монитора, обсудите оба варианта со специалистом.",
-  },
-  {
-    title: "Сколько времени нужно, чтобы привыкнуть?",
-    answer:
-      "Срок адаптации индивидуален, но не более 2 недель. Если дискомфорт сохраняется дольше, специалист проверит рецепт, центровку и посадку оправы. Если потребуется, заменим линзы.",
-  },
-  {
-    title: "Можно ли использовать свою оправу?",
-    answer: `Да, если оправа подходит по высоте, состоянию и посадке. После проверки зрения можно установить новые линзы в свою оправу или выбрать новую. При заказе от ${freeAssemblyMinimum} установка бесплатна. Если новые линзы нельзя установить сразу, рецепт хранится у нас: можно прийти в любое время и установить линзы по новому рецепту.`,
-  },
-  {
-    title: "От чего зависит стоимость прогрессивных очков?",
-    answer: `На цену влияют дизайн линз, индекс материала, покрытия, оправа и работа по изготовлению. При заказе очков от ${freeAssemblyMinimum} изготовление бесплатно. Цены на модели смотрите в каталоге. Итоговую стоимость очков уточняют после выбора линз и оправы.`,
-  },
-] as const;
 
 export function ProgressiveCatalogIntro() {
   const [appointmentOpen, setAppointmentOpen] = useState(false);
@@ -365,7 +338,7 @@ export function ProgressiveCatalogGuide() {
         <div className="space-y-4">
           <h2 className="font-serif text-3xl">Частые вопросы о прогрессивных линзах</h2>
           <div className="max-w-3xl divide-y divide-border border-y border-border">
-            {questions.map(({ title, answer }) => (
+            {progressiveQuestions.map(({ title, answer }) => (
               <details key={title} className="group">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
                   {title}{" "}

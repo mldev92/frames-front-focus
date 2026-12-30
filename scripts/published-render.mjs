@@ -23,6 +23,7 @@ import {
   matchesLensVariantRoute,
   publishedLensLine,
 } from "./lens-variant-published-pages.mjs";
+import { amendVariluxMatches, needsVariluxLines, publishedVariluxLines } from "./varilux-landing-published-page.mjs";
 
 const [index, count] = process.argv.slice(2).map(Number);
 const { routes, standalonePaths = [], lensLinePaths = [], newProductPaths = [], automaticPaths = [], brandPaths = [], lensVariantPaths = [] } = JSON.parse(
@@ -163,16 +164,18 @@ for (let i = index; i < routes.length; i += count) {
         throw Error("Standalone page must have one matching canonical and no product identity");
       }
     } else {
-      const expected = amendProgressiveMatches(
+      const published = amendProgressiveMatches(
         amendStellestMatches(publishedMatches(source), route, stellest),
         route,
         progressive,
       );
+      const newLanding = needsVariluxLines(published, route);
+      const expected = amendVariluxMatches(published, route, () => publishedVariluxLines(parent, manifest));
       const changes = refreshPrices(expected, prices);
       for (const change of changes) priceChanges.set(change.id, { ...priceChanges.get(change.id), ...change });
       // Дата в карте сайта: у карточки — изменения её товара, у списка — любого из показанных.
       const own = Number(source.match(identity)?.[1]);
-      if (own ? changes.some(({ id }) => id === own) : changes.length) changedRoutes.push(route);
+      if (own ? changes.some(({ id }) => id === own) : changes.length || newLanding) changedRoutes.push(route);
       if (!isDeepStrictEqual(expected, matches))
         throw Error("Route or catalog data changed");
       if (source.match(identity)?.[1] !== html.match(identity)?.[1])

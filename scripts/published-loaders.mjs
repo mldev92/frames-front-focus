@@ -9,6 +9,7 @@ import { isLensLinePath, lensLineLoaderData, lensLineRouteId, loadLensLineCatalo
 import { isNewProductRoute, loadNewProductCatalog } from "./new-product-published-catalog.mjs";
 import { loadBrandPages } from "./brand-landing-pages.mjs";
 import { isLensVariantPath, lensVariantLoaderData, lensVariantRouteId, publishedLensLine } from "./lens-variant-published-pages.mjs";
+import { amendVariluxMatches, publishedVariluxLines } from "./varilux-landing-published-page.mjs";
 
 const parent = process.env.O100_PUBLISHED_DIR;
 const manifest = JSON.parse(readFileSync(path.join(parent, "release-manifest.json")));
@@ -25,10 +26,14 @@ function page(pathname) {
   const bytes = readFileSync(path.join(parent, file));
   if (createHash("sha256").update(bytes).digest("hex") !== manifest.files[file])
     throw Error("Published page changed: " + file);
-  const matches = amendProgressiveMatches(
-    amendStellestMatches(publishedMatches(bytes.toString("utf8")), pathname, stellest),
+  const matches = amendVariluxMatches(
+    amendProgressiveMatches(
+      amendStellestMatches(publishedMatches(bytes.toString("utf8")), pathname, stellest),
+      pathname,
+      progressive,
+    ),
     pathname,
-    progressive,
+    () => publishedVariluxLines(parent, manifest),
   );
   refreshPrices(matches, prices);
   if (cache.size >= 32) cache.delete(cache.keys().next().value);

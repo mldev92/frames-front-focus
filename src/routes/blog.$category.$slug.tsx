@@ -3,20 +3,41 @@ import { ChevronRight } from "lucide-react";
 import { getArticle, getArticlesByCategory } from "@/data/articles";
 import type { Article } from "@/data/types";
 import { LensCoatingsArticlePage } from "@/components/pages/LensCoatingsArticlePage";
+import { variluxHead, VariluxLandingPage } from "@/components/pages/VariluxLandingPage";
+import { fetchLensLines, type LensLineCard } from "@/lib/api/lens-recommend";
+import { useCityStore, type CityCode } from "@/lib/store/city";
+import { VARILUX_ARTICLE_SLUG, variluxArticle, variluxLines } from "@/lib/varilux-landing";
 import { PROGRESSIVE_CATALOG, progressiveArticles } from "@/lib/progressive-lenses";
 
 const LENS_COATINGS_CATEGORY = "linzy-dlya-ochkov";
 const LENS_COATINGS_SLUG = "pokrytiya-linz-dlya-ochkov";
 
+interface ArticleData {
+  article: Article;
+  /** Только у страницы Varilux: карточки линеек и город, для которого они получены. */
+  lines?: LensLineCard[];
+  city?: CityCode;
+}
+
 export const Route = createFileRoute("/blog/$category/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params, abortController }): Promise<ArticleData> => {
     const article = getArticle(params.slug);
     if (!article || article.categorySlug !== params.category) throw notFound();
-    return { article };
+    if (article.slug !== VARILUX_ARTICLE_SLUG) return { article };
+    // Сервер и сборка — цены Санкт-Петербурга; переход внутри сайта — город посетителя.
+    const store = useCityStore.getState();
+    const city: CityCode = !import.meta.env.SSR && store.hydrated ? store.city : "spb";
+    const lines = await fetchLensLines(abortController.signal, city).catch((error: unknown) => {
+      if (abortController.signal.aborted || import.meta.env.VITE_PRERENDER_BUILD === "true") throw error;
+      return [];
+    });
+    // Карточки целиком: так их обновляет scripts/price-refresh.mjs в готовом HTML.
+    return { article: variluxArticle(article), lines: variluxLines(lines), city };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Статья · ОПТИКА 100%" }] };
     const a = loaderData.article;
+    if (a.slug === VARILUX_ARTICLE_SLUG) return variluxHead(a);
     return {
       meta: [
         { title: `${a.title} · ОПТИКА 100%` },
@@ -33,14 +54,17 @@ export const Route = createFileRoute("/blog/$category/$slug")({
 });
 
 function ArticlePage() {
-  const data = Route.useLoaderData() as { article: Article };
-  const { article } = data;
+  const { article, lines, city } = Route.useLoaderData() as ArticleData;
 
   if (
     article.categorySlug === LENS_COATINGS_CATEGORY &&
     article.slug === LENS_COATINGS_SLUG
   ) {
     return <LensCoatingsArticlePage />;
+  }
+
+  if (article.slug === VARILUX_ARTICLE_SLUG) {
+    return <VariluxLandingPage initialLines={lines ?? []} initialCity={city ?? "spb"} />;
   }
 
   const showProgressiveCatalog =
