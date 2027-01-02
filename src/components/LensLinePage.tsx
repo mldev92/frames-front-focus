@@ -5,6 +5,7 @@ import { AppointmentModal } from "@/components/AppointmentModal";
 import { CatalogBreadcrumbs } from "@/components/CatalogNavigation";
 import { LensLineConditions, LensLineDetails, LensLineGuarantee } from "@/components/LensLineInfo";
 import { LensAvailabilityBadge, LensLineBrandMark, LensLinePrice } from "@/components/LensLineParts";
+import { StellestTintCondition } from "@/components/StellestTintNotice";
 import { LensSearchRow } from "@/components/LensSearch";
 import { brandDisplayLabel, LensDetailDialog } from "@/components/LensWizard/LensWizard";
 import { catalogHref } from "@/data/categories";
@@ -139,6 +140,7 @@ export function LensLinePage({ initialLine, initialCity }: { initialLine: LensLi
 
           <div className="mt-5">
             <LensLinePrice card={line} size="page" />
+            <StellestTintCondition line={line.title} discountPercent={line.fromDiscountPercent} />
           </div>
 
           <LensLineConditions line={line} city={city} />

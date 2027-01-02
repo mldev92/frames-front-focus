@@ -15,6 +15,7 @@ import { PromoBadge } from "@/components/PromoBadge";
 import { LensDetailDialog } from "@/components/LensWizard/LensWizard";
 import { CITY_LABELS, DEFAULT_REGION, useCityStore, type CityCode } from "@/lib/store/city";
 import { stellestOfferPagePath } from "@/lib/stellest-offer-pages";
+import { stellestTintCondition } from "@/lib/stellest-tint";
 
 import stellestCss from "@/content/stellest-katalog-s-linzami.css?raw";
 import stellestHtml from "@/content/stellest-katalog-s-linzami.html?raw";
@@ -342,6 +343,7 @@ function StellestLensCatalog({
         const plano = offer.line.toLowerCase().includes("plano");
         const tint = offer.line.toLowerCase().includes("tint");
         const rock = offer.line === "AS Stellest Airwear" && offer.coating === "Crizal Rock";
+        const tintCondition = stellestTintCondition(offer.line, offer.discountPercent);
         const rockDiscount = rock ? (city === "spb" ? 20 : offer.discountPercent) : null;
         // Своя страница карточки (дизайнер 14.12, п. 8; правка 10 от 28.12 — и у Plano, и в Новокузнецке).
         const pageUrl = stellestOfferPagePath(offer, city);
@@ -372,13 +374,9 @@ function StellestLensCatalog({
               <h3>{pageUrl ? <a href={pageUrl}>{title}</a> : title}</h3>
               <p>{plano ? "Без диоптрий · Sph 0,0 / Cyl 0,0" : tint
                 ? "Тонированные линзы Stellest" : "Очковые линзы для контроля миопии"}</p>
-              {((city === "spb" && (plano || tint)) || (rockDiscount ?? 0) > 0) && (
+              {((city === "spb" && plano) || tintCondition || (rockDiscount ?? 0) > 0) && (
                 <p className="stellest-offer-condition">
-                  {plano ? "Скидка 50%" : tint
-                    ? offer.line.includes("2.0")
-                      ? "Скидка 50% при покупке прозрачных линз Stellest 2.0"
-                      : "Скидка 90% при покупке прозрачных линз Stellest"
-                    : `Скидка ${Math.round(rockDiscount ?? 0)}%`}
+                  {plano ? "Скидка 50%" : tintCondition ?? `Скидка ${Math.round(rockDiscount ?? 0)}%`}
                 </p>
               )}
               <div className="coat-price-row">

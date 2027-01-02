@@ -1,3 +1,4 @@
+import { StellestTintWarning } from "@/components/StellestTintNotice";
 import { formatPrice, type FrameLensBundle } from "@/lib/store/cart";
 
 export function FrameLensBundleSummary({ bundle }: { bundle: FrameLensBundle }) {
@@ -14,6 +15,7 @@ export function FrameLensBundleSummary({ bundle }: { bundle: FrameLensBundle }) 
           ? "Стоимость комплекта уточнит специалист"
           : `Ориентир за комплект: ${formatPrice(frame.price + bundle.lensUnitPrice * 2)}`}
       </p>
+      <StellestTintWarning line={selection.chosenOffer ?? ""} />
     </div>
   );
 }
