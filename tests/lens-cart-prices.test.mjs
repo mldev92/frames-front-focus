@@ -147,6 +147,7 @@ test('неподтверждённая строка помечена и не о�
   const state = { setLensQty: () => {}, removeLens: () => {}, lensPriceChecks: { 'old-1': { city: 'spb', found: false } } };
   const { LensCartLine } = load('../src/components/LensCartLine.tsx', {
     '@/components/PriceSavings': { PriceSavings: () => React.createElement('span', null, 'ЭКОНОМИЯ') },
+    '@/components/StellestTintNotice': { StellestTintWarning: () => React.createElement('span', null, 'УСЛОВИЕ') },
     '@/lib/store/cart': { useCart: select => select(state), formatPrice: value => `${value} ₽` },
     '@/lib/store/city': { useCityStore: select => select({ city: 'spb' }) },
     '@/lib/lens-prices': load('../src/lib/lens-prices.ts'),
@@ -154,10 +155,11 @@ test('неподтверждённая строка помечена и не о�
   const html = () => renderToString(React.createElement(LensCartLine, { item: saved })).replaceAll('<!-- -->', '');
   assert.match(html(), /Цена требует подтверждения/);
   assert.match(html(), /Раньше: 14000 ₽/);
-  assert.doesNotMatch(html(), /ЭКОНОМИЯ|Ориентир/);
+  assert.doesNotMatch(html(), /ЭКОНОМИЯ|Ориентир|УСЛОВИЕ/);
   state.lensPriceChecks = { 'old-1': { city: 'spb', found: true } };
   assert.match(html(), /Ориентир: 14000 ₽/);
   assert.match(html(), /ЭКОНОМИЯ/);
+  assert.match(html(), /УСЛОВИЕ/);
 });
 
 const keyed = { ...saved, key: 'k1' };

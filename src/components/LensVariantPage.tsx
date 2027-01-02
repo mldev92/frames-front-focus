@@ -6,6 +6,7 @@ import { CatalogBreadcrumbs } from "@/components/CatalogNavigation";
 import { LensConditions, LensLineGuarantee } from "@/components/LensLineInfo";
 import { LensAvailabilityBadge, LensLineBrandMark } from "@/components/LensLineParts";
 import { PriceSavings } from "@/components/PriceSavings";
+import { StellestTintCondition } from "@/components/StellestTintNotice";
 import { brandDisplayLabel } from "@/components/LensWizard/LensWizard";
 import { catalogHref } from "@/data/categories";
 import {
@@ -331,6 +332,7 @@ export function LensVariantPage({
                   quantity={2}
                   className="mt-1 text-sm"
                 />
+                <StellestTintCondition line={shown.lineTitle} discountPercent={priced.discountPercent} />
               </>
             )}
           </div>

@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { PriceSavings } from "@/components/PriceSavings";
+import { StellestTintWarning } from "@/components/StellestTintNotice";
 import { formatPrice, useCart, type LensCartSelection } from "@/lib/store/cart";
 import { useCityStore } from "@/lib/store/city";
 import { lensPriceStatus } from "@/lib/lens-prices";
@@ -42,6 +43,7 @@ export function LensCartLine({ item }: { item: LensCartSelection }) {
                 className="mt-1"
               />
             )}
+            <StellestTintWarning line={item.name} discountPercent={item.discountPercent ?? null} />
           </>
         )}
         <div className="mt-2 inline-flex items-center rounded-sm border border-border" role="group" aria-label="Количество линз">
